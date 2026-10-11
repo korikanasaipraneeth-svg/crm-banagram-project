@@ -596,6 +596,11 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
  * Express Middleware: Requires a valid authenticated user session & attaches AuthorizationContext.
  */
 export async function authenticateToken(req: Request, res: Response, next: NextFunction): Promise<void> {
+  // Allow realtime SSE stream with ticket parameter to pass through to dedicated ticket validator
+  if (req.originalUrl?.includes('/realtime/stream') && req.query?.ticket) {
+    return next();
+  }
+
   const authHeader = req.headers.authorization;
   let rawToken = '';
   if (authHeader && authHeader.startsWith('Bearer ')) {

@@ -355,10 +355,246 @@ class CrmDataCore {
   public async getTimelineEvents(accountId: any): Promise<any> { return this.query('timeline_events', { accountId }); }
   public async getTimeline(organizationId?: any): Promise<any> { return this.query('timeline_events', { organizationId }); }
 
-  public async addNotification(notif: any): Promise<any> { return this.insert('notifications', notif); }
-  public async getNotifications(filter?: any): Promise<any> { return this.query('notifications', filter); }
-  public async markNotificationRead(id: any, org?: any): Promise<any> { return this.update('notifications', id, { read: true }); }
-  public async markAllNotificationsRead(org?: any, user?: any): Promise<any> { return 1; }
+  private memoryNotifications: any[] = [
+    {
+      id: 'notif-01',
+      organizationId: 'tenant-acme',
+      teamName: 'Commercial Sales Squad',
+      userId: null,
+      title: 'Urgent Overdue Follow-up',
+      message: 'BioHealth Labs contract follow-up is 1 day overdue. Action required.',
+      type: 'warning',
+      read: false,
+      actionUrl: '/app/team/customers',
+      createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    },
+    {
+      id: 'notif-02',
+      organizationId: 'tenant-acme',
+      teamName: 'Commercial Sales Squad',
+      userId: null,
+      title: 'Quota Velocity Milestone',
+      message: 'Commercial Sales Squad has reached 47/50 calls (94% of daily target). Only 3 calls remaining!',
+      type: 'success',
+      read: false,
+      actionUrl: '/app/team/performance',
+      createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    },
+    {
+      id: 'notif-03',
+      organizationId: 'tenant-acme',
+      teamName: 'Commercial Sales Squad',
+      userId: null,
+      title: 'Escalation Under Review',
+      message: 'Sales Manager David Kim opened review for Apex Cloud Systems escalation ($86,000).',
+      type: 'info',
+      read: true,
+      actionUrl: '/app/team/tickets',
+      createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+    }
+  ];
+
+  public async getNotifications(filter?: { organizationId?: string; userId?: string; limit?: number }): Promise<any[]> {
+    if (isDbOnline()) {
+      try {
+        let query = `SELECT id, organization_id as "organizationId", team_name as "teamName", user_id as "userId", title, message, type, read, action_url as "actionUrl", created_at as "createdAt" FROM team_notifications`;
+        const params: any[] = [];
+        const conditions: string[] = [];
+        if (filter?.organizationId && filter.organizationId !== 'global') {
+          params.push(filter.organizationId);
+          conditions.push(`organization_id = $${params.length}`);
+        }
+        if (filter?.userId) {
+          params.push(filter.userId);
+          conditions.push(`(user_id = $${params.length} OR user_id IS NULL)`);
+        }
+        if (conditions.length > 0) {
+          query += ` WHERE ${conditions.join(' AND ')}`;
+        }
+        query += ` ORDER BY created_at DESC`;
+        if (filter?.limit && filter.limit > 0) {
+          params.push(filter.limit);
+          query += ` LIMIT $${params.length}`;
+        }
+        const res = await pool.query(query, params);
+        if (res.rows.length > 0) {
+          return res.rows;
+        }
+      } catch (err: any) {
+        console.warn('[crmDataCore] Error querying notifications from DB:', err.message);
+      }
+    }
+    // In-memory fallback
+    return this.memoryNotifications.filter(n => {
+      if (filter?.organizationId && filter.organizationId !== 'global' && n.organizationId !== filter.organizationId) return false;
+      if (filter?.userId && n.userId && n.userId !== filter.userId) return false;
+      return true;
+    });
+  }
+
+  public async addNotification(notif: any): Promise<any> {
+    const id = notif.id || `notif-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+    const organizationId = notif.organizationId || notif.tenantId || 'tenant-acme';
+    const userId = notif.userId || null;
+    const teamName = notif.teamName || 'Commercial Sales Squad';
+    const title = notif.title || 'System Notification';
+    const message = notif.message || notif.description || '';
+    const type = notif.type || 'info';
+    const read = notif.read || false;
+    const actionUrl = notif.actionUrl || null;
+    const createdAt = notif.createdAt || new Date().toISOString();
+
+    const record = {
+      id,
+      organizationId,
+      userId,
+      teamName,
+      title,
+      message,
+      type,
+      read,
+      actionUrl,
+      createdAt
+    };
+
+    if (isDbOnline()) {
+      try {
+        await pool.query(
+          `INSERT INTO team_notifications (id, organization_id, user_id, team_name, title, message, type, read, action_url, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [id, organizationId, userId, teamName, title, message, type, read, actionUrl, createdAt]
+        );
+      } catch (err: any) {
+        console.warn('[crmDataCore] Error inserting notification into DB:', err.message);
+      }
+    }
+    this.memoryNotifications.unshift(record);
+
+    publishCrmEvent({
+      type: 'NOTIFICATION',
+      organizationId,
+      actor: notif.actor || { id: userId || 'system', name: 'System', role: 'System' },
+      data: record,
+      message: `Notification: ${title}`
+    });
+
+    return record;
+  }
+
+  public async markNotificationRead(id: string, orgId?: string, userId?: string): Promise<any> {
+    let updated: any = null;
+    if (isDbOnline()) {
+      try {
+        let query = `UPDATE team_notifications SET read = true WHERE id = $1`;
+        const params: any[] = [id];
+        if (orgId && orgId !== 'global') {
+          params.push(orgId);
+          query += ` AND organization_id = $${params.length}`;
+        }
+        if (userId) {
+          params.push(userId);
+          query += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+        }
+        query += ` RETURNING id, organization_id as "organizationId", team_name as "teamName", user_id as "userId", title, message, type, read, action_url as "actionUrl", created_at as "createdAt"`;
+        const res = await pool.query(query, params);
+        if (res.rows.length > 0) {
+          updated = res.rows[0];
+        }
+      } catch (err: any) {
+        console.warn('[crmDataCore] Error updating notification in DB:', err.message);
+      }
+    }
+
+    const mem = this.memoryNotifications.find(n => n.id === id && (!orgId || orgId === 'global' || n.organizationId === orgId));
+    if (mem) {
+      mem.read = true;
+      if (!updated) updated = mem;
+    }
+
+    if (updated) {
+      publishCrmEvent({
+        type: 'NOTIFICATION',
+        organizationId: orgId || updated.organizationId,
+        actor: { id: userId || 'system', name: 'User', role: 'User' },
+        data: { id, read: true, organizationId: orgId || updated.organizationId }
+      });
+    }
+
+    return updated;
+  }
+
+  public async markAllNotificationsRead(orgId?: string, userId?: string): Promise<number> {
+    let count = 0;
+    if (isDbOnline()) {
+      try {
+        let query = `UPDATE team_notifications SET read = true WHERE read = false`;
+        const params: any[] = [];
+        if (orgId && orgId !== 'global') {
+          params.push(orgId);
+          query += ` AND organization_id = $${params.length}`;
+        }
+        if (userId) {
+          params.push(userId);
+          query += ` AND (user_id = $${params.length} OR user_id IS NULL)`;
+        }
+        const res = await pool.query(query, params);
+        count = res.rowCount || 0;
+      } catch (err: any) {
+        console.warn('[crmDataCore] Error markAllNotificationsRead in DB:', err.message);
+      }
+    }
+
+    this.memoryNotifications.forEach(n => {
+      if ((!orgId || orgId === 'global' || n.organizationId === orgId) && (!userId || !n.userId || n.userId === userId)) {
+        if (!n.read) {
+          n.read = true;
+          count++;
+        }
+      }
+    });
+
+    publishCrmEvent({
+      type: 'NOTIFICATION',
+      organizationId: orgId || 'tenant-acme',
+      actor: { id: userId || 'system', name: 'User', role: 'User' },
+      data: { allRead: true, organizationId: orgId, userId, count }
+    });
+
+    return count;
+  }
+
+  public async deleteNotification(id: string, orgId?: string): Promise<boolean> {
+    let deleted = false;
+    if (isDbOnline()) {
+      try {
+        let query = `DELETE FROM team_notifications WHERE id = $1`;
+        const params: any[] = [id];
+        if (orgId && orgId !== 'global') {
+          params.push(orgId);
+          query += ` AND organization_id = $${params.length}`;
+        }
+        const res = await pool.query(query, params);
+        deleted = (res.rowCount || 0) > 0;
+      } catch (err: any) {
+        console.warn('[crmDataCore] Error deleteNotification in DB:', err.message);
+      }
+    }
+
+    const prevLen = this.memoryNotifications.length;
+    this.memoryNotifications = this.memoryNotifications.filter(n => !(n.id === id && (!orgId || orgId === 'global' || n.organizationId === orgId)));
+    if (this.memoryNotifications.length < prevLen) deleted = true;
+
+    if (deleted) {
+      publishCrmEvent({
+        type: 'NOTIFICATION',
+        organizationId: orgId || 'tenant-acme',
+        actor: { id: 'system', name: 'User', role: 'User' },
+        data: { id, deleted: true, organizationId: orgId }
+      });
+    }
+
+    return deleted;
+  }
 
   public async getActivities(filter?: any): Promise<any> { return this.query('activities', filter); }
   public async recordActivity(data: any, actor?: any): Promise<any> { return this.insert('activities', data); }

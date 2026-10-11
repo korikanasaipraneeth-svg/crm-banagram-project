@@ -68,10 +68,12 @@ export function useCrmSync(onUpdate?: (event?: any) => void): CrmSyncState {
     };
 
     window.addEventListener('crm:storage_updated', windowListener);
+    window.addEventListener('crm:realtime:event', windowListener);
 
     return () => {
       unsubscribe();
       window.removeEventListener('crm:storage_updated', windowListener);
+      window.removeEventListener('crm:realtime:event', windowListener);
       if (pulseTimerRef.current) {
         clearTimeout(pulseTimerRef.current);
       }

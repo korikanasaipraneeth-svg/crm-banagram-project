@@ -1061,6 +1061,10 @@ app.post(['/api/v1/activities', '/api/activities'], async (req: Request, res: Re
 app.get(['/api/v1/notifications', '/api/crm/notifications'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  const tenantHeader = req.headers['x-tenant-id'] as string;
+  if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+    return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
+  }
   const orgId = getAuthorizedTenantId(user, req);
   const notifs = await crmDataCore.getNotifications({ organizationId: orgId, userId: user.id });
   res.json({
@@ -1071,23 +1075,86 @@ app.get(['/api/v1/notifications', '/api/crm/notifications'], async (req: Request
   });
 });
 
-app.patch(['/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'], async (req: Request, res: Response) => {
+app.post(['/api/v1/notifications', '/api/crm/notifications'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
-  const orgId = getAuthorizedTenantId(user, req);
-  const updated = await crmDataCore.markNotificationRead(String(req.params.id), orgId);
-  if (!updated) {
-    return res.status(404).json({ success: false, error: 'Notification not found' });
+  const tenantHeader = req.headers['x-tenant-id'] as string;
+  if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+    return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
   }
-  res.json({ success: true, data: updated });
+  const orgId = getAuthorizedTenantId(user, req);
+
+  const title = req.body.title ? String(req.body.title).trim() : '';
+  const message = req.body.message ? String(req.body.message).trim() : '';
+  if (!title) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'Notification title is required.' });
+  }
+  if (title.length > 255) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'Notification title cannot exceed 255 characters.' });
+  }
+  if (!message) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', message: 'Notification message is required.' });
+  }
+
+  const notif = await crmDataCore.addNotification({
+    title: sanitizeString(title),
+    message: sanitizeString(message),
+    type: req.body.type || 'info',
+    actionUrl: req.body.actionUrl || null,
+    userId: req.body.userId || null,
+    teamName: req.body.teamName || 'Commercial Sales Squad',
+    organizationId: orgId,
+    actor: { id: user.id, name: user.name, role: user.role }
+  });
+
+  res.status(201).json({ success: true, message: 'Notification created successfully', data: notif });
 });
 
-app.post(['/api/v1/notifications/read-all', '/api/crm/notifications/read-all'], async (req: Request, res: Response) => {
+const handleNotificationRead = async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  const tenantHeader = req.headers['x-tenant-id'] as string;
+  if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+    return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
+  }
+  const orgId = getAuthorizedTenantId(user, req);
+  const updated = await crmDataCore.markNotificationRead(String(req.params.id), orgId, user.id);
+  if (!updated) {
+    return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Notification not found' });
+  }
+  res.json({ success: true, data: updated });
+};
+app.patch(['/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'], handleNotificationRead);
+app.put(['/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'], handleNotificationRead);
+
+const handleMarkAllNotificationsRead = async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const tenantHeader = req.headers['x-tenant-id'] as string;
+  if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+    return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
+  }
   const orgId = getAuthorizedTenantId(user, req);
   const count = await crmDataCore.markAllNotificationsRead(orgId, user.id);
   res.json({ success: true, message: 'All notifications marked as read', count });
+};
+app.post(['/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'], handleMarkAllNotificationsRead);
+app.put(['/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'], handleMarkAllNotificationsRead);
+app.patch(['/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'], handleMarkAllNotificationsRead);
+
+app.delete(['/api/v1/notifications/:id', '/api/crm/notifications/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const tenantHeader = req.headers['x-tenant-id'] as string;
+  if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+    return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
+  }
+  const orgId = getAuthorizedTenantId(user, req);
+  const deleted = await crmDataCore.deleteNotification(String(req.params.id), orgId);
+  if (!deleted) {
+    return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Notification not found' });
+  }
+  res.json({ success: true, message: 'Notification deleted successfully' });
 });
 
 // Autonomous AI Agents
