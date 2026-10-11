@@ -1701,14 +1701,14 @@ export class CustomerService {
     }));
   }
 
-  public static async getAccountById(id: string, organizationId: string): Promise<CustomerAccount | null> {
-    let acc = memoryAccounts.find(a => a.id === id && a.organizationId === organizationId);
+  public static async getAccountById(id: string, organizationId?: string): Promise<CustomerAccount | null> {
+    let acc = memoryAccounts.find(a => a.id === id && (!organizationId || a.organizationId === organizationId));
     if (!acc) {
       const coreCust = await crmDataCore.getCustomerById(id);
-      if (coreCust && (coreCust.organizationId === organizationId || (coreCust as any).tenant_id === organizationId || (coreCust as any).organization_id === organizationId)) {
+      if (coreCust && (!organizationId || coreCust.organizationId === organizationId || (coreCust as any).tenant_id === organizationId || (coreCust as any).organization_id === organizationId)) {
         acc = {
           id: coreCust.id,
-          organizationId: coreCust.organizationId,
+          organizationId: coreCust.organizationId || (coreCust as any).tenant_id || (coreCust as any).organization_id || 'tenant-acme',
           name: coreCust.companyName || coreCust.name,
           legalName: coreCust.legalName || coreCust.name,
           accountType: coreCust.accountType,
@@ -1850,6 +1850,37 @@ export class CustomerService {
     });
 
     return memoryAccounts[idx];
+  }
+
+  public static async deleteAccount(id: string, organizationId: string, actor: any): Promise<boolean> {
+    try {
+      const { pool } = await import('../db/client.js');
+      await pool.query('DELETE FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)', [id, organizationId]);
+    } catch (e: any) {
+      console.warn('DB deleteAccount notice:', e?.message);
+    }
+
+    const idx = memoryAccounts.findIndex(a => a.id === id && (actor.role === 'Platform Admin' || a.organizationId === organizationId));
+    if (idx === -1) return false;
+
+    const [removed] = memoryAccounts.splice(idx, 1);
+    this.recordAudit(
+      id,
+      removed.organizationId,
+      actor,
+      `Customer Account: ${removed.name}`,
+      'DELETE',
+      'Account Removal',
+      JSON.stringify(removed),
+      'DELETED'
+    );
+
+    customerEventEmitter.emit('customer-update', {
+      type: 'account-deleted',
+      accountId: id,
+    });
+
+    return true;
   }
 
   // ============================================================================

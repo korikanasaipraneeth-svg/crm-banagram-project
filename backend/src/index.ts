@@ -316,10 +316,46 @@ function getAuthorizedTenantId(user: { id: string; role: string; tenantId?: stri
 app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (user.role === UserRole.CUSTOMER || user.role === 'Customer' || user.role === 'Customer / Client') {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot access internal lead management records.' });
+  }
   const organizationId = getAuthorizedTenantId(user, req);
   
   try {
-    const result = await pool.query('SELECT * FROM leads WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [organizationId]);
+    let query = 'SELECT * FROM leads WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [organizationId];
+    let i = 2;
+
+    if (req.query.status) {
+      query += ` AND status = $${i++}`;
+      values.push(req.query.status);
+    }
+
+    if (req.query.assignedTo || req.query.assignedToId) {
+      query += ` AND (assigned_to = $${i} OR owner_id = $${i})`;
+      values.push(req.query.assignedTo || req.query.assignedToId);
+      i++;
+    }
+
+    if (req.query.search) {
+      query += ` AND (company ILIKE $${i} OR name ILIKE $${i} OR email ILIKE $${i} OR contact_person ILIKE $${i})`;
+      values.push(`%${req.query.search}%`);
+      i++;
+    }
+
+    query += ' ORDER BY created_at DESC';
+
+    const countResult = await pool.query(query, values);
+    const total = countResult.rows.length;
+
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || (req.query.page ? 20 : 1000)));
+    const offset = (page - 1) * limit;
+
+    query += ` LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(query, values);
     const leads = result.rows.map(row => ({
       id: row.id,
       organizationId: row.organization_id || row.tenant_id,
@@ -336,7 +372,14 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
       assignedToName: row.assigned_to || row.owner_id || 'Unassigned',
       createdAt: row.created_at
     }));
-    res.json({ success: true, count: leads.length, data: leads });
+    res.json({
+      success: true,
+      count: leads.length,
+      total,
+      page,
+      limit,
+      data: leads
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -357,6 +400,9 @@ app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Respo
 app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (user.role === UserRole.CUSTOMER || user.role === 'Customer' || user.role === 'Customer / Client') {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot create leads.' });
+  }
   const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
 
   // Server-side validation
@@ -451,6 +497,9 @@ app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request,
 app.patch(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (user.role === UserRole.CUSTOMER || user.role === 'Customer' || user.role === 'Customer / Client') {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot modify leads.' });
+  }
   const leadId = String(req.params.id);
   const tenantId = user.tenantId;
 
@@ -459,21 +508,43 @@ app.patch(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Res
     const values: any[] = [];
     let i = 1;
     if (req.body.status) { updates.push(`status = $${i++}`); values.push(req.body.status); }
-    if (req.body.assignedToId) { updates.push(`assigned_to = $${i++}`); values.push(req.body.assignedToId); }
+    if (req.body.assignedToId || req.body.assignedTo) { updates.push(`assigned_to = $${i++}`); values.push(req.body.assignedToId || req.body.assignedTo); }
     if (req.body.notes) { updates.push(`notes = $${i++}`); values.push(req.body.notes); }
+    if (req.body.company) { updates.push(`company = $${i++}`); values.push(req.body.company); }
+    if (req.body.name) { updates.push(`name = $${i++}`); values.push(req.body.name); }
+    if (req.body.contactPerson || req.body.contactName) { updates.push(`contact_person = $${i++}`); values.push(req.body.contactPerson || req.body.contactName); }
+    if (req.body.email) {
+      if (!isValidEmail(req.body.email)) {
+        return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Invalid email format' });
+      }
+      updates.push(`email = $${i++}`); values.push(req.body.email);
+    }
+    if (req.body.phone) {
+      if (!isValidPhone(req.body.phone)) {
+        return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Invalid phone format' });
+      }
+      updates.push(`phone = $${i++}`); values.push(req.body.phone);
+    }
+    if (req.body.score !== undefined || req.body.aiScore !== undefined) {
+      updates.push(`score = $${i++}`); values.push(Number(req.body.score ?? req.body.aiScore));
+    }
     
     if (updates.length === 0) return res.json({ success: true, message: 'No updates provided' });
 
     // tenant isolation
     values.push(leadId);
-    values.push(tenantId);
+    let whereClause = `WHERE id = $${i++}`;
+    if (user.role !== UserRole.PLATFORM_ADMIN) {
+      whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
+      values.push(tenantId);
+    }
     
     const result = await pool.query(
-      `UPDATE leads SET ${updates.join(', ')} WHERE id = $${i} AND (organization_id = $${i+1} OR tenant_id = $${i+1}) RETURNING *`,
+      `UPDATE leads SET ${updates.join(', ')} ${whereClause} RETURNING *`,
       values
     );
 
-    if (result.rows.length === 0) return res.status(404).json({ success: false, error: 'Lead not found or unauthorized' });
+    if (result.rows.length === 0) return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Lead not found or unauthorized' });
     res.json({ success: true, data: result.rows[0] });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -483,15 +554,23 @@ app.patch(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Res
 app.delete(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (user.role === UserRole.CUSTOMER || user.role === 'Customer' || user.role === 'Customer / Client') {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot delete leads.' });
+  }
   const leadId = String(req.params.id);
   const tenantId = user.tenantId;
 
   try {
-    const result = await pool.query(
-      `DELETE FROM leads WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2) RETURNING id`,
-      [leadId, tenantId]
-    );
-    if (result.rows.length === 0) return res.status(404).json({ success: false, error: 'Lead not found or unauthorized' });
+    let query = 'DELETE FROM leads WHERE id = $1';
+    const params: any[] = [leadId];
+    if (user.role !== UserRole.PLATFORM_ADMIN) {
+      query += ' AND (organization_id = $2 OR tenant_id = $2)';
+      params.push(tenantId);
+    }
+    query += ' RETURNING id';
+
+    const result = await pool.query(query, params);
+    if (result.rows.length === 0) return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Lead not found or unauthorized' });
     res.json({ success: true, message: 'Lead successfully deleted / archived' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });

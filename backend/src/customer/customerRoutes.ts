@@ -96,9 +96,26 @@ customerRouter.get('/accounts', async (req: Request, res: Response) => {
     query += ' ORDER BY created_at DESC';
 
     const { pool } = await import('../db/client.js');
+    const countResult = await pool.query(query, values);
+    const total = countResult.rows.length;
+
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 50));
+    const offset = (page - 1) * limit;
+
+    query += ` LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
     const result = await pool.query(query, values);
 
-    res.json({ success: true, count: result.rows.length, accounts: result.rows });
+    res.json({
+      success: true,
+      count: result.rows.length,
+      total,
+      page,
+      limit,
+      accounts: result.rows,
+    });
   } catch (error: any) {
     console.error('Customer fetch error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -179,9 +196,47 @@ customerRouter.get('/accounts/:id/overview', handleGetOverview);
 customerRouter.put('/accounts/:id', async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
+    if (user.role === 'Customer / Client' || user.role === 'Customer Account' || user.role === 'Customer') {
+      return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'Forbidden: Customers cannot modify master account configurations.' });
+    }
     const account = await CustomerService.updateAccount(getParam(req, 'id'), req.body, user);
-    if (!account) return res.status(404).json({ success: false, message: 'Account not found' });
+    if (!account) return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Account not found' });
     res.json({ success: true, account });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.delete('/accounts/:id', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (user.role !== UserRole.PLATFORM_ADMIN && user.role !== UserRole.ORG_ADMIN && user.role !== 'Organization Admin') {
+      return res.status(403).json({
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'Forbidden: Only Organization Administrators or Platform Administrators may delete customer accounts.',
+      });
+    }
+
+    const accountId = getParam(req, 'id');
+    const existing = await CustomerService.getAccountById(accountId, '');
+    if (!existing) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Account not found or unauthorized' });
+    }
+
+    if (user.role !== UserRole.PLATFORM_ADMIN && existing.organizationId && existing.organizationId !== user.tenantId) {
+      return res.status(403).json({
+        success: false,
+        code: 'CROSS_TENANT_VIOLATION',
+        message: 'Forbidden: Cross-tenant account deletion is strictly prohibited.',
+      });
+    }
+
+    const success = await CustomerService.deleteAccount(accountId, user.tenantId, user);
+    if (!success) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Account not found or unauthorized' });
+    }
+    res.json({ success: true, message: 'Account successfully removed / archived' });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
