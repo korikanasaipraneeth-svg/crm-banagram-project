@@ -23,6 +23,7 @@ const SUITES = [
   { name: 'Phase 12: Search, Filters & Pagination', script: 'scripts/test_phase12_search_filters_pagination.cjs' },
   { name: 'Phase 13: UI/UX & Responsive Layout', script: 'scripts/test_phase13_ui_ux_responsive.cjs' },
   { name: 'Phase 14: Performance & Redaction', script: 'scripts/test_phase14_performance_security.cjs' },
+  { name: 'Phase 15: Final Regression & Audit', script: 'scripts/test_phase15_final_regression_audit.cjs' },
   { name: 'Customer Accounts Verification', script: 'scripts/test_customer_account_system.cjs' },
   { name: 'Enterprise Architecture Verification', script: 'scripts/test_enterprise_architecture.cjs' },
   { name: 'Cross-Dashboard Sync Verification', script: 'scripts/test_cross_dashboard_sync.cjs' },
