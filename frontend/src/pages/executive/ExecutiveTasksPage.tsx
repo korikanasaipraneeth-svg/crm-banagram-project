@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecTask } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -70,7 +71,7 @@ export const ExecutiveTasksPage: React.FC = () => {
       await executiveApi.updateTaskStatus(taskId, nextStatus);
       await loadTasks();
     } catch (err: any) {
-      alert(`Error updating task: ${err.message}`);
+      appToast.error(`Error updating task: ${err.message}`);
     }
   };
 
@@ -81,7 +82,7 @@ export const ExecutiveTasksPage: React.FC = () => {
       setShowAddModal(false);
       await loadTasks();
     } catch (err: any) {
-      alert(`Error creating task: ${err.message}`);
+      appToast.error(`Error creating task: ${err.message}`);
     }
   };
 

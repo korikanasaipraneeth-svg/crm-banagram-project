@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecPipelineStage, ExecOpportunity } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -101,7 +102,7 @@ export const ExecutivePipelinePage: React.FC = () => {
       setShowNewDealModal(false);
       await loadPipeline();
     } catch (err: any) {
-      alert(`Failed to create deal: ${err.message}`);
+      appToast.error(`Failed to create deal: ${err.message}`);
     } finally {
       setDealSubmitting(false);
     }

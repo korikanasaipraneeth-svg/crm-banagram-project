@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi, RegionalBranchItem } from '../../services/regionalApi';
 import {
@@ -83,7 +84,7 @@ export const RegionalBranchesTerritoriesPage: React.FC = () => {
       showToast(`Branch ${newBranch.name} successfully provisioned!`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to create branch');
+      appToast.error(err.message || 'Failed to create branch');
     }
   };
 

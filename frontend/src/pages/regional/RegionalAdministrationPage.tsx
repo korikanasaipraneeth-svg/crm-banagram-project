@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi } from '../../services/regionalApi';
 import {
@@ -61,7 +62,7 @@ export const RegionalAdministrationPage: React.FC = () => {
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3500);
     } catch (err: any) {
-      alert(err.message || 'Failed to update regional configuration');
+      appToast.error(err.message || 'Failed to update regional configuration');
     }
   };
 

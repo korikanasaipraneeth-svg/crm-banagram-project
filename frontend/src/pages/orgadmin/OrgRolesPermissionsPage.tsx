@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi, RolePermissions } from '../../services/orgAdminApi';
 import {
@@ -105,7 +106,7 @@ export const OrgRolesPermissionsPage: React.FC = () => {
       setNewRoleName('');
       await loadRoles();
     } catch (err: any) {
-      alert(err.message || 'Failed to create role');
+      appToast.error(err.message || 'Failed to create role');
     } finally {
       setIsAddingRole(false);
     }

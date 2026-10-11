@@ -1482,7 +1482,7 @@ export class CustomerService {
   /**
    * Helper to append an immutable audit log entry
    */
-  private static async recordAudit(
+  public static async recordAudit(
     accountId: string,
     organizationId: string,
     actor: { id: string; name: string; role: string; ipAddress?: string },
@@ -2459,24 +2459,49 @@ export class CustomerService {
   // ============================================================================
 
   public static async getCustomerDocuments(accountId: string, organizationId: string) {
-    return memoryDocuments.filter(d => d.accountId === accountId && d.organizationId === organizationId);
+    return memoryDocuments.filter(d => (!accountId || d.accountId === accountId) && d.organizationId === organizationId);
+  }
+
+  public static async getCustomerDocument(docId: string, organizationId: string, accountId?: string): Promise<CustomerDocument | null> {
+    const doc = memoryDocuments.find(d => 
+      d.id === docId && 
+      d.organizationId === organizationId &&
+      (!accountId || d.accountId === accountId)
+    );
+    return doc || null;
   }
 
   public static async uploadCustomerDocument(accountId: string, payload: any, actor: any) {
+    if (!payload.name || typeof payload.name !== 'string' || !payload.name.trim()) {
+      throw new Error('Document name is required');
+    }
+    const sanitizedName = payload.name.trim();
+    if (sanitizedName.includes('..') || sanitizedName.includes('/') || sanitizedName.includes('\\')) {
+      throw new Error('Invalid document name: directory traversal characters are prohibited');
+    }
+    const dangerousExtensions = ['.exe', '.bat', '.cmd', '.sh', '.php', '.py', '.js', '.vbs', '.msi', '.ps1'];
+    const lowerName = sanitizedName.toLowerCase();
+    if (dangerousExtensions.some(ext => lowerName.endsWith(ext))) {
+      throw new Error('Prohibited file extension: executable and script files are not allowed');
+    }
+    const allowedCategories = ['Contracts', 'Invoices', 'Quotations', 'Purchase Orders', 'Agreements', 'Attachments'];
+    const category = allowedCategories.includes(payload.category) ? payload.category : 'Attachments';
+    const accessLevel = payload.accessLevel === 'Customer Accessible' ? 'Customer Accessible' : 'Internal Only';
+
     const newDoc: CustomerDocument = {
       id: `doc-${Date.now().toString(36)}`,
       accountId,
       organizationId: actor.tenantId || 'tenant-acme',
-      name: payload.name || 'Account_Document.pdf',
-      category: payload.category || 'Attachments',
+      name: sanitizedName,
+      category: category as any,
       uploadedBy: actor.name,
       uploadDate: new Date().toISOString().split('T')[0],
       version: payload.version || 'v1.0',
       fileSize: payload.fileSize || '1.2 MB',
       mimeType: payload.mimeType || 'application/pdf',
       status: 'Active',
-      accessLevel: payload.accessLevel || 'Internal Only',
-      downloadUrl: payload.downloadUrl || `/files/docs/${payload.name || 'document.pdf'}`,
+      accessLevel: accessLevel as any,
+      downloadUrl: payload.downloadUrl || `/files/docs/${encodeURIComponent(sanitizedName)}`,
     };
     memoryDocuments.unshift(newDoc);
     this.recordAudit(accountId, newDoc.organizationId, actor, `Document: ${newDoc.name}`, 'CREATE');

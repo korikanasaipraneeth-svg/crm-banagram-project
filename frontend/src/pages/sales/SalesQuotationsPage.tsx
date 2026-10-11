@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -52,7 +53,7 @@ export const SalesQuotationsPage: React.FC = () => {
       setEditDiscountQuote(null);
       loadQuotations();
     } catch (err: any) {
-      alert(err.message || 'Failed to update discount');
+      appToast.error(err.message || 'Failed to update discount');
     } finally {
       setUpdatingDiscount(false);
     }
@@ -103,7 +104,7 @@ export const SalesQuotationsPage: React.FC = () => {
       });
       loadQuotations();
     } catch (err: any) {
-      alert(err.message || 'Failed to generate quotation');
+      appToast.error(err.message || 'Failed to generate quotation');
     }
   };
 

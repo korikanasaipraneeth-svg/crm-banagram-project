@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -64,7 +65,7 @@ export const SalesTargetsPage: React.FC = () => {
       setForm({ tier: 'INDIVIDUAL', entityName: currentUser?.name || '', targetAmount: 100000, achievedAmount: 0, period: 'MONTHLY' });
       loadTargets();
     } catch (err: any) {
-      alert(err.message || 'Failed to allocate target');
+      appToast.error(err.message || 'Failed to allocate target');
     }
   };
 

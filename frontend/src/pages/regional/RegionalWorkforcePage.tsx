@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi } from '../../services/regionalApi';
 import {
@@ -61,7 +62,7 @@ export const RegionalWorkforcePage: React.FC = () => {
       loadData();
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Failed to rebalance workload');
+      appToast.error(err.message || 'Failed to rebalance workload');
     }
   };
 

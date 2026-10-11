@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecNotification } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -51,7 +52,7 @@ export const ExecutiveNotificationsPage: React.FC = () => {
       await executiveApi.markNotificationRead(id);
       await loadNotifs();
     } catch (err: any) {
-      alert(`Failed to mark read: ${err.message}`);
+      appToast.error(`Failed to mark read: ${err.message}`);
     }
   };
 

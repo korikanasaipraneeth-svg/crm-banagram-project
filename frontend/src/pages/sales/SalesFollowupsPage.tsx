@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -65,7 +66,7 @@ export const SalesFollowupsPage: React.FC = () => {
       showToast('Cadence task marked completed.');
       loadFollowups();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -85,7 +86,7 @@ export const SalesFollowupsPage: React.FC = () => {
       });
       loadFollowups();
     } catch (err: any) {
-      alert(err.message || 'Failed to create task');
+      appToast.error(err.message || 'Failed to create task');
     }
   };
 

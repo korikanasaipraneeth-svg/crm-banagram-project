@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { appToast } from '../../context/ToastContext';
 import {
   executiveApi,
   ExecOverviewData,
@@ -155,7 +156,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
       setTimeout(() => setConversionSuccessMessage(null), 6000);
       await loadData();
     } catch (err: any) {
-      alert(`Conversion error: ${err.message}`);
+      appToast.error(`Conversion error: ${err.message}`);
     } finally {
       setConvertingLeadId(null);
     }
@@ -168,7 +169,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
       const c360 = await executiveApi.getCustomer360(customerId);
       setSelectedCustomer360(c360);
     } catch (err: any) {
-      alert(`Could not load Customer 360: ${err.message}`);
+      appToast.error(`Could not load Customer 360: ${err.message}`);
     } finally {
       setC360Loading(false);
     }
@@ -181,7 +182,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
       await executiveApi.updateTaskStatus(taskId, nextStatus);
       await loadData();
     } catch (err: any) {
-      alert(`Failed to update task: ${err.message}`);
+      appToast.error(`Failed to update task: ${err.message}`);
     }
   };
 

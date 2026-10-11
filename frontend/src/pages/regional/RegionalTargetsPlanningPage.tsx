@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi, RegionalTargetItem } from '../../services/regionalApi';
 import {
@@ -71,7 +72,7 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
       showToast(`New target for ${newTarget.entityName} set successfully!`);
       loadTargets();
     } catch (err: any) {
-      alert(err.message || 'Failed to create target');
+      appToast.error(err.message || 'Failed to create target');
     }
   };
 
@@ -98,7 +99,7 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
       setEditingTarget(null);
       loadTargets(); // ensure full sync
     } catch (err: any) {
-      alert(err.message || 'Failed to update target');
+      appToast.error(err.message || 'Failed to update target');
     }
   };
 

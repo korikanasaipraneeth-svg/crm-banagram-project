@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -62,7 +63,7 @@ export const SalesEscalationsPage: React.FC = () => {
       showToast('Escalation resolved and closed.');
       loadEscalations();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -82,7 +83,7 @@ export const SalesEscalationsPage: React.FC = () => {
       });
       loadEscalations();
     } catch (err: any) {
-      alert(err.message || 'Failed to log escalation');
+      appToast.error(err.message || 'Failed to log escalation');
     }
   };
 

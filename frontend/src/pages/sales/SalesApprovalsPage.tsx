@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -56,7 +57,7 @@ export const SalesApprovalsPage: React.FC = () => {
       setDecisionNote('');
       loadApprovals();
     } catch (err: any) {
-      alert(err.message || 'Failed to process approval');
+      appToast.error(err.message || 'Failed to process approval');
     }
   };
 

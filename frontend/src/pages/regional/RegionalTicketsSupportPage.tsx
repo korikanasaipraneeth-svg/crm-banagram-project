@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi } from '../../services/regionalApi';
 import {
@@ -47,7 +48,7 @@ export const RegionalTicketsSupportPage: React.FC = () => {
     e.preventDefault();
     if (!escalateModal) return;
     if (!escalateReason.trim() || escalateReason.trim().length < 5) {
-      alert('Please provide an escalation rationale of at least 5 characters.');
+      appToast.error('Please provide an escalation rationale of at least 5 characters.');
       return;
     }
     try {
@@ -77,7 +78,7 @@ export const RegionalTicketsSupportPage: React.FC = () => {
       setEscalateReason('');
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Failed to escalate ticket');
+      appToast.error(err.message || 'Failed to escalate ticket');
     }
   };
 

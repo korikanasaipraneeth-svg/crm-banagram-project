@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -48,7 +49,7 @@ export const SalesNotificationsPage: React.FC = () => {
       showToast('Notification dismissed.');
       loadNotifications();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -58,7 +59,7 @@ export const SalesNotificationsPage: React.FC = () => {
       showToast('All notifications marked as read.');
       loadNotifications();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 

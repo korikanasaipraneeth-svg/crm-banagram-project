@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecQuotation } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -61,7 +62,7 @@ export const ExecutiveQuotationsPage: React.FC = () => {
       setShowCreateModal(false);
       await loadQuotations();
     } catch (err: any) {
-      alert(`Failed to create quote: ${err.message}`);
+      appToast.error(`Failed to create quote: ${err.message}`);
     }
   };
 

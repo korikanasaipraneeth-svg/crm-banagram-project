@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
 import {
@@ -118,7 +119,7 @@ export const OrgWorkforcePage: React.FC = () => {
       setEditingEmployee(null);
       await loadWorkforce();
     } catch (err: any) {
-      alert(err.message || 'Failed to update user role');
+      appToast.error(err.message || 'Failed to update user role');
     } finally {
       setIsUpdatingRole(false);
     }

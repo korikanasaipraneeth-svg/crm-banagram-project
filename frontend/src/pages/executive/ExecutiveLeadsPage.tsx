@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecLead } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -69,7 +70,7 @@ export const ExecutiveLeadsPage: React.FC = () => {
       await executiveApi.convertLead(id);
       await loadLeads();
     } catch (err: any) {
-      alert(`Conversion failed: ${err.message}`);
+      appToast.error(`Conversion failed: ${err.message}`);
     } finally {
       setConvertingId(null);
     }

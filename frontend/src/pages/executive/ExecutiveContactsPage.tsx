@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecContact } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -74,7 +75,7 @@ export const ExecutiveContactsPage: React.FC = () => {
       });
       await loadContacts();
     } catch (err: any) {
-      alert(`Failed to create contact: ${err.message}`);
+      appToast.error(`Failed to create contact: ${err.message}`);
     } finally {
       setContactSubmitting(false);
     }

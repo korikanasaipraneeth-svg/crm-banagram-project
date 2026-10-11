@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecDeal } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -84,7 +85,7 @@ export const ExecutiveDealsPage: React.FC = () => {
       });
       await loadDeals();
     } catch (err: any) {
-      alert(`Failed to create deal: ${err.message}`);
+      appToast.error(`Failed to create deal: ${err.message}`);
     } finally {
       setDealSubmitting(false);
     }
@@ -95,7 +96,7 @@ export const ExecutiveDealsPage: React.FC = () => {
       await executiveApi.updateDealStage(dealId, newStage);
       await loadDeals();
     } catch (err: any) {
-      alert(`Failed to update stage: ${err.message}`);
+      appToast.error(`Failed to update stage: ${err.message}`);
     }
   };
 

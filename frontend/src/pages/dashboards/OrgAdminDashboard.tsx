@@ -293,7 +293,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       showToast('Organization profile updated successfully.');
       loadDashboardData(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to update profile');
+      showToast(err.message || 'Failed to update profile');
     }
   };
 
@@ -317,7 +317,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       showToast(`User ${res.data.email} provisioned successfully.`);
       loadDashboardData(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to create user');
+      showToast(err.message || 'Failed to create user');
     }
   };
 
@@ -334,7 +334,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       }
       loadDashboardData(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to toggle account lock');
+      showToast(err.message || 'Failed to toggle account lock');
     }
   };
 
@@ -359,7 +359,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       showToast(`Department "${res.data.name}" established.`);
       loadDashboardData(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to create department');
+      showToast(err.message || 'Failed to create department');
     }
   };
 
@@ -370,7 +370,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       setWorkflowsList(workflowsList.map(w => w.id === wf.id ? updated.data : w));
       showToast(`Workflow "${wf.name}" ${!wf.isActive ? 'enabled' : 'paused'}.`);
     } catch (err: any) {
-      alert(err.message || 'Failed to toggle workflow');
+      showToast(err.message || 'Failed to toggle workflow');
     }
   };
 
@@ -388,7 +388,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       setNewWfName('');
       showToast(`Workflow rule created successfully.`);
     } catch (err: any) {
-      alert(err.message || 'Failed to create workflow');
+      showToast(err.message || 'Failed to create workflow');
     }
   };
 
@@ -398,7 +398,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       setIntegrationsList(integrationsList.map(i => i.key === intItem.key ? res.data : i));
       showToast(`${intItem.name} ${!intItem.isConnected ? 'connected' : 'disconnected'}.`);
     } catch (err: any) {
-      alert(err.message || 'Failed to update integration');
+      showToast(err.message || 'Failed to update integration');
     }
   };
 
@@ -408,7 +408,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       showToast(`Deduplication complete: Scanned ${res.scannedRecords} records, ${res.queuedForHITL} queued for HITL review.`);
       loadDashboardData(true);
     } catch (err: any) {
-      alert(err.message || 'Deduplication failed');
+      showToast(err.message || 'Deduplication failed');
     }
   };
 
@@ -433,7 +433,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       setTicketDesc('');
       showToast(`Support ticket #${res.data.id} submitted to Platform Admin.`);
     } catch (err: any) {
-      alert(err.message || 'Failed to submit ticket');
+      showToast(err.message || 'Failed to submit ticket');
     }
   };
 

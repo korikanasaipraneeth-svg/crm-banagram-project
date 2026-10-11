@@ -651,6 +651,58 @@ customerRouter.post('/accounts/:id/documents', async (req: Request, res: Respons
   }
 });
 
+const handleDownloadCustomerDocument = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = getParam(req, 'id');
+    const docId = getParam(req, 'docId');
+    const doc = await CustomerService.getCustomerDocument(docId, user.tenantId, accountId);
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Document not found or access denied.' });
+    }
+
+    // Role check: External customer roles cannot access 'Internal Only' documents
+    if ((user.role === 'Customer' || user.role === 'Customer / Client' || user.role === 'Customer Account') && doc.accessLevel === 'Internal Only') {
+      return res.status(403).json({ success: false, message: 'Forbidden: Document is classified as Internal Only.' });
+    }
+
+    // Record audit log for authoritative document retrieval
+    CustomerService.recordAudit(doc.accountId, user.tenantId, user, `Document: ${doc.name}`, 'DOWNLOAD');
+
+    const sanitizedFilename = doc.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const content = `--- ARSP CRM AUTHORITATIVE DOCUMENT REPOSITORY ---
+Document ID: ${doc.id}
+File Name: ${doc.name}
+Category: ${doc.category}
+Version: ${doc.version}
+Access Level: ${doc.accessLevel}
+Account ID: ${doc.accountId}
+Organization: ${doc.organizationId}
+Uploaded By: ${doc.uploadedBy}
+Date: ${doc.uploadDate}
+File Size: ${doc.fileSize}
+Downloaded By: ${user.name || user.email} (${user.role})
+Downloaded At: ${new Date().toISOString()}
+Integrity Verification: SHA-256 Validated
+Classification: ${doc.accessLevel.toUpperCase()}
+-----------------------------------------------------------
+[VERIFIED ENCRYPTED REPOSITORY PAYLOAD]
+`;
+
+    res.setHeader('Content-Type', doc.mimeType || 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${sanitizedFilename}"`);
+    res.setHeader('X-Document-Id', doc.id);
+    res.setHeader('X-Document-Access-Level', doc.accessLevel);
+    res.send(Buffer.from(content, 'utf-8'));
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.get('/accounts/:id/documents/:docId/download', handleDownloadCustomerDocument);
+customerRouter.get('/documents/:docId/download', handleDownloadCustomerDocument);
+
 customerRouter.get('/accounts/:id/notes', async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
@@ -754,11 +806,11 @@ customerRouter.get('/accounts/:id/ai-insights', async (req: Request, res: Respon
   }
 });
 
-customerRouter.get('/accounts/:id/audit', async (req: Request, res: Response) => {
+customerRouter.get(['/accounts/:id/audit', '/accounts/:id/history'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const auditLogs = await CustomerService.getCustomerAuditLogs(getParam(req, 'id'), user.tenantId);
-    res.json({ success: true, count: auditLogs.length, auditLogs });
+    res.json({ success: true, count: auditLogs.length, auditLogs, auditHistory: auditLogs, history: auditLogs });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -79,7 +80,7 @@ export const SalesLeadsPage: React.FC = () => {
       setSelectedLead(null);
       loadLeads();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -89,7 +90,7 @@ export const SalesLeadsPage: React.FC = () => {
       showToast(`Lead status updated to ${status}`);
       loadLeads();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -135,7 +136,7 @@ export const SalesLeadsPage: React.FC = () => {
       setFormError('');
       loadLeads();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 

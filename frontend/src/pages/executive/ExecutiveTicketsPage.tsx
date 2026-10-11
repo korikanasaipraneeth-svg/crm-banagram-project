@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecTicket } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -62,7 +63,7 @@ export const ExecutiveTicketsPage: React.FC = () => {
       });
       await loadTickets();
     } catch (err: any) {
-      alert(`Failed to create ticket: ${err.message}`);
+      appToast.error(`Failed to create ticket: ${err.message}`);
     } finally {
       setTicketSubmitting(false);
     }

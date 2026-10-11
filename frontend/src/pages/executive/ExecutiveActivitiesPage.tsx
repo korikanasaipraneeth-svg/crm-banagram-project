@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecActivity } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -55,7 +56,7 @@ export const ExecutiveActivitiesPage: React.FC = () => {
       setSelectedActivityForEdit(null);
       await loadActivities();
     } catch (err: any) {
-      alert(`Failed to update activity: ${err.message}`);
+      appToast.error(`Failed to update activity: ${err.message}`);
     } finally {
       setEditSubmitting(false);
     }
@@ -130,7 +131,7 @@ export const ExecutiveActivitiesPage: React.FC = () => {
       setFormError('');
       await loadActivities();
     } catch (err: any) {
-      alert(`Failed to log activity: ${err.message}`);
+      appToast.error(`Failed to log activity: ${err.message}`);
     }
   };
 

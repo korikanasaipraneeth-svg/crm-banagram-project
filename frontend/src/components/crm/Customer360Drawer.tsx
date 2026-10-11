@@ -26,6 +26,7 @@ import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { teamApi } from '../../services/teamApi';
+import { authApi } from '../../services/authApi';
 import { ActivityTimeline, ActivityItem } from './ActivityTimeline';
 
 export interface Customer360DrawerProps {
@@ -57,6 +58,45 @@ export const Customer360Drawer: React.FC<Customer360DrawerProps> = ({
   const [data, setData] = useState<any>(initialData || null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<{ id: string; success: boolean; msg: string } | null>(null);
+
+  const handleDownloadDocument = async (doc: any) => {
+    try {
+      setDownloadingDocId(doc.id);
+      setDownloadStatus(null);
+      const targetCustomerId = customerId || data?.profile?.id || 'cust-acme-1';
+      let res = await fetch(`/api/v1/team/customers/${encodeURIComponent(targetCustomerId)}/documents/${encodeURIComponent(doc.id)}/download`, {
+        headers: authApi.getAuthHeaders(),
+      });
+      if (!res.ok) {
+        res = await fetch(`/api/v1/customer-account/accounts/${encodeURIComponent(targetCustomerId)}/documents/${encodeURIComponent(doc.id)}/download`, {
+          headers: authApi.getAuthHeaders(),
+        });
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: 'Download failed' }));
+        throw new Error(err.message || `Document download failed with HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const cleanTitle = (doc.title || doc.name || 'document').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.download = `${cleanTitle}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      setDownloadStatus({ id: doc.id, success: true, msg: `"${doc.title}" downloaded securely.` });
+      setTimeout(() => setDownloadStatus(null), 4000);
+    } catch (err: any) {
+      setDownloadStatus({ id: doc.id, success: false, msg: err.message || 'Failed to download document.' });
+      setTimeout(() => setDownloadStatus(null), 5000);
+    } finally {
+      setDownloadingDocId(null);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen || !customerId) return;
@@ -455,33 +495,67 @@ export const Customer360Drawer: React.FC<Customer360DrawerProps> = ({
               {/* TAB 6: DOCUMENTS */}
               {activeTab === 'DOCUMENTS' && (
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Authoritative Client Agreements &amp; Specs
-                  </h4>
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                      Authoritative Client Agreements &amp; Specs
+                    </h4>
+                    <span className="text-[11px] text-slate-400 font-medium">
+                      {documents.length} verified records
+                    </span>
+                  </div>
+
+                  {downloadStatus && (
+                    <div
+                      className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
+                        downloadStatus.success
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                      }`}
+                      role="status"
+                    >
+                      {downloadStatus.success ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                      )}
+                      <span>{downloadStatus.msg}</span>
+                    </div>
+                  )}
+
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    {documents.map((doc: any) => (
-                      <div key={doc.id} className="p-4 bg-white dark:bg-slate-900 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                            <FileText className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 dark:text-white text-xs">{doc.title}</div>
-                            <div className="text-[11px] text-slate-400">
-                              {doc.type} &bull; {doc.size} &bull; Updated {doc.updatedAt}
+                    {documents.map((doc: any) => {
+                      const isDownloading = downloadingDocId === doc.id;
+                      return (
+                        <div key={doc.id} className="p-4 bg-white dark:bg-slate-900 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900 dark:text-white text-xs">{doc.title}</div>
+                              <div className="text-[11px] text-slate-400">
+                                {doc.type} &bull; {doc.size} &bull; Updated {doc.updatedAt}
+                              </div>
                             </div>
                           </div>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            disabled={isDownloading}
+                            onClick={() => handleDownloadDocument(doc)}
+                            icon={
+                              isDownloading ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )
+                            }
+                          >
+                            {isDownloading ? 'Downloading...' : 'Download'}
+                          </Button>
                         </div>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => alert(`Initiating secure download: ${doc.title}`)}
-                          icon={<Download className="w-3.5 h-3.5" />}
-                        >
-                          Download
-                        </Button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

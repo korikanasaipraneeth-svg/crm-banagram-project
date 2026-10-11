@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi, RegionalApprovalItem } from '../../services/regionalApi';
 import {
@@ -52,7 +53,7 @@ export const RegionalApprovalsPage: React.FC = () => {
       loadApprovals();
       setTimeout(() => setToastMsg(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Failed to action approval request');
+      appToast.error(err.message || 'Failed to action approval request');
     }
   };
 

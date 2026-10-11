@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecCustomer, ExecCustomer360 } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -56,7 +57,7 @@ export const ExecutiveCustomersPage: React.FC = () => {
       const data = await executiveApi.getCustomer360(id);
       setSelected360(data);
     } catch (err: any) {
-      alert(`Could not load customer 360: ${err.message}`);
+      appToast.error(`Could not load customer 360: ${err.message}`);
     } finally {
       setC360Loading(false);
     }
@@ -118,7 +119,7 @@ export const ExecutiveCustomersPage: React.FC = () => {
       setActionModal(null);
       await loadCustomers();
     } catch (err: any) {
-      alert(`Action failed: ${err.message}`);
+      appToast.error(`Action failed: ${err.message}`);
     } finally {
       setActionSubmitting(false);
     }

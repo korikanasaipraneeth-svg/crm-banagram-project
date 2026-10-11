@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecReport } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -60,7 +61,7 @@ export const ExecutiveReportsPage: React.FC = () => {
       setGenerationNotice(`Sales report for (${timeRange}) generated successfully.`);
       setTimeout(() => setGenerationNotice(null), 4000);
     } catch (err: any) {
-      alert(`Report generation failed: ${err.message}`);
+      appToast.error(`Report generation failed: ${err.message}`);
     } finally {
       setGenerating(false);
     }

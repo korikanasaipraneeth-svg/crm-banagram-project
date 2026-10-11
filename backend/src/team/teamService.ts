@@ -1949,18 +1949,38 @@ export class TeamService {
     return memorySquadDocuments.filter(d => d.organizationId === tenantId);
   }
 
+  static async getDocument(tenantId: string, docId: string) {
+    const doc = memorySquadDocuments.find(d => d.id === docId && d.organizationId === tenantId);
+    return doc || null;
+  }
+
   static async uploadDocument(tenantId: string, data: Partial<SquadDocument>, actorName: string = 'Sarah Jenkins') {
+    if (!data.title || typeof data.title !== 'string' || !data.title.trim()) {
+      throw new Error('Document title is required');
+    }
+    const sanitizedTitle = data.title.trim();
+    if (sanitizedTitle.includes('..') || sanitizedTitle.includes('/') || sanitizedTitle.includes('\\')) {
+      throw new Error('Invalid document title: directory traversal characters are prohibited');
+    }
+    const dangerousExtensions = ['.exe', '.bat', '.cmd', '.sh', '.php', '.py', '.js', '.vbs', '.msi', '.ps1'];
+    const lowerTitle = sanitizedTitle.toLowerCase();
+    if (dangerousExtensions.some(ext => lowerTitle.endsWith(ext))) {
+      throw new Error('Prohibited file extension: executable and script files are not allowed');
+    }
+    const allowedCategories: SquadDocument['category'][] = ['Battlecard', 'Playbook', 'Template', 'Pricing', 'Compliance'];
+    const category = allowedCategories.includes(data.category as any) ? data.category! : 'Playbook';
+
     const doc: SquadDocument = {
       id: `doc-${Date.now().toString(36)}`,
       organizationId: tenantId,
       teamName: 'Alpha Velocity Team',
-      title: data.title || 'Untitled Document',
-      category: data.category || 'Playbook',
+      title: sanitizedTitle,
+      category,
       fileType: data.fileType || 'PDF',
       size: data.size || '1.2 MB',
       uploadedBy: actorName,
       updatedAt: new Date().toISOString().split('T')[0],
-      downloadUrl: '#',
+      downloadUrl: `/api/v1/team/documents/doc-${Date.now().toString(36)}/download`,
     };
 
     memorySquadDocuments.unshift(doc);

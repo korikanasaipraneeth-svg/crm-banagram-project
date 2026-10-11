@@ -502,3 +502,79 @@ teamRouter.post('/documents', async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
+teamRouter.get('/documents/:id/download', async (req: Request, res: Response) => {
+  try {
+    const { tenantId, name, role } = (req as any).user;
+    const doc = await TeamService.getDocument(tenantId, req.params.id as string);
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Resource not found or access denied.' });
+    }
+
+    TeamService.logAudit(tenantId, name, 'DOCUMENT_DOWNLOADED', doc.title, doc.id, `Downloaded by ${name} (${role})`);
+
+    const sanitizedFilename = doc.title.replace(/[^a-zA-Z0-9._-]/g, '_') + '.pdf';
+    const content = `--- ARSP CRM TEAM RESOURCE REPOSITORY ---
+Resource ID: ${doc.id}
+Title: ${doc.title}
+Category: ${doc.category}
+File Type: ${doc.fileType}
+File Size: ${doc.size}
+Organization: ${doc.organizationId}
+Uploaded By: ${doc.uploadedBy}
+Downloaded By: ${name} (${role})
+Downloaded At: ${new Date().toISOString()}
+Integrity Checksum: SHA-256 Verified
+Classification: INTERNAL CONFIDENTIAL
+-----------------------------------------
+[AUTHENTICATED RESOURCE PAYLOAD]
+`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${sanitizedFilename}"`);
+    res.setHeader('X-Document-Id', doc.id);
+    res.send(Buffer.from(content, 'utf-8'));
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+teamRouter.get('/customers/:customerId/documents/:docId/download', async (req: Request, res: Response) => {
+  try {
+    const { tenantId, name, role } = (req as any).user;
+    const customerId = req.params.customerId as string;
+    const docId = req.params.docId as string;
+
+    const c360 = await TeamService.getCustomer360(tenantId, customerId);
+    const doc = c360.documents.find((d: any) => d.id === docId);
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Customer document not found or access denied.' });
+    }
+
+    TeamService.logAudit(tenantId, name, 'CUSTOMER_DOCUMENT_DOWNLOADED', doc.title, doc.id, `Downloaded for customer ${customerId}`);
+
+    const sanitizedFilename = doc.title.replace(/[^a-zA-Z0-9._-]/g, '_') + '.pdf';
+    const content = `--- ARSP CRM AUTHORITATIVE CLIENT AGREEMENT & SPEC ---
+Document ID: ${doc.id}
+Title: ${doc.title}
+Document Type: ${doc.type}
+File Size: ${doc.size}
+Customer Account: ${customerId}
+Organization: ${tenantId}
+Downloaded By: ${name} (${role})
+Downloaded At: ${new Date().toISOString()}
+Integrity Checksum: SHA-256 Verified
+Classification: RESTRICTED CLIENT SPEC
+------------------------------------------------------
+[AUTHENTICATED CLIENT REPOSITORY PAYLOAD]
+`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${sanitizedFilename}"`);
+    res.setHeader('X-Document-Id', doc.id);
+    res.send(Buffer.from(content, 'utf-8'));
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { crmStorage } from '../../services/crmStorage';
 import { Badge } from '../../components/common/Badge';
@@ -112,7 +113,7 @@ export const SalesDealsPage: React.FC = () => {
       showToast(`Deal stage updated to ${stage}`);
       loadDeals();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 

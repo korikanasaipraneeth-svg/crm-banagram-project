@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { executiveApi, ExecCommunicationThread } from '../../services/executiveApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -71,7 +72,7 @@ export const ExecutiveCommunicationPage: React.FC = () => {
       setReplyText('');
       await loadComms();
     } catch (err: any) {
-      alert(err.message || 'Failed to dispatch reply');
+      appToast.error(err.message || 'Failed to dispatch reply');
     } finally {
       setSendingReply(false);
     }
@@ -89,7 +90,7 @@ export const ExecutiveCommunicationPage: React.FC = () => {
       setStatusMessage(`Thread successfully forwarded to ${forwardEmail.trim()}.`);
       await loadComms();
     } catch (err: any) {
-      alert(err.message || 'Failed to forward communication');
+      appToast.error(err.message || 'Failed to forward communication');
     } finally {
       setSendingForward(false);
     }

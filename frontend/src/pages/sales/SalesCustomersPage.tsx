@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -72,7 +73,7 @@ export const SalesCustomersPage: React.FC = () => {
       setSelected360(res.data);
       setActiveTab('OVERVIEW');
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     } finally {
       setLoading360(false);
     }

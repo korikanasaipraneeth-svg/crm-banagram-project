@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -64,7 +65,7 @@ export const SalesOpportunitiesPage: React.FC = () => {
       showToast(`Opportunity stage updated to ${newStage}`);
       loadOpps();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 
@@ -77,7 +78,7 @@ export const SalesOpportunitiesPage: React.FC = () => {
       setForm({ name: '', customer: '', value: 50000, stage: 'Discovery', expectedClosingDate: '2026-11-15', nextAction: 'Schedule technical discovery' });
       loadOpps();
     } catch (err: any) {
-      alert(err.message);
+      appToast.error(err.message);
     }
   };
 

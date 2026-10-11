@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { customerAccountApi, CustomerAccount } from '../../services/customerAccountApi';
 import { useAuth } from '../../context/AuthContext';
+import { appToast } from '../../context/ToastContext';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
@@ -139,7 +140,7 @@ export const CustomerAccountListPage: React.FC = () => {
       });
       navigate(`/app/customer-accounts/${created.id}`);
     } catch (err: any) {
-      alert(err.message || 'Failed to create customer account');
+      appToast.error(err.message || 'Failed to create customer account');
     } finally {
       setIsSubmitting(false);
     }
