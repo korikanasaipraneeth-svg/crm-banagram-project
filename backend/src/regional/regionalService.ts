@@ -621,8 +621,8 @@ export class RegionalService {
     const totalBranches = branches.length;
     const totalEmployees = branches.reduce((sum, b) => sum + b.employeeCount, 0);
     const totalCustomers = branches.reduce((sum, b) => sum + b.customerCount, 0) + coreCustomers.length;
-    const totalPipeline = branches.reduce((sum, b) => sum + b.pipelineValue, 0) + coreDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').reduce((sum, d) => sum + d.value, 0);
-    const totalRevenue = branches.reduce((sum, b) => sum + b.actualRevenue, 0) + coreDeals.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + d.value, 0);
+    const totalPipeline = branches.reduce((sum, b) => sum + Number(b.pipelineValue || 0), 0) + coreDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').reduce((sum, d) => sum + Number(d.value || 0), 0);
+    const totalRevenue = branches.reduce((sum, b) => sum + Number(b.actualRevenue || 0), 0) + coreDeals.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + Number(d.value || 0), 0);
     const totalTarget = branches.reduce((sum, b) => sum + b.targetRevenue, 0);
     const targetAchievementPct = totalTarget > 0 ? Math.round((totalRevenue / totalTarget) * 1000) / 10 : 0;
     const openTickets = branches.reduce((sum, b) => sum + b.openTicketsCount, 0) + coreTickets.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length;

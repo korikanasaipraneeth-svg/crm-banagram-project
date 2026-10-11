@@ -217,8 +217,25 @@ export class DataQualityService {
     actor: SecurityUserContext
   ): Promise<{ success: boolean; mergedRecord: CoreCustomer; reLinkedDeals: number }> {
     const customers = await crmDataCore.getCustomers();
-    const source = customers.find(c => c.id === sourceId);
-    const target = customers.find(c => c.id === targetId);
+    let source = customers.find(c => c.id === sourceId);
+    let target = customers.find(c => c.id === targetId);
+
+    if (!source || !target) {
+      const { CustomerService } = await import('../customer/customerService.js');
+      const allAccounts = await CustomerService.getAccounts(actor.tenantId);
+      if (!source) {
+        const found = allAccounts.find(a => a.id === sourceId);
+        if (found) {
+          source = { id: found.id, organizationId: found.organizationId, name: found.name, phone: found.phone, email: found.email, website: found.website, industry: found.industry, annualRevenue: found.annualRevenue } as any;
+        }
+      }
+      if (!target) {
+        const found = allAccounts.find(a => a.id === targetId);
+        if (found) {
+          target = { id: found.id, organizationId: found.organizationId, name: found.name, phone: found.phone, email: found.email, website: found.website, industry: found.industry, annualRevenue: found.annualRevenue } as any;
+        }
+      }
+    }
 
     if (!source || !target) {
       throw { status: 404, message: 'Source or target customer record not found for merge operation.' };
@@ -263,7 +280,7 @@ export class DataQualityService {
       },
     });
 
-    const updatedTarget = await crmDataCore.getCustomerById(targetId)!;
+    const updatedTarget = (await crmDataCore.getCustomerById(targetId)) || target;
     return {
       success: true,
       mergedRecord: updatedTarget,

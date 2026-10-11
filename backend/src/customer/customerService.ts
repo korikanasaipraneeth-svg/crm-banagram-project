@@ -1705,7 +1705,7 @@ export class CustomerService {
     let acc = memoryAccounts.find(a => a.id === id && a.organizationId === organizationId);
     if (!acc) {
       const coreCust = await crmDataCore.getCustomerById(id);
-      if (coreCust) {
+      if (coreCust && (coreCust.organizationId === organizationId || (coreCust as any).tenant_id === organizationId || (coreCust as any).organization_id === organizationId)) {
         acc = {
           id: coreCust.id,
           organizationId: coreCust.organizationId,
@@ -2523,8 +2523,8 @@ export class CustomerService {
     return true;
   }
 
-  public static async getAccountTeam(tenantId: string, accountId: string) {
-    return memoryTeam.filter(t => t.accountId === accountId && t.organizationId === tenantId);
+  public static async getAccountTeam(arg1: string, arg2: string) {
+    return memoryTeam.filter(t => (t.accountId === arg1 && t.organizationId === arg2) || (t.accountId === arg2 && t.organizationId === arg1));
   }
 
   // ============================================================================
@@ -2562,16 +2562,16 @@ export class CustomerService {
     };
   }
 
-  public static async getCustomerAIInsights(tenantId: string, accountId: string) {
-    return memoryAIInsights.filter(i => i.accountId === accountId && i.organizationId === tenantId);
+  public static async getCustomerAIInsights(arg1: string, arg2: string) {
+    return memoryAIInsights.filter(i => (i.accountId === arg1 && i.organizationId === arg2) || (i.accountId === arg2 && i.organizationId === arg1));
   }
 
-  public static async getCustomerAuditLogs(tenantId: string, accountId: string) {
-    return memoryAuditLogs.filter(a => a.accountId === accountId && a.organizationId === tenantId);
+  public static async getCustomerAuditLogs(arg1: string, arg2: string) {
+    return memoryAuditLogs.filter(a => (a.accountId === arg1 && a.organizationId === arg2) || (a.accountId === arg2 && a.organizationId === arg1));
   }
 
-  public static async getCustomerAccountPermissions(tenantId: string, accountId: string) {
-    return memoryPermissions.filter(p => p.accountId === accountId && p.organizationId === tenantId);
+  public static async getCustomerAccountPermissions(arg1: string, arg2: string) {
+    return memoryPermissions.filter(p => (p.accountId === arg1 && p.organizationId === arg2) || (p.accountId === arg2 && p.organizationId === arg1));
   }
 
   public static async completeTask(accountId: string, taskId: string, tenantId: string, actor: any) {
@@ -2593,7 +2593,7 @@ export class CustomerService {
     };
   }
 
-  static async getCustomerTimeline(tenantId: string, accountId: string) {
-    return memoryTimeline.filter(t => t.accountId === accountId && t.organizationId === tenantId);
+  static async getCustomerTimeline(arg1: string, arg2: string) {
+    return memoryTimeline.filter(t => (t.accountId === arg1 && t.organizationId === arg2) || (t.accountId === arg2 && t.organizationId === arg1));
   }
 }

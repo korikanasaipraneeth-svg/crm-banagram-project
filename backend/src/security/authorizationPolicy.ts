@@ -585,7 +585,7 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
     email: payload.email || '',
     name: payload.name || payload.email || 'User',
     role: payload.role || clientRole || UserRole.SALES_EXECUTIVE,
-    tenantId: payload.tenantId || reqTenant || 'tenant-acme',
+    tenantId: payload.tenantId || (payload as any).organizationId || (process.env.NODE_ENV === 'production' ? '' : reqTenant) || 'tenant-acme',
     department: payload.department || reqDept,
     region: payload.region || reqRegion,
     team: payload.team,
@@ -649,9 +649,10 @@ export function requireTenantIsolation(req: Request, res: Response, next: NextFu
     return;
   }
 
-  // Determine requested tenant from URL params, body, or query
+  // Determine requested tenant from URL params, headers, body, or query
   const requestedTenant =
     (req.params && req.params.tenantId) ||
+    (req.headers && ((req.headers['x-tenant-id'] as string) || (req.headers['x-organization-id'] as string))) ||
     (req.body && (req.body.organizationId || req.body.tenantId)) ||
     (req.query && (req.query.tenantId as string));
 

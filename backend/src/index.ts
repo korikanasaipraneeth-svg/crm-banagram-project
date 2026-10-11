@@ -270,8 +270,8 @@ app.get(['/api/v1/core/sync-status', '/api/core/sync-status'], async (req: Reque
       totalLeads: leads.length,
       totalDeals: deals.length,
       wonDeals: deals.filter(d => d.stage === 'Closed Won').length,
-      pipelineValue: deals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').reduce((sum, d) => sum + d.value, 0),
-      wonRevenue: deals.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + d.value, 0),
+      pipelineValue: deals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').reduce((sum, d) => sum + Number(d.value || 0), 0),
+      wonRevenue: deals.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + Number(d.value || 0), 0),
       totalOrders: orders.length,
       totalInvoices: invoices.length,
       totalPayments: payments.length,
@@ -468,6 +468,12 @@ app.post(['/api/v1/leads/:id/convert', '/api/leads/:id/convert'], async (req: Re
   const user = requireAuthContext(req, res);
   if (!user) return;
   const leadId = String(req.params.id);
+
+  const lead = await crmDataCore.getLeadById(leadId);
+  if (!lead) return res.status(404).json({ success: false, error: 'Lead not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && lead.organizationId && lead.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
 
   const result = await crmDataCore.convertLead(
     leadId,
@@ -679,6 +685,12 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
   if (!user) return;
   const dealId = String(req.params.id);
 
+  const deal = await crmDataCore.getDealById(dealId);
+  if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && deal.organizationId && deal.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
+
   const updated = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
   if (!updated) return res.status(404).json({ success: false, error: 'Deal not found' });
   res.json({ success: true, data: updated });
@@ -691,6 +703,9 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
 
   const deal = await crmDataCore.getDealById(dealId);
   if (!deal) return res.status(404).json({ error: 'Deal not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && deal.organizationId && deal.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
 
   const updated = await crmDataCore.updateDealStage(
     dealId,
@@ -730,6 +745,12 @@ app.delete(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Re
   const user = requireAuthContext(req, res);
   if (!user) return;
   const dealId = String(req.params.id);
+
+  const deal = await crmDataCore.getDealById(dealId);
+  if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && deal.organizationId && deal.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
 
   const success = await crmDataCore.deleteDeal(dealId, { id: user.id, name: user.name, role: user.role });
   if (!success) return res.status(404).json({ success: false, error: 'Deal not found' });
@@ -880,7 +901,7 @@ app.post(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response
 app.get(['/api/v1/activities', '/api/activities'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
-  const orgId = user.tenantId || (req.headers['x-tenant-id'] as string);
+  const orgId = getAuthorizedTenantId(user, req);
   try {
     const result = await pool.query('SELECT * FROM activities WHERE organization_id = $1 ORDER BY created_at DESC', [orgId]);
     res.json({ success: true, count: result.rows.length, data: result.rows });
@@ -892,7 +913,7 @@ app.get(['/api/v1/activities', '/api/activities'], async (req: Request, res: Res
 app.post(['/api/v1/activities', '/api/activities'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
-  const orgId = user.tenantId || (req.headers['x-tenant-id'] as string);
+  const orgId = getAuthorizedTenantId(user, req);
   try {
     const id = `act-${Date.now()}`;
     const title = req.body.title || 'Activity';
@@ -1129,7 +1150,7 @@ app.get('/api/v1/approvals', async (req: Request, res: Response) => {
     return res.status(401).json({ success: false, error: 'Authentication required' });
   }
 
-  const result = ApprovalCenter.getApprovals(user, {
+  const result = await ApprovalCenter.getApprovals(user, {
     status: req.query.status as any,
     type: req.query.type as any,
   });
@@ -1145,7 +1166,7 @@ app.post('/api/v1/approvals', async (req: Request, res: Response) => {
     return res.status(401).json({ success: false, error: 'Authentication required' });
   }
 
-  const item = ApprovalCenter.createApproval(req.body, user);
+  const item = await ApprovalCenter.createApproval(req.body, user);
   res.status(201).json({
     success: true,
     data: item,
@@ -1159,7 +1180,7 @@ app.post('/api/v1/approvals/:id/action', async (req: Request, res: Response) => 
   }
 
   try {
-    const updated = ApprovalCenter.actionApproval(
+    const updated = await ApprovalCenter.actionApproval(
       String(req.params.id),
       req.body.action,
       user,
@@ -1205,7 +1226,7 @@ app.post('/api/v1/data-quality/merge', async (req: Request, res: Response) => {
   }
 
   try {
-    const result = DataQualityService.mergeCustomerRecords(
+    const result = await DataQualityService.mergeCustomerRecords(
       req.body.sourceId,
       req.body.targetId,
       user

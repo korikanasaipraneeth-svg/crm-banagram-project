@@ -17,7 +17,7 @@ const authCreds = {
   liam: { email: 'sales.exec@acme.com', password: 'Password123!', role: 'Sales Executive' },
 };
 
-const DEMO_TOKEN = 'demo-token-executive-liam';
+let DEMO_TOKEN = '';
 
 function request(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -75,6 +75,15 @@ async function runTests() {
   }
 
   try {
+    const loginRes = await request('POST', '/api/v1/auth/login', {
+      email: authCreds.liam.email,
+      password: authCreds.liam.password
+    });
+    if (loginRes.data?.token) {
+      DEMO_TOKEN = loginRes.data.token;
+      TOKENS.liam = loginRes.data.token;
+    }
+
     // 1. Account Directory
     console.log('[1/28] Testing Customer Accounts Directory...');
     const accountsRes = await request('GET', '/api/v1/customer-account/accounts', null, authHeader('liam'));

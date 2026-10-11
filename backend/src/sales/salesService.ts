@@ -1134,8 +1134,8 @@ export class SalesService {
     const coreLostDeals = coreDeals.filter(d => d.status === 'LOST');
     const coreLeads = await crmDataCore.getLeads();
 
-    const totalPipeline = coreActiveDeals.reduce((sum, d) => sum + d.value, 0) || deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + d.value, 0);
-    const wonRevenue = coreWonDeals.reduce((sum, d) => sum + d.value, 0) || deals.filter(d => d.status === 'WON').reduce((sum, d) => sum + d.value, 0);
+    const totalPipeline = coreActiveDeals.reduce((sum, d) => sum + Number(d.value || 0), 0) || deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + Number(d.value || 0), 0);
+    const wonRevenue = coreWonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0) || deals.filter(d => d.status === 'WON').reduce((sum, d) => sum + Number(d.value || 0), 0);
 
     const activeDeals = coreActiveDeals.length > 0 ? coreActiveDeals : deals.filter(d => d.status === 'ACTIVE');
     const wonDeals = coreWonDeals.length > 0 ? coreWonDeals : deals.filter(d => d.status === 'WON');
@@ -1154,8 +1154,8 @@ export class SalesService {
 
     const conversionRate = (coreLeads.length || leads.length) > 0 ? Math.round((wonDeals.length / (coreLeads.length || leads.length)) * 100) : 0;
 
-    const liamActiveDeals = coreActiveDeals.filter(d => d.ownerId === 'u-liam' || d.ownerName.includes('Liam'));
-    const liamPipeline = liamActiveDeals.reduce((sum, d) => sum + d.value, 0) || 110400;
+    const liamActiveDeals = coreActiveDeals.filter(d => d.ownerId === 'u-liam' || (d.ownerName && d.ownerName.includes('Liam')));
+    const liamPipeline = liamActiveDeals.reduce((sum, d) => sum + Number(d.value || 0), 0) || 110400;
 
     // Direct Sales Team Reps for UI Table
     const teamReps = [

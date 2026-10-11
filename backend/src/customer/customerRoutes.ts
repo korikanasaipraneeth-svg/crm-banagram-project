@@ -3,7 +3,7 @@ import { CustomerService, customerEventEmitter } from './customerService.js';
 
 export const customerRouter = Router(); const getParam = (req: any, param: string) => req.params[param] || req.query[param];
 
-import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
+import { authenticateToken, requireRoles, requireTenantIsolation, UserRole } from '../security/authorizationPolicy.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 customerRouter.use(authenticateToken);
@@ -12,7 +12,11 @@ customerRouter.use(requireTenantIsolation);
 
 // Attach legacy properties expected by services
 customerRouter.use((req: any, res, next) => {
-  req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId || (req.headers['x-tenant-id'] as string) || 'tenant-acme';
+  if (req.user?.role === UserRole.PLATFORM_ADMIN) {
+    req.tenantId = (req.headers['x-tenant-id'] as string) || req.authorizationContext?.tenantId || req.user?.tenantId || 'tenant-acme';
+  } else {
+    req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId || 'tenant-acme';
+  }
   req.department = req.authorizationContext?.department || req.user?.department;
   next();
 });
@@ -69,22 +73,22 @@ customerRouter.get('/accounts', async (req: Request, res: Response) => {
     let i = 2;
 
     if (user.role === 'Sales Executive' && req.query.myOnly === 'true') {
-      query += ` AND owner_id = ${i++}`;
+      query += ` AND owner_id = $${i++}`;
       values.push(user.id);
     }
     
     if (req.query.tier) {
-      query += ` AND tier = ${i++}`;
+      query += ` AND tier = $${i++}`;
       values.push(req.query.tier);
     }
     
     if (req.query.status) {
-      query += ` AND status = ${i++}`;
+      query += ` AND status = $${i++}`;
       values.push(req.query.status);
     }
     
     if (req.query.search) {
-      query += ` AND (name ILIKE ${i} OR industry ILIKE ${i} OR id ILIKE ${i})`;
+      query += ` AND (name ILIKE $${i} OR industry ILIKE $${i} OR id ILIKE $${i})`;
       values.push(`%${req.query.search}%`);
       i++;
     }
