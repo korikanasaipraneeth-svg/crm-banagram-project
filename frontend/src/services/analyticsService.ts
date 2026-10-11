@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from './authApi';
+import { isDemoMode } from './crmStorage';
 
 // ==============================================================================
 // 1. Authoritative Domain Types for Analytics & Reports
@@ -342,7 +343,7 @@ class AnalyticsService {
 
     try {
       const user = authApi.getStoredUser();
-      const token = authApi.getToken() || 'demo-switched-token';
+      const token = authApi.getToken() || (isDemoMode() ? 'demo-switched-token' : '');
       const params = new URLSearchParams({ period });
       if (startDate) params.append('startDate', startDate);
       if (endDate) params.append('endDate', endDate);
@@ -446,7 +447,8 @@ export function useDashboardAnalytics(options: AnalyticsQueryOptions = {}) {
 
   // Connect to SSE stream for real-time live synchronization
   useEffect(() => {
-    const token = authApi.getToken() || 'demo-switched-token';
+    const token = authApi.getToken() || (isDemoMode() ? 'demo-switched-token' : '');
+    if (!token && !isDemoMode()) return;
     const sseUrl = `/api/v1/organization-admin/events?token=${encodeURIComponent(token)}&tenantId=${encodeURIComponent(tenantId)}`;
 
     let eventSource: EventSource | null = null;

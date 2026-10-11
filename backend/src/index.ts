@@ -71,7 +71,7 @@ app.use(ObservabilityService.telemetryMiddleware);
 app.use(idempotencyMiddleware);
 
 // Endpoint-specific Rate Protection
-app.use('/api/v1/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, endpointName: 'auth' }));
+app.use('/api/v1/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: process.env.NODE_ENV === 'production' ? 100 : 2000, endpointName: 'auth' }));
 app.use('/api/v1/ai', createRateLimiter({ windowMs: 60 * 1000, max: 30, endpointName: 'ai' }));
 app.use('/api', createRateLimiter({ windowMs: 60 * 1000, max: 300, endpointName: 'general_api' }));
 
@@ -848,6 +848,16 @@ app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Requ
   const user = requireAuthContext(req, res);
   if (!user) return;
   const invoiceId = String(req.params.id);
+
+  if (user.role !== UserRole.PLATFORM_ADMIN) {
+    const existing = await pool.query('SELECT organization_id, tenant_id FROM invoices WHERE id = $1', [invoiceId]);
+    if (existing.rows.length > 0) {
+      const invTenant = existing.rows[0].organization_id || existing.rows[0].tenant_id;
+      if (invTenant && invTenant !== user.tenantId) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Invoice does not belong to authorized tenant' });
+      }
+    }
+  }
 
   const result = await crmDataCore.recordInvoicePayment(invoiceId,
     req.body.amount,

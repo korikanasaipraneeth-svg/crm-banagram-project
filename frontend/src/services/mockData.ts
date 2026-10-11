@@ -1,3 +1,12 @@
+/**
+ * ARSP CRM — DEMO & DEVELOPMENT FIXTURES ONLY
+ *
+ * NOTICE: These fixtures are strictly restricted to local development, automated testing,
+ * and explicit interactive demo mode (activated when isDemoMode() === true).
+ * In production environments, crmStorage operates exclusively against the live PostgreSQL backend
+ * and returns empty state / explicit errors if backend endpoints fail.
+ */
+
 import { User, Organization } from '../types/auth';
 import {
   Lead,

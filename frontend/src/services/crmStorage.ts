@@ -2342,7 +2342,7 @@ class CRMStorageService {
         relatedEntityId: 'tkt-001',
       },
     ];
-    const all = this.getItem<CRMNotification[]>(STORAGE_KEYS.NOTIFICATIONS, defaultNotifs, undefined, tenantId);
+    const all = this.getItem<CRMNotification[]>(STORAGE_KEYS.NOTIFICATIONS, this.getFallback(defaultNotifs, []), undefined, tenantId);
     return this.tenantFilter(all, tenantId, isPlatformAdmin);
   }
 
@@ -2437,7 +2437,7 @@ class CRMStorageService {
         relatedEntityId: 'deal-exec-2',
       },
     ];
-    const all = this.getItem<any[]>(STORAGE_KEYS.TASKS, defaultTasks, undefined, tenantId);
+    const all = this.getItem<any[]>(STORAGE_KEYS.TASKS, this.getFallback(defaultTasks, []), undefined, tenantId);
     return this.tenantFilter(all, tenantId, isPlatformAdmin);
   }
 

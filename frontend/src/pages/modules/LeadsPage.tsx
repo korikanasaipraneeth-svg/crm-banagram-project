@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import { Lead, LeadSource, LeadStatus } from '../../types/crm';
 import { Badge } from '../../components/common/Badge';
@@ -81,13 +82,15 @@ export const LeadsPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await fetch('/api/v1/leads', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('arsp_token') || 'demo-token'}` }
+        headers: authApi.getAuthHeaders()
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.success) {
+        if (data.success && Array.isArray(data.data)) {
           setLeads(data.data);
         }
+      } else {
+        console.warn(`[LeadsPage] Backend returned status ${res.status}`);
       }
     } catch (err) {
       console.error('Failed to load leads', err);
