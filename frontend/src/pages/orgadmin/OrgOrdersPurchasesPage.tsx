@@ -309,7 +309,7 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
       </div>
 
       {/* Orders Table */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs overflow-x-auto space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent Customer Orders ({filteredOrders.length})</h3>
 
         {filteredOrders.length === 0 ? (
@@ -317,64 +317,66 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
             No matching orders found.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-                <th className="pb-3">Order ID</th>
-                <th className="pb-3">Customer</th>
-                <th className="pb-3">Product / Service</th>
-                <th className="pb-3">Amount</th>
-                <th className="pb-3">Fulfillment</th>
-                <th className="pb-3">Payment</th>
-                <th className="pb-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-              {filteredOrders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{ord.id}</td>
-                  <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{ord.customerName}</td>
-                  <td className="py-3.5 font-sans text-slate-600 dark:text-slate-300">{ord.productName}</td>
-                  <td className="py-3.5 font-bold text-slate-900 dark:text-white">${ord.amount.toLocaleString()}</td>
-                  <td className="py-3.5">
-                    <Badge variant={ord.status === 'DELIVERED' || ord.status === 'FULFILLED' ? 'success' : 'info'} size="sm">
-                      {ord.status}
-                    </Badge>
-                  </td>
-                  <td className="py-3.5">
-                    <button
-                      onClick={() => handleTogglePayment(ord.id, ord.paymentStatus)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
-                        ord.paymentStatus === 'PAID' ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20' : 'bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
-                      }`}
-                      title="Click to toggle payment status"
-                    >
-                      {ord.paymentStatus}
-                    </button>
-                  </td>
-                  <td className="py-3.5 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5 font-sans">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingOrder(ord)}
-                        icon={<Eye className="w-3.5 h-3.5" />}
-                        className="text-xs"
-                      >
-                        Details
-                      </Button>
-                      <button
-                        onClick={() => handleToggleFulfillment(ord.id, ord.status)}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-blue/10 text-brand-blue dark:text-cyan-400 hover:bg-brand-blue/20"
-                      >
-                        Toggle Status
-                      </button>
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[640px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                  <th className="pb-3">Order ID</th>
+                  <th className="pb-3">Customer</th>
+                  <th className="pb-3">Product / Service</th>
+                  <th className="pb-3">Amount</th>
+                  <th className="pb-3">Fulfillment</th>
+                  <th className="pb-3">Payment</th>
+                  <th className="pb-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+                {filteredOrders.map((ord) => (
+                  <tr key={ord.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                    <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{ord.id}</td>
+                    <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{ord.customerName}</td>
+                    <td className="py-3.5 font-sans text-slate-600 dark:text-slate-300">{ord.productName}</td>
+                    <td className="py-3.5 font-bold text-slate-900 dark:text-white">${ord.amount.toLocaleString()}</td>
+                    <td className="py-3.5">
+                      <Badge variant={ord.status === 'DELIVERED' || ord.status === 'FULFILLED' ? 'success' : 'info'} size="sm">
+                        {ord.status}
+                      </Badge>
+                    </td>
+                    <td className="py-3.5">
+                      <button
+                        onClick={() => handleTogglePayment(ord.id, ord.paymentStatus)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                          ord.paymentStatus === 'PAID' ? 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20' : 'bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+                        }`}
+                        title="Click to toggle payment status"
+                      >
+                        {ord.paymentStatus}
+                      </button>
+                    </td>
+                    <td className="py-3.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5 font-sans">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewingOrder(ord)}
+                          icon={<Eye className="w-3.5 h-3.5" />}
+                          className="text-xs"
+                        >
+                          Details
+                        </Button>
+                        <button
+                          onClick={() => handleToggleFulfillment(ord.id, ord.status)}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-blue/10 text-brand-blue dark:text-cyan-400 hover:bg-brand-blue/20"
+                        >
+                          Toggle Status
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

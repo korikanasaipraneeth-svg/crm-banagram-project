@@ -403,8 +403,8 @@ export const GenerateReportModal: React.FC<GenerateReportModalProps> = ({
                   <Table className="w-3.5 h-3.5 text-indigo-500" />
                   Live Data Preview
                 </div>
-                <div className="max-h-48 overflow-y-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="max-h-48 overflow-y-auto overflow-x-auto">
+                  <table className="w-full text-left text-xs min-w-[400px]">
                     <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 sticky top-0">
                       <tr>
                         {compiled.headers.map((h, idx) => (

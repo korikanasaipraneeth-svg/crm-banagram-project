@@ -119,7 +119,8 @@ export const DeptOrdersProductsPage: React.FC = () => {
       {activeTab === 'ORDERS' ? (
         /* Orders Table */
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs overflow-hidden">
-          <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[640px]">
             <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3 px-4">Order ID &amp; Customer</th>
@@ -158,6 +159,7 @@ export const DeptOrdersProductsPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         /* Products Grid */

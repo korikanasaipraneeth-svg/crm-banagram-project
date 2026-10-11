@@ -145,7 +145,7 @@ export const OrgSupportTicketsPage: React.FC = () => {
       </div>
 
       {/* Tickets List */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs overflow-x-auto space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
         {!data?.tickets && !isLoading && (
           <div className="text-center py-6 text-slate-400">
             No support tickets available or failed to load.
@@ -153,47 +153,49 @@ export const OrgSupportTicketsPage: React.FC = () => {
         )}
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent Support Tickets</h3>
 
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-              <th className="pb-3">Ticket ID</th>
-              <th className="pb-3">Subject &amp; Issue</th>
-              <th className="pb-3">Category</th>
-              <th className="pb-3">Priority</th>
-              <th className="pb-3">Raised By</th>
-              <th className="pb-3 text-right">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-            {data?.tickets?.map((tkt: any) => (
-              <tr key={tkt.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{tkt.id}</td>
-                <td className="py-3.5 font-sans">
-                  <div className="font-bold text-slate-900 dark:text-white">{tkt.subject}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">{tkt.description}</div>
-                </td>
-                <td className="py-3.5 font-sans">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                    {tkt.category}
-                  </span>
-                </td>
-                <td className="py-3.5">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    tkt.priority === 'URGENT' || tkt.priority === 'HIGH' ? 'bg-rose-500/10 text-rose-500' : 'bg-amber-500/10 text-amber-500'
-                  }`}>
-                    {tkt.priority}
-                  </span>
-                </td>
-                <td className="py-3.5 font-sans text-slate-600 dark:text-slate-300">{tkt.createdBy}</td>
-                <td className="py-3.5 text-right">
-                  <Badge variant={tkt.status === 'RESOLVED' ? 'success' : tkt.status === 'IN_PROGRESS' ? 'info' : 'warning'} size="sm">
-                    {tkt.status}
-                  </Badge>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                <th className="pb-3">Ticket ID</th>
+                <th className="pb-3">Subject &amp; Issue</th>
+                <th className="pb-3">Category</th>
+                <th className="pb-3">Priority</th>
+                <th className="pb-3">Raised By</th>
+                <th className="pb-3 text-right">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+              {data?.tickets?.map((tkt: any) => (
+                <tr key={tkt.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                  <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{tkt.id}</td>
+                  <td className="py-3.5 font-sans">
+                    <div className="font-bold text-slate-900 dark:text-white">{tkt.subject}</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">{tkt.description}</div>
+                  </td>
+                  <td className="py-3.5 font-sans">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      {tkt.category}
+                    </span>
+                  </td>
+                  <td className="py-3.5">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      tkt.priority === 'URGENT' || tkt.priority === 'HIGH' ? 'bg-rose-500/10 text-rose-500' : 'bg-amber-500/10 text-amber-500'
+                    }`}>
+                      {tkt.priority}
+                    </span>
+                  </td>
+                  <td className="py-3.5 font-sans text-slate-600 dark:text-slate-300">{tkt.createdBy}</td>
+                  <td className="py-3.5 text-right">
+                    <Badge variant={tkt.status === 'RESOLVED' ? 'success' : tkt.status === 'IN_PROGRESS' ? 'info' : 'warning'} size="sm">
+                      {tkt.status}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Modal: Raise Ticket */}

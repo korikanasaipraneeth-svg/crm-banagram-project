@@ -374,7 +374,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
       </div>
 
       {/* Tasks Table */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs overflow-x-auto space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
           Active Action Items &amp; Approvals ({filteredTasks.length})
@@ -385,87 +385,89 @@ export const OrgTasksWorkflowPage: React.FC = () => {
             No matching tasks or workflow triggers found.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-                <th className="pb-3">Task Details</th>
-                <th className="pb-3">Type</th>
-                <th className="pb-3">Assignee</th>
-                <th className="pb-3">Priority</th>
-                <th className="pb-3">Due Date</th>
-                <th className="pb-3">Status</th>
-                <th className="pb-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {filteredTasks.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors group">
-                  <td className="py-3.5">
-                    <div className="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors">
-                      {t.title}
-                    </div>
-                    <div className="text-[11px] text-slate-400 font-mono">{t.id}</div>
-                  </td>
-                  <td className="py-3.5">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {t.type}
-                    </span>
-                  </td>
-                  <td className="py-3.5 text-slate-700 dark:text-slate-300 font-medium">
-                    {t.assignedTo}
-                  </td>
-                  <td className="py-3.5">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      t.priority === 'URGENT' ? 'bg-rose-500/10 text-rose-500' :
-                      t.priority === 'HIGH' ? 'bg-amber-500/10 text-amber-500' :
-                      'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                    }`}>
-                      {t.priority}
-                    </span>
-                  </td>
-                  <td className="py-3.5 font-mono text-slate-500">
-                    {t.dueDate}
-                  </td>
-                  <td className="py-3.5">
-                    <Badge variant={t.status === 'COMPLETED' ? 'success' : t.status === 'IN_PROGRESS' ? 'info' : t.status === 'CANCELLED' ? 'danger' : 'warning'} size="sm">
-                      {t.status}
-                    </Badge>
-                  </td>
-                  <td className="py-3.5 text-right whitespace-nowrap">
-                    <div className="grid grid-cols-[auto_132px_76px] gap-1.5 items-center justify-items-end ml-auto w-fit">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingTask(t)}
-                        icon={<Eye className="w-3.5 h-3.5" />}
-                        className="text-xs w-full justify-center"
-                      >
-                        Details
-                      </Button>
-
-                      {t.status !== 'COMPLETED' ? (
-                        <button
-                          onClick={() => handleUpdateStatus(t.id, 'COMPLETED')}
-                          className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center justify-center"
-                        >
-                          Approve &amp; Complete
-                        </button>
-                      ) : <div />}
-
-                      {t.status !== 'PENDING' ? (
-                        <button
-                          onClick={() => handleUpdateStatus(t.id, 'PENDING')}
-                          className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center justify-center gap-1"
-                        >
-                          <RotateCcw className="w-3 h-3" /> Revert
-                        </button>
-                      ) : <div />}
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                  <th className="pb-3">Task Details</th>
+                  <th className="pb-3">Type</th>
+                  <th className="pb-3">Assignee</th>
+                  <th className="pb-3">Priority</th>
+                  <th className="pb-3">Due Date</th>
+                  <th className="pb-3">Status</th>
+                  <th className="pb-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                {filteredTasks.map((t) => (
+                  <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors group">
+                    <td className="py-3.5">
+                      <div className="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors">
+                        {t.title}
+                      </div>
+                      <div className="text-[11px] text-slate-400 font-mono">{t.id}</div>
+                    </td>
+                    <td className="py-3.5">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        {t.type}
+                      </span>
+                    </td>
+                    <td className="py-3.5 text-slate-700 dark:text-slate-300 font-medium">
+                      {t.assignedTo}
+                    </td>
+                    <td className="py-3.5">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        t.priority === 'URGENT' ? 'bg-rose-500/10 text-rose-500' :
+                        t.priority === 'HIGH' ? 'bg-amber-500/10 text-amber-500' :
+                        'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}>
+                        {t.priority}
+                      </span>
+                    </td>
+                    <td className="py-3.5 font-mono text-slate-500">
+                      {t.dueDate}
+                    </td>
+                    <td className="py-3.5">
+                      <Badge variant={t.status === 'COMPLETED' ? 'success' : t.status === 'IN_PROGRESS' ? 'info' : t.status === 'CANCELLED' ? 'danger' : 'warning'} size="sm">
+                        {t.status}
+                      </Badge>
+                    </td>
+                    <td className="py-3.5 text-right whitespace-nowrap">
+                      <div className="grid grid-cols-[auto_132px_76px] gap-1.5 items-center justify-items-end ml-auto w-fit">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewingTask(t)}
+                          icon={<Eye className="w-3.5 h-3.5" />}
+                          className="text-xs w-full justify-center"
+                        >
+                          Details
+                        </Button>
+
+                        {t.status !== 'COMPLETED' ? (
+                          <button
+                            onClick={() => handleUpdateStatus(t.id, 'COMPLETED')}
+                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center justify-center"
+                          >
+                            Approve &amp; Complete
+                          </button>
+                        ) : <div />}
+
+                        {t.status !== 'PENDING' ? (
+                          <button
+                            onClick={() => handleUpdateStatus(t.id, 'PENDING')}
+                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center justify-center gap-1"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Revert
+                          </button>
+                        ) : <div />}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

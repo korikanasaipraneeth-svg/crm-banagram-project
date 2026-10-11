@@ -304,38 +304,40 @@ export const OrgProfitCommissionPage: React.FC = () => {
           </Button>
         </div>
 
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-              <th className="pb-3">Department</th>
-              <th className="pb-3">Attributed Revenue</th>
-              <th className="pb-3">Net Profit</th>
-              <th className="pb-3 text-right">Profit Margin</th>
-              <th className="pb-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-            {departmentProfits.map((dept) => (
-              <tr key={dept.department} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{dept.department}</td>
-                <td className="py-3.5 text-slate-700 dark:text-slate-300 font-bold">${dept.revenue.toLocaleString()}</td>
-                <td className="py-3.5 text-emerald-500 font-bold">${dept.profit.toLocaleString()}</td>
-                <td className="py-3.5 text-right font-bold text-brand-blue dark:text-cyan-400">{dept.margin}</td>
-                <td className="py-3.5 text-right font-sans">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setViewingDept(dept)}
-                    icon={<Eye className="w-3.5 h-3.5" />}
-                    className="text-xs"
-                  >
-                    Drilldown
-                  </Button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                <th className="pb-3">Department</th>
+                <th className="pb-3">Attributed Revenue</th>
+                <th className="pb-3">Net Profit</th>
+                <th className="pb-3 text-right">Profit Margin</th>
+                <th className="pb-3 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+              {departmentProfits.map((dept) => (
+                <tr key={dept.department} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                  <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{dept.department}</td>
+                  <td className="py-3.5 text-slate-700 dark:text-slate-300 font-bold">${dept.revenue.toLocaleString()}</td>
+                  <td className="py-3.5 text-emerald-500 font-bold">${dept.profit.toLocaleString()}</td>
+                  <td className="py-3.5 text-right font-bold text-brand-blue dark:text-cyan-400">{dept.margin}</td>
+                  <td className="py-3.5 text-right font-sans">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setViewingDept(dept)}
+                      icon={<Eye className="w-3.5 h-3.5" />}
+                      className="text-xs"
+                    >
+                      Drilldown
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Department Drilldown Modal */}

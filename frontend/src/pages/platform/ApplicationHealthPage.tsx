@@ -206,7 +206,7 @@ export const ApplicationHealthPage: React.FC = () => {
       </div>
 
       {/* Architecture Component Statuses Table matching Screenshot 4 */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs overflow-x-auto space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Architecture Component Statuses
@@ -217,47 +217,49 @@ export const ApplicationHealthPage: React.FC = () => {
           </span>
         </div>
 
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-              <th className="pb-3">Subsystem Component</th>
-              <th className="pb-3">Architecture Layer</th>
-              <th className="pb-3">Availability / Uptime</th>
-              <th className="pb-3">Response Latency</th>
-              <th className="pb-3">Status</th>
-              <th className="pb-3 text-right">Diagnostic Details</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-            {components.map((comp: any, idx: number) => (
-              <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                <td className="py-3.5 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${comp.status === 'HEALTHY' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                  <span>{comp.name}</span>
-                </td>
-                <td className="py-3.5">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                    {comp.layer}
-                  </span>
-                </td>
-                <td className="py-3.5 font-mono text-slate-700 dark:text-slate-300">
-                  {comp.uptime}
-                </td>
-                <td className="py-3.5 font-mono text-brand-blue dark:text-cyan-400 font-bold">
-                  {comp.latency}
-                </td>
-                <td className="py-3.5">
-                  <Badge variant={comp.status === 'HEALTHY' ? 'success' : 'warning'} size="sm">
-                    {comp.status}
-                  </Badge>
-                </td>
-                <td className="py-3.5 text-right text-[11px] text-slate-500 font-mono">
-                  {comp.details}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                <th className="pb-3">Subsystem Component</th>
+                <th className="pb-3">Architecture Layer</th>
+                <th className="pb-3">Availability / Uptime</th>
+                <th className="pb-3">Response Latency</th>
+                <th className="pb-3">Status</th>
+                <th className="pb-3 text-right">Diagnostic Details</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              {components.map((comp: any, idx: number) => (
+                <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                  <td className="py-3.5 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${comp.status === 'HEALTHY' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                    <span>{comp.name}</span>
+                  </td>
+                  <td className="py-3.5">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      {comp.layer}
+                    </span>
+                  </td>
+                  <td className="py-3.5 font-mono text-slate-700 dark:text-slate-300">
+                    {comp.uptime}
+                  </td>
+                  <td className="py-3.5 font-mono text-brand-blue dark:text-cyan-400 font-bold">
+                    {comp.latency}
+                  </td>
+                  <td className="py-3.5">
+                    <Badge variant={comp.status === 'HEALTHY' ? 'success' : 'warning'} size="sm">
+                      {comp.status}
+                    </Badge>
+                  </td>
+                  <td className="py-3.5 text-right text-[11px] text-slate-500 font-mono">
+                    {comp.details}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

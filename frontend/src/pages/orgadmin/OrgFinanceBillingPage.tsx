@@ -310,7 +310,7 @@ export const OrgFinanceBillingPage: React.FC = () => {
       </div>
 
       {/* Invoices Table */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs overflow-x-auto space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Invoice Ledger ({filteredInvoices.length})</h3>
 
         {filteredInvoices.length === 0 ? (
@@ -318,55 +318,57 @@ export const OrgFinanceBillingPage: React.FC = () => {
             No matching invoices found in ledger.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-                <th className="pb-3">Invoice Number</th>
-                <th className="pb-3">Customer Account</th>
-                <th className="pb-3">Amount</th>
-                <th className="pb-3">Due Date</th>
-                <th className="pb-3">Settlement Status</th>
-                <th className="pb-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
-              {filteredInvoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                  <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{inv.id}</td>
-                  <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{inv.customerName}</td>
-                  <td className="py-3.5 font-bold text-slate-900 dark:text-white">${inv.amount.toLocaleString()}</td>
-                  <td className="py-3.5 text-slate-500">{inv.dueDate}</td>
-                  <td className="py-3.5">
-                    <Badge variant={inv.status === 'PAID' ? 'success' : 'warning'} size="sm">
-                      {inv.status}
-                    </Badge>
-                  </td>
-                  <td className="py-3.5 text-right whitespace-nowrap font-sans">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setViewingInvoice(inv)}
-                        icon={<Eye className="w-3.5 h-3.5" />}
-                        className="text-xs"
-                      >
-                        View PDF
-                      </Button>
-                      {inv.status !== 'PAID' && (
-                        <button
-                          onClick={() => handleOpenPayModal(inv)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center gap-1"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Record Payment</span>
-                        </button>
-                      )}
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[640px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                  <th className="pb-3">Invoice Number</th>
+                  <th className="pb-3">Customer Account</th>
+                  <th className="pb-3">Amount</th>
+                  <th className="pb-3">Due Date</th>
+                  <th className="pb-3">Settlement Status</th>
+                  <th className="pb-3 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+                {filteredInvoices.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                    <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{inv.id}</td>
+                    <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{inv.customerName}</td>
+                    <td className="py-3.5 font-bold text-slate-900 dark:text-white">${inv.amount.toLocaleString()}</td>
+                    <td className="py-3.5 text-slate-500">{inv.dueDate}</td>
+                    <td className="py-3.5">
+                      <Badge variant={inv.status === 'PAID' ? 'success' : 'warning'} size="sm">
+                        {inv.status}
+                      </Badge>
+                    </td>
+                    <td className="py-3.5 text-right whitespace-nowrap font-sans">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewingInvoice(inv)}
+                          icon={<Eye className="w-3.5 h-3.5" />}
+                          className="text-xs"
+                        >
+                          View PDF
+                        </Button>
+                        {inv.status !== 'PAID' && (
+                          <button
+                            onClick={() => handleOpenPayModal(inv)}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center gap-1"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Record Payment</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

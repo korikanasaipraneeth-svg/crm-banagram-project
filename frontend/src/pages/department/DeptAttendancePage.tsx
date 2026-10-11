@@ -194,7 +194,8 @@ export const DeptAttendancePage: React.FC = () => {
           <span className="text-xs text-slate-400 font-mono">Date: {data?.date || new Date().toLocaleDateString()}</span>
         </div>
 
-        <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[600px]">
           <thead className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th className="py-3 px-4">Staff Member</th>
@@ -233,6 +234,7 @@ export const DeptAttendancePage: React.FC = () => {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Log Attendance Modal */}
