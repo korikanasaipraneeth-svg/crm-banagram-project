@@ -128,7 +128,15 @@ salesRouter.patch('/opportunities/:id/stage', async (req: Request, res: Response
     const data = await SalesService.updateOpportunityStage(tenantId, department, req.params.id as string, req.body.stage, user);
     res.json(data);
   } catch (err: any) {
-    res.status(400).json({ success: false, message: err.message });
+    const status = err.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-sales-opp-stage',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
@@ -159,7 +167,15 @@ salesRouter.patch('/deals/:id/stage', async (req: Request, res: Response) => {
     const data = await SalesService.updateDealStage(tenantId, department, req.params.id as string, req.body.stage, user);
     res.json(data);
   } catch (err: any) {
-    res.status(400).json({ success: false, message: err.message });
+    const status = err.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-sales-deal-stage',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
