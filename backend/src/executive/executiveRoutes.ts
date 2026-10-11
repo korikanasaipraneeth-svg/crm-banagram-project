@@ -210,7 +210,15 @@ executiveRouter.patch('/tasks/:id/status', validate(updateTaskStatusSchema), asy
     const task = await ExecutiveService.updateTaskStatus(req.params.id as string, req.body.status, user.id, user.tenantId);
     res.json({ success: true, data: task });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    const status = error.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: error.code || 'BAD_REQUEST',
+      message: error.message,
+      error: error.message,
+      requestId: req.headers['x-request-id'] || 'req-exec-task-status',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 

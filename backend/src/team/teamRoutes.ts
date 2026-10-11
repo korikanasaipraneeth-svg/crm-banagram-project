@@ -113,12 +113,20 @@ teamRouter.post('/tasks', async (req: Request, res: Response) => {
 
 const handleTaskStatusUpdate = async (req: Request, res: Response) => {
   try {
-    const { name } = (req as any).user;
+    const { name, tenantId } = (req as any).user;
     const { status } = req.body;
-    const task = await TeamService.updateTaskStatus(req.params.id as string, status, name);
+    const task = await TeamService.updateTaskStatus(req.params.id as string, status, name, tenantId);
     res.json({ success: true, message: 'Task status updated', data: task });
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    const statusCode = err.statusCode || 500;
+    res.status(statusCode).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-team-task-status',
+      timestamp: new Date().toISOString()
+    });
   }
 };
 teamRouter.put('/tasks/:id/status', handleTaskStatusUpdate);

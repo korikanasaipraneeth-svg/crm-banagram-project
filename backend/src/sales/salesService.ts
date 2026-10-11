@@ -2176,13 +2176,32 @@ export class SalesService {
 
   // 12. Follow-ups Management
   static async getFollowups(tenantId: string, department: string) {
-    const data = memoryFollowups.filter(f => f.organizationId === tenantId && f.department === department);
-    return { success: true, count: data.length, data };
+    const data = memoryFollowups.filter(f => (f.organizationId === tenantId || (f as any).tenantId === tenantId) && (!department || f.department === department));
+    const now = new Date();
+    const mapped = data.map(f => {
+      if (f.status !== 'COMPLETED' && f.dueDate && new Date(f.dueDate) < now) {
+        return { ...f, status: 'OVERDUE' as const };
+      }
+      return f;
+    });
+    return { success: true, count: mapped.length, data: mapped };
   }
 
   static async completeFollowup(tenantId: string, department: string, followupId: string, actor: any) {
-    const item = memoryFollowups.find(f => f.id === followupId && f.organizationId === tenantId && f.department === department);
-    if (!item) throw new Error('Follow-up record not found or unauthorized.');
+    const crossCheck = memoryFollowups.find(f => f.id === followupId);
+    if (crossCheck && crossCheck.organizationId !== tenantId && !actor?.role?.includes('Platform Admin')) {
+      const err: any = new Error(`Cross-tenant violation: Follow-up "${followupId}" belongs to organization "${crossCheck.organizationId}".`);
+      err.code = 'CROSS_TENANT_VIOLATION';
+      err.statusCode = 403;
+      throw err;
+    }
+    const item = memoryFollowups.find(f => f.id === followupId && (f.organizationId === tenantId || (f as any).tenantId === tenantId) && (!department || f.department === department || actor?.role?.includes('Admin')));
+    if (!item) {
+      const err: any = new Error('Follow-up record not found or unauthorized.');
+      err.code = 'NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
 
     item.status = 'COMPLETED';
     salesEventEmitter.emit('sales-update', { type: 'FOLLOWUP_COMPLETED', department, payload: item });
@@ -2214,8 +2233,20 @@ export class SalesService {
   }
 
   static async rescheduleFollowup(tenantId: string, department: string, followupId: string, newDueDate: string, reason?: string) {
-    const item = memoryFollowups.find(f => f.id === followupId && f.organizationId === tenantId && f.department === department);
-    if (!item) throw new Error('Follow-up record not found or unauthorized.');
+    const crossCheck = memoryFollowups.find(f => f.id === followupId);
+    if (crossCheck && crossCheck.organizationId !== tenantId) {
+      const err: any = new Error(`Cross-tenant violation: Follow-up "${followupId}" belongs to organization "${crossCheck.organizationId}".`);
+      err.code = 'CROSS_TENANT_VIOLATION';
+      err.statusCode = 403;
+      throw err;
+    }
+    const item = memoryFollowups.find(f => f.id === followupId && (f.organizationId === tenantId || (f as any).tenantId === tenantId));
+    if (!item) {
+      const err: any = new Error('Follow-up record not found or unauthorized.');
+      err.code = 'NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
 
     item.dueDate = newDueDate;
     item.status = 'UPCOMING';

@@ -38,14 +38,31 @@ export class TaskRepository {
     });
   }
 
-  static async getTasks(tenantId: string, userId?: string | null) {
-    console.log('TaskRepository.getTasks called', { tenantId, userId });
+  static async getTasks(tenantId: string, userId?: string | null, filter?: { status?: string; priority?: string }) {
+    let query = `SELECT * FROM tasks WHERE (tenant_id = $1 OR organization_id = $1)`;
+    const params: any[] = [tenantId];
+    let idx = 2;
+
     if (userId) {
-       const res = await pool.query(`SELECT * FROM tasks WHERE tenant_id = $1 AND owner_id = $2 ORDER BY created_at DESC`, [tenantId, userId]);
-       console.log('TaskRepository.getTasks returned rows:', res.rows.length);
-       return res.rows;
+      query += ` AND (owner_id = $${idx} OR assignee_id = $${idx})`;
+      params.push(userId);
+      idx++;
     }
-    const res = await pool.query(`SELECT * FROM tasks WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
+
+    if (filter?.status) {
+      query += ` AND status = $${idx}`;
+      params.push(filter.status);
+      idx++;
+    }
+
+    if (filter?.priority) {
+      query += ` AND priority = $${idx}`;
+      params.push(filter.priority);
+      idx++;
+    }
+
+    query += ` ORDER BY created_at DESC`;
+    const res = await pool.query(query, params);
     return res.rows;
   }
 

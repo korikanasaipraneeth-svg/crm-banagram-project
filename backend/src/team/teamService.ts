@@ -1009,22 +1009,51 @@ export class TeamService {
    * 2. Work & Tasks
    */
   static async getTasks(tenantId: string = 'tenant-acme', filter?: { assigneeId?: string; priority?: string; status?: string }) {
-    
-    const res = await pool.query('SELECT * FROM tasks WHERE tenant_id = $1 ORDER BY created_at DESC', [tenantId]);
-    return res.rows.map(t => ({
-      id: t.id,
-      organizationId: t.organization_id,
-      teamName: 'Commercial Sales Squad',
-      title: t.title,
-      description: t.description,
-      assignedTo: t.assignee_name,
-      assignedToId: t.assignee_id,
-      priority: t.priority,
-      status: t.status,
-      dueDate: t.due_date,
-      category: 'Follow-up',
-      checklist: []
-    }));
+    let query = 'SELECT * FROM tasks WHERE (tenant_id = $1 OR organization_id = $1)';
+    const params: any[] = [tenantId];
+    let idx = 2;
+
+    if (filter?.assigneeId) {
+      query += ` AND (assignee_id = $${idx} OR owner_id = $${idx})`;
+      params.push(filter.assigneeId);
+      idx++;
+    }
+
+    if (filter?.priority) {
+      query += ` AND priority = $${idx}`;
+      params.push(filter.priority);
+      idx++;
+    }
+
+    if (filter?.status) {
+      query += ` AND status = $${idx}`;
+      params.push(filter.status);
+      idx++;
+    }
+
+    query += ' ORDER BY created_at DESC';
+    const res = await pool.query(query, params);
+    const now = new Date();
+    return res.rows.map(t => {
+      let computedStatus = t.status;
+      if (computedStatus !== 'Completed' && computedStatus !== 'DONE' && t.due_date && new Date(t.due_date) < now) {
+        computedStatus = 'Overdue';
+      }
+      return {
+        id: t.id,
+        organizationId: t.organization_id || t.tenant_id,
+        teamName: t.department || 'Commercial Sales Squad',
+        title: t.title,
+        description: t.description || '',
+        assignedTo: t.assignee_name || 'Unassigned',
+        assignedToId: t.assignee_id || t.owner_id || '',
+        priority: t.priority || 'Medium',
+        status: computedStatus,
+        dueDate: t.due_date,
+        category: 'Follow-up',
+        checklist: []
+      };
+    });
   }
 
   static async createTask(tenantId: string, data: Partial<SquadTask>, actorName: string = 'Sarah Jenkins') {
@@ -1057,14 +1086,42 @@ export class TeamService {
     return newTask;
   }
 
-  static async updateTaskStatus(taskId: string, status: SquadTask['status'], actorName: string = 'Sarah Jenkins') {
+  static async updateTaskStatus(taskId: string, status: SquadTask['status'], actorName: string = 'Sarah Jenkins', tenantId: string = 'tenant-acme') {
+    let dbTask: any = null;
+    if (isDbOnline()) {
+      const checkRes = await pool.query('SELECT * FROM tasks WHERE id = $1', [taskId]);
+      if (checkRes.rows.length > 0) {
+        dbTask = checkRes.rows[0];
+        const rowOrg = dbTask.organization_id || dbTask.tenant_id;
+        if (rowOrg && rowOrg !== tenantId) {
+          const err: any = new Error(`Cross-tenant violation: Task "${taskId}" belongs to organization "${rowOrg}".`);
+          err.code = 'CROSS_TENANT_VIOLATION';
+          err.statusCode = 403;
+          throw err;
+        }
+      }
+    }
+
     let task = memorySquadTasks.find(t => t.id === taskId);
-    if (!task) {
+    if (task && task.organizationId && task.organizationId !== tenantId) {
+      const err: any = new Error(`Cross-tenant violation: Task "${taskId}" belongs to organization "${task.organizationId}".`);
+      err.code = 'CROSS_TENANT_VIOLATION';
+      err.statusCode = 403;
+      throw err;
+    }
+
+    if (!task && !dbTask) {
       const coreT = (await crmDataCore.getTasks()).find(t => t.id === taskId);
       if (coreT) {
+        if (coreT.organizationId && coreT.organizationId !== tenantId) {
+          const err: any = new Error(`Cross-tenant violation: Task "${taskId}" belongs to organization "${coreT.organizationId}".`);
+          err.code = 'CROSS_TENANT_VIOLATION';
+          err.statusCode = 403;
+          throw err;
+        }
         task = {
           id: coreT.id,
-          organizationId: coreT.organizationId,
+          organizationId: coreT.organizationId || tenantId,
           teamName: coreT.teamName || 'Commercial Sales Squad',
           title: coreT.title,
           description: coreT.description,
@@ -1081,24 +1138,44 @@ export class TeamService {
         memorySquadTasks.unshift(task);
       }
     }
-    if (!task) throw new Error('Task not found');
 
-    const oldStatus = task.status;
-    task.status = status;
-    task.updatedAt = new Date().toISOString();
-
-    if (oldStatus !== 'Completed' && status === 'Completed') {
-      const member = memorySquadMembers.find(m => m.id === task.assignedToId);
-      if (member && member.tasksPending > 0) member.tasksPending--;
-      await crmDataCore.completeTask(taskId, { id: 'u-sarah', name: actorName, role: 'Team Lead' });
-    } else if (oldStatus === 'Completed' && status !== 'Completed') {
-      const member = memorySquadMembers.find(m => m.id === task.assignedToId);
-      if (member) member.tasksPending++;
+    if (!task && !dbTask) {
+      const err: any = new Error('Task not found');
+      err.code = 'TASK_NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
     }
 
-    this.logAudit(task.organizationId, actorName, 'TASK_STATUS_UPDATED', task.title, task.id, `Updated status to ${status}`);
-    teamEventEmitter.emit('task:updated', task);
-    return task;
+    // Persist to PostgreSQL
+    if (isDbOnline()) {
+      try {
+        await pool.query(
+          `UPDATE tasks SET status = $1, updated_at = NOW() WHERE id = $2 AND (organization_id = $3 OR tenant_id = $3)`,
+          [status, taskId, tenantId]
+        );
+      } catch (err: any) {
+        console.warn('[TeamService] DB updateTaskStatus error:', err.message);
+      }
+    }
+
+    if (task) {
+      const oldStatus = task.status;
+      task.status = status;
+      task.updatedAt = new Date().toISOString();
+
+      if (oldStatus !== 'Completed' && status === 'Completed') {
+        const member = memorySquadMembers.find(m => m.id === task?.assignedToId);
+        if (member && member.tasksPending > 0) member.tasksPending--;
+        await crmDataCore.completeTask(taskId, { id: 'u-sarah', name: actorName, role: 'Team Lead' });
+      } else if (oldStatus === 'Completed' && status !== 'Completed') {
+        const member = memorySquadMembers.find(m => m.id === task?.assignedToId);
+        if (member) member.tasksPending++;
+      }
+    }
+
+    this.logAudit(tenantId, actorName, 'TASK_STATUS_UPDATED', task?.title || dbTask?.title || 'Task', taskId, `Updated status to ${status}`);
+    teamEventEmitter.emit('task:updated', task || { id: taskId, status });
+    return task || { id: taskId, status };
   }
 
   static async toggleChecklistItem(taskId: string, checkId: string, actorName: string = 'Sarah Jenkins') {

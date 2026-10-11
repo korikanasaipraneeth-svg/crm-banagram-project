@@ -988,7 +988,39 @@ export class ExecutiveService {
   }
 
   static async getTasks(userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
-    return TaskRepository.getTasks(tenantId, userId);
+    const dbTasks = await TaskRepository.getTasks(tenantId, userId);
+    const now = new Date();
+    const mappedDb = dbTasks.map(t => {
+      let computedStatus = t.status;
+      if (computedStatus !== 'Completed' && computedStatus !== 'DONE' && t.due_date && new Date(t.due_date) < now) {
+        computedStatus = 'Overdue';
+      }
+      return {
+        id: t.id,
+        organizationId: t.organization_id || t.tenant_id,
+        title: t.title,
+        description: t.description || '',
+        relatedEntity: t.related_entity,
+        relatedEntityType: t.related_entity_type || 'Customer',
+        type: t.type || 'Call',
+        priority: t.priority || 'Medium',
+        status: computedStatus,
+        dueDate: t.due_date ? String(t.due_date).split('T')[0] : new Date().toISOString().split('T')[0],
+        dueTime: t.due_time || '02:00 PM',
+        assignedToId: t.assignee_id || t.owner_id || userId,
+        assignedToName: t.assignee_name || 'Liam Cooper',
+        createdAt: t.created_at,
+      };
+    });
+
+    const memTasks = memoryExecTasks.filter(t => (t.organizationId === tenantId || (t as any).tenantId === tenantId) && (t.assignedToId === userId || !userId));
+    const combined: ExecTask[] = [...(mappedDb as any)];
+    for (const mem of memTasks) {
+      if (!combined.some(c => c.id === mem.id)) {
+        combined.push(mem);
+      }
+    }
+    return combined;
   }
 
   static async createTask(data: Partial<ExecTask>, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
@@ -1011,19 +1043,26 @@ export class ExecutiveService {
 
     memoryExecTasks.unshift(newTask);
 
-    // Sync to crmDataCore
-    await crmDataCore.createTask({
-      id: newTask.id,
-      title: newTask.title,
-      description: newTask.description,
-      priority: newTask.priority,
-      status: 'Pending',
-      dueDate: newTask.dueDate,
-      assigneeId: userId,
-      assigneeName: 'Liam Cooper',
-      relatedEntity: newTask.relatedEntity,
-      relatedEntityType: newTask.relatedEntityType,
-    }, { id: userId, name: 'Liam Cooper', role: 'Sales Executive' });
+    // Sync to authoritative crmDataCore (authoritative single insert into DB)
+    try {
+      await crmDataCore.createTask({
+        id: newTask.id,
+        tenantId,
+        organizationId: tenantId,
+        title: newTask.title,
+        description: newTask.description,
+        priority: newTask.priority,
+        status: newTask.status || 'Pending',
+        dueDate: newTask.dueDate,
+        assigneeId: userId,
+        assigneeName: 'Liam Cooper',
+        ownerId: userId,
+        relatedEntity: newTask.relatedEntity,
+        relatedEntityType: newTask.relatedEntityType,
+      }, { id: userId, name: 'Liam Cooper', role: 'Sales Executive' });
+    } catch (crmErr: any) {
+      console.warn('[ExecutiveService] crmDataCore createTask warning:', crmErr?.message);
+    }
 
     this.logActivity(tenantId, userId, newTask.type, `Created task: "${newTask.title}"`, newTask.relatedEntity || 'Account', 'Scheduled');
     executiveEventEmitter.emit('task:created', newTask);
@@ -1031,14 +1070,56 @@ export class ExecutiveService {
   }
 
   static async updateTaskStatus(taskId: string, status: string, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
-    
-    const res = await pool.query(
-      'UPDATE tasks SET status = $1, updated_at = NOW() WHERE id = $2 AND tenant_id = $3 RETURNING *',
-      [status, taskId, tenantId]
-    );
-    if (!res.rows[0]) throw new Error('Task not found');
-    executiveEventEmitter.emit('update', res.rows[0]);
-    return res.rows[0];
+    let dbTask: any = null;
+    if (isDbOnline()) {
+      const checkRes = await pool.query('SELECT * FROM tasks WHERE id = $1', [taskId]);
+      if (checkRes.rows.length > 0) {
+        dbTask = checkRes.rows[0];
+        const rowOrg = dbTask.organization_id || dbTask.tenant_id;
+        if (rowOrg && rowOrg !== tenantId) {
+          const err: any = new Error(`Cross-tenant violation: Task "${taskId}" belongs to organization "${rowOrg}".`);
+          err.code = 'CROSS_TENANT_VIOLATION';
+          err.statusCode = 403;
+          throw err;
+        }
+      }
+    }
+
+    const memTask = memoryExecTasks.find(t => t.id === taskId);
+    if (memTask && memTask.organizationId && memTask.organizationId !== tenantId) {
+      const err: any = new Error(`Cross-tenant violation: Task "${taskId}" belongs to organization "${memTask.organizationId}".`);
+      err.code = 'CROSS_TENANT_VIOLATION';
+      err.statusCode = 403;
+      throw err;
+    }
+
+    if (!dbTask && !memTask) {
+      const err: any = new Error('Task not found');
+      err.code = 'TASK_NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
+
+    let updatedRow: any = null;
+    if (isDbOnline()) {
+      const res = await pool.query(
+        'UPDATE tasks SET status = $1, updated_at = NOW() WHERE id = $2 AND (tenant_id = $3 OR organization_id = $3) RETURNING *',
+        [status, taskId, tenantId]
+      );
+      updatedRow = res.rows[0];
+    }
+
+    if (memTask) {
+      memTask.status = status as any;
+    }
+
+    if (status === 'Completed' || status === 'DONE') {
+      await crmDataCore.completeTask(taskId, { id: userId, name: 'Liam Cooper', role: 'Sales Executive' });
+    }
+
+    const result = updatedRow || memTask || { id: taskId, status };
+    executiveEventEmitter.emit('update', result);
+    return result;
   }
 
   /**

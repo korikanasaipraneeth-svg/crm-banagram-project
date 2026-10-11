@@ -389,7 +389,15 @@ salesRouter.patch('/followups/:id/complete', async (req: Request, res: Response)
     const data = await SalesService.completeFollowup(tenantId, department, req.params.id as string, user);
     res.json(data);
   } catch (err: any) {
-    res.status(400).json({ success: false, message: err.message });
+    const status = err.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-sales-followup-complete',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
@@ -398,12 +406,26 @@ salesRouter.patch('/followups/:id/reschedule', async (req: Request, res: Respons
     const { tenantId, department } = req as any;
     const { newDueDate, reason } = req.body;
     if (!newDueDate) {
-      return res.status(400).json({ success: false, message: 'New due date is required.' });
+      return res.status(400).json({
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'New due date is required.',
+        error: 'New due date is required.',
+        timestamp: new Date().toISOString()
+      });
     }
     const data = await SalesService.rescheduleFollowup(tenantId, department, req.params.id as string, newDueDate, reason);
     res.json(data);
   } catch (err: any) {
-    res.status(400).json({ success: false, message: err.message });
+    const status = err.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-sales-followup-reschedule',
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
