@@ -605,8 +605,7 @@ export class AuthService {
       }
     }
 
-    const resetLink = `/reset-password?token=${resetToken}`;
-    console.log(`[PASSWORD RESET LINK] Generated for ${user.email}: ${resetLink}`);
+    console.log(`[AUTH] Password reset requested for user ID: ${user.id}`);
 
     try {
       await PlatformService.logAuditEvent({
@@ -619,15 +618,16 @@ export class AuthService {
         resourceId: resetId,
         result: 'SUCCESS',
         ipAddress: meta.ipAddress || '127.0.0.1',
-        details: `Password reset requested for user ${user.email}`,
+        details: `Password reset requested for user ID: ${user.id}`,
       });
     } catch (_) {}
+
+    const isDevTokenAllowed = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_AUTH === 'true';
 
     return {
       success: true,
       message: 'If an account matches that email address, instructions to reset your password have been sent.',
-      // In development mode, provide token for testing convenience
-      ...(process.env.NODE_ENV !== 'production' ? { resetToken, resetLink } : {}),
+      ...(isDevTokenAllowed ? { resetToken } : {}),
     };
   }
 

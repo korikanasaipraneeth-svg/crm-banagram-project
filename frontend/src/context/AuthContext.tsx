@@ -3,6 +3,7 @@ import { User, UserRole } from '../types/auth';
 import { crmStorage } from '../services/crmStorage';
 import { authApi } from '../services/authApi';
 import { realtimeClient } from '../services/realtimeClient';
+import { normalizeRole, isCustomerRole } from '../utils/roleUtils';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -121,10 +122,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           // Token is invalid/expired
           authApi.clearSession();
-          setCurrentUser(null);
+          if (isMounted) {
+            setCurrentUser(null);
+          }
         }
       } catch (err) {
-        console.warn('[AUTH] Session verification error:', err);
+        console.warn('[AUTH] Session verification failed, safely clearing session:', err);
+        authApi.clearSession();
+        if (isMounted) {
+          setCurrentUser(null);
+        }
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -362,15 +369,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateProfile,
     switchRole,
     tenantId,
-    isPlatformAdmin: role === 'Platform Admin',
-    isOrgAdmin: role === 'Organization Admin',
-    isDepartmentHead: role === 'Department Head',
-    isRegionalManager: role === 'Regional Manager',
-    isSalesManager: role === 'Sales Manager',
-    isTeamLead: role === 'Team Lead',
-    isSalesExecutive: role === 'Sales Executive',
-    isBDE: role === 'Business Development Executive',
-    isCustomer: role === 'Customer / Client',
+    isPlatformAdmin: normalizeRole(role) === 'Platform Admin',
+    isOrgAdmin: normalizeRole(role) === 'Organization Admin',
+    isDepartmentHead: normalizeRole(role) === 'Department Head',
+    isRegionalManager: normalizeRole(role) === 'Regional Manager',
+    isSalesManager: normalizeRole(role) === 'Sales Manager',
+    isTeamLead: normalizeRole(role) === 'Team Lead',
+    isSalesExecutive: normalizeRole(role) === 'Sales Executive',
+    isBDE: normalizeRole(role) === 'Business Development Executive',
+    isCustomer: isCustomerRole(role),
     allDemoUsers,
   };
 

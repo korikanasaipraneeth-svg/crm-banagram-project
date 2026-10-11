@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { normalizeRole, isCustomerRole } from './utils/roleUtils';
 import { TopNavbar } from './components/navigation/TopNavbar';
 import { RoleSidebar } from './components/navigation/RoleSidebar';
 import { NLQueryModal } from './components/ai/NLQueryModal';
@@ -201,23 +202,21 @@ const RequireRole: React.FC<{
 }> = ({ allowedRoles, disallowCustomer = false, moduleName, children }) => {
   const { currentUser, isCustomer } = useAuth();
   const currentRole = currentUser?.role;
+  const normalizedCurrent = normalizeRole(currentRole);
 
-  const isCustomerAccount =
-    isCustomer ||
-    currentRole === 'Customer' ||
-    currentRole === 'Customer / Client' ||
-    currentRole === 'Customer Account';
+  const isCustomerAccount = isCustomer || isCustomerRole(currentRole);
 
   if (disallowCustomer && isCustomerAccount) {
     return <AccessRestricted moduleName={moduleName} requiredRoles={allowedRoles || ['Internal Staff']} />;
   }
 
   if (allowedRoles && allowedRoles.length > 0) {
-    if (currentRole === 'Platform Admin') {
+    if (normalizedCurrent === 'Platform Admin') {
       return children;
     }
 
-    if (!currentRole || !allowedRoles.includes(currentRole)) {
+    const normalizedAllowed = allowedRoles.map(r => normalizeRole(r));
+    if (!normalizedCurrent || !normalizedAllowed.includes(normalizedCurrent)) {
       return <AccessRestricted moduleName={moduleName} requiredRoles={allowedRoles} />;
     }
   }

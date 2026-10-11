@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeRole } from '../../utils/roleUtils';
 import { PlatformAdminDashboard } from './PlatformAdminDashboard';
 import { OrgAdminDashboard } from './OrgAdminDashboard';
 import { DepartmentHeadDashboard } from './DepartmentHeadDashboard';
@@ -13,9 +14,9 @@ import { ShieldAlert } from 'lucide-react';
 
 export const DashboardDispatcher: React.FC = () => {
   const { currentUser } = useAuth();
-  const role = currentUser?.role;
+  const normalizedRole = normalizeRole(currentUser?.role);
 
-  switch (role as string) {
+  switch (normalizedRole) {
     case 'Platform Admin':
       return <PlatformAdminDashboard />;
 
@@ -32,20 +33,15 @@ export const DashboardDispatcher: React.FC = () => {
       return <SalesManagerDashboard />;
 
     case 'Team Lead':
-    case 'Team Manager':
       return <TeamLeadDashboard />;
 
     case 'Sales Executive':
-    case 'Sales Representative':
       return <SalesExecutiveDashboard />;
 
     case 'Business Development Executive':
-    case 'BDE':
       return <BDEDashboard />;
 
     case 'Customer':
-    case 'Customer / Client':
-    case 'Customer Account':
       return <CustomerPortal />;
 
     default:
@@ -57,7 +53,7 @@ export const DashboardDispatcher: React.FC = () => {
             </div>
             <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
             <p className="text-slate-400 text-sm mb-6">
-              Your assigned role <span className="font-semibold text-slate-200">({role || 'Unspecified'})</span> does not have a designated default dashboard workspace. Please contact your organization administrator.
+              Your assigned role <span className="font-semibold text-slate-200">({currentUser?.role || 'Unspecified'})</span> does not have a designated default dashboard workspace. Please contact your organization administrator.
             </p>
           </div>
         </div>
