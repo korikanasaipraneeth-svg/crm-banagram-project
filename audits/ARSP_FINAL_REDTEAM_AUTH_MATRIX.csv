@@ -1,0 +1,5 @@
+Attack,Expected,Actual,Status
+No Authorization header,Rejected,Rejected,PASS
+Empty Authorization header,Rejected,Rejected,PASS
+Malformed Bearer token,Rejected,Rejected,PASS
+Expired JWT,Rejected,Rejected,PASS

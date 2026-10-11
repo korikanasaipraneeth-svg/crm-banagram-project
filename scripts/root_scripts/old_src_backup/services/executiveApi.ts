@@ -1,0 +1,673 @@
+/**
+ * Sales Executive / Sales Representative API Client
+ * Enterprise-grade client communicating with Express backend /api/v1/executive
+ * Scoped strictly to permitted records (Liam Cooper, Alpha Velocity Team)
+ */
+
+export interface ExecOverviewData {
+  salesExecutive: {
+    id: string;
+    name: string;
+    role: string;
+    email: string;
+    team: string;
+    department: string;
+    status: string;
+  };
+  kpis: {
+    assignedOpportunities: {
+      value: number;
+      change: string;
+      changeType: 'positive' | 'negative' | 'neutral';
+      subtitle: string;
+    };
+    activePipelineValue: {
+      value: string;
+      rawNumber: number;
+      change: string;
+      changeType: 'positive' | 'negative' | 'neutral';
+      subtitle: string;
+    };
+    leadsInQualification: {
+      value: number;
+      change: string;
+      changeType: 'positive' | 'negative' | 'neutral';
+      subtitle: string;
+    };
+    salesQuotaTarget: {
+      title: string;
+      percentage: string;
+      closedAmount: string;
+      targetAmount: string;
+      subtitle: string;
+      status: string;
+    };
+  };
+  primaryLeadForConversion?: ExecLead;
+  assignedLeads: ExecLead[];
+  activeDeals: ExecDeal[];
+  activeOpportunities: ExecOpportunity[];
+  aiInsight: {
+    title: string;
+    confidence: string;
+    explanation: string;
+    signal: string;
+    recommendedAction: string;
+  };
+  todayTasks: ExecTask[];
+}
+
+export interface ExecLead {
+  id: string;
+  organizationId: string;
+  company: string;
+  firstName: string;
+  lastName: string;
+  title: string;
+  email: string;
+  phone: string;
+  source: string;
+  status: 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CONVERTED' | 'DISQUALIFIED';
+  aiScore: number;
+  assignedToId: string;
+  assignedToName: string;
+  notes?: string;
+  lastContact: string;
+  nextFollowup?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExecOpportunity {
+  id: string;
+  organizationId: string;
+  name: string;
+  customer: string;
+  customerId: string;
+  value: number;
+  stage: 'Discovery' | 'Qualification' | 'Proposal' | 'Negotiation' | 'Closed Won' | 'Closed Lost';
+  probability: number;
+  expectedClose: string;
+  ownerId: string;
+  ownerName: string;
+  health: 'HEALTHY' | 'NEEDS_ATTENTION' | 'STALLED';
+  daysInStage: number;
+  lastActivity: string;
+}
+
+export interface ExecDeal {
+  id: string;
+  organizationId: string;
+  title: string;
+  customer: string;
+  customerId: string;
+  value: number;
+  stage: 'Proposal' | 'Negotiation' | 'Contract' | 'Closed Won' | 'Closed Lost';
+  status: 'ACTIVE' | 'WON' | 'LOST';
+  expectedClose: string;
+  ownerId: string;
+  ownerName: string;
+  winProbability: number;
+  lastActivity: string;
+  products?: string[];
+}
+
+export interface ExecCustomer {
+  id: string;
+  organizationId: string;
+  companyName: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  industry: string;
+  tier: 'Enterprise' | 'Mid-Market' | 'Growth';
+  ownerId: string;
+  status: 'Active' | 'Churn Risk' | 'Onboarding';
+  arr: number;
+  openDealsCount: number;
+  lastTouchpoint: string;
+  nextFollowup: string;
+  createdAt: string;
+}
+
+export interface ExecCustomer360 {
+  customer: ExecCustomer;
+  deals: ExecDeal[];
+  tasks: ExecTask[];
+  tickets: ExecTicket[];
+  documents: ExecDocument[];
+  timeline: ExecActivity[];
+}
+
+export interface ExecTask {
+  id: string;
+  organizationId: string;
+  title: string;
+  description: string;
+  relatedEntity?: string;
+  relatedEntityType?: 'Lead' | 'Deal' | 'Customer';
+  type: 'Call' | 'Meeting' | 'Demo' | 'Email' | 'Follow-up';
+  priority: 'Critical' | 'High' | 'Medium' | 'Low';
+  status: 'Today' | 'Upcoming' | 'Overdue' | 'Completed';
+  dueDate: string;
+  dueTime?: string;
+  assignedToId: string;
+  assignedToName: string;
+  completedAt?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ExecTicket {
+  id: string;
+  organizationId: string;
+  ticketNumber: string;
+  customer: string;
+  customerId: string;
+  subject: string;
+  description: string;
+  priority: 'Critical' | 'High' | 'Medium' | 'Low';
+  status: 'Open' | 'In Progress' | 'Escalated' | 'Resolved';
+  category: 'Billing' | 'Technical Integration' | 'SLA Question' | 'Contract Redline';
+  slaDeadline: string;
+  raisedById: string;
+  raisedByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExecReport {
+  timeRange: string;
+  summary: {
+    target: number;
+    achieved: number;
+    achievementPct: number;
+    remainingTarget: number;
+    dealsWon: number;
+    dealsLost: number;
+    conversionRate: string;
+    callsLogged: number;
+    demosExecuted: number;
+  };
+  stageDistribution: { stage: string; count: number; value: number }[];
+  leadConversionVelocity: { source: string; leads: number; converted: number; rate: string }[];
+}
+
+export interface ExecAIResponse {
+  query: string;
+  answer: string;
+  recommendations: string[];
+  category: string;
+  confidence: number;
+  contextScope: string;
+  timestamp: string;
+}
+
+export interface ExecNotification {
+  id: string;
+  organizationId: string;
+  userId: string;
+  title: string;
+  description: string;
+  severity: 'urgent' | 'warning' | 'info' | 'success';
+  timestamp: string;
+  read: boolean;
+  actionUrl?: string;
+}
+
+export interface ExecCalendarEvent {
+  id: string;
+  title: string;
+  type: 'Demo' | 'Meeting' | 'Follow-up' | 'Review';
+  time: string;
+  client: string;
+  status: 'Scheduled' | 'Completed' | 'Upcoming';
+  meetingUrl?: string;
+}
+
+export interface ExecPipelineStage {
+  name: string;
+  opportunities: ExecOpportunity[];
+  totalValue: number;
+}
+
+export interface ExecContact {
+  id: string;
+  name: string;
+  title: string;
+  company: string;
+  email: string;
+  phone: string;
+  relationship: string;
+  lastContact: string;
+}
+
+export interface ExecQuotation {
+  id: string;
+  organizationId: string;
+  quoteNumber: string;
+  customer: string;
+  customerId: string;
+  dealId?: string;
+  title: string;
+  totalAmount: number;
+  discountPct: number;
+  status: 'Draft' | 'Submitted' | 'Under Review' | 'Approved' | 'Sent' | 'Accepted' | 'Rejected';
+  validUntil: string;
+  createdBy: string;
+  createdById: string;
+  createdAt: string;
+}
+
+export interface ExecActivity {
+  id: string;
+  organizationId: string;
+  type: 'Call' | 'Meeting' | 'Email' | 'Demo' | 'Note' | 'Follow-up';
+  subject: string;
+  customerOrLead: string;
+  outcome: string;
+  durationMinutes?: number;
+  timestamp: string;
+  userId: string;
+  userName: string;
+}
+
+export interface ExecCommunicationThread {
+  activeChannels: string[];
+  recentThreads: {
+    id: string;
+    recipient: string;
+    subject: string;
+    channel: string;
+    snippet: string;
+    timestamp: string;
+  }[];
+}
+
+export interface ExecDocument {
+  id: string;
+  organizationId: string;
+  title: string;
+  category: 'Proposal' | 'Battlecard' | 'Contract' | 'Customer File' | 'Product Spec';
+  fileType: string;
+  size: string;
+  customer?: string;
+  uploadedAt: string;
+  downloadUrl: string;
+}
+
+export interface ExecPerformance {
+  quotaPacing: {
+    monthToDatePct: number;
+    closedArr: number;
+    targetArr: number;
+    remainingArr: number;
+    status: string;
+  };
+  dailyPacing: {
+    callsCompleted: number;
+    callsTarget: number;
+    demosCompleted: number;
+    demosTarget: number;
+    completionPct: number;
+  };
+  dealWinRate: {
+    winRatePct: number;
+    totalDealsHandled: number;
+    wonDeals: number;
+    pipelineContribution: number;
+  };
+}
+
+export interface ExecProfile {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+  team: string;
+  department: string;
+  region: string;
+  reportingManager: string;
+  workingStatus: string;
+  availability: string;
+  timezone: string;
+}
+
+export interface ExecPermissions {
+  userRole: string;
+  effectiveScope: string;
+  categories: {
+    category: string;
+    allowed: string[];
+    restricted: string[];
+  }[];
+}
+
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('arsp_auth_token') || 'demo-token';
+  const tenantId = localStorage.getItem('arsp_tenant_id') || 'tenant-acme';
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`,
+    'x-tenant-id': tenantId,
+  };
+};
+
+export const executiveApi = {
+  // 1. My Sales Overview
+  async getOverview(): Promise<ExecOverviewData> {
+    const res = await fetch('/api/v1/executive/overview', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load Sales Executive overview');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 2. My Leads
+  async getLeads(): Promise<ExecLead[]> {
+    const res = await fetch('/api/v1/executive/leads', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load assigned leads');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async createLead(leadData: Partial<ExecLead>): Promise<ExecLead> {
+    const res = await fetch('/api/v1/executive/leads', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(leadData),
+    });
+    if (!res.ok) throw new Error('Failed to create lead');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async updateLead(leadId: string, leadData: Partial<ExecLead>): Promise<ExecLead> {
+    const res = await fetch(`/api/v1/executive/leads/${leadId}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(leadData),
+    });
+    if (!res.ok) throw new Error('Failed to update lead');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async convertLead(leadId: string, payload?: any): Promise<{ lead: ExecLead; customer: ExecCustomer; opportunity: ExecOpportunity }> {
+    const res = await fetch(`/api/v1/executive/leads/${leadId}/convert`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload || {}),
+    });
+    if (!res.ok) throw new Error('Failed to convert lead');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 3. My Opportunities & Deals
+  async getOpportunities(): Promise<ExecOpportunity[]> {
+    const res = await fetch('/api/v1/executive/opportunities', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load opportunities');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async getDeals(): Promise<ExecDeal[]> {
+    const res = await fetch('/api/v1/executive/deals', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load deals');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async updateDealStage(dealId: string, stage: ExecDeal['stage']): Promise<ExecDeal> {
+    const res = await fetch(`/api/v1/executive/deals/${dealId}/stage`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ stage }),
+    });
+    if (!res.ok) throw new Error('Failed to update deal stage');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 4. My Customers & Customer 360
+  async getCustomers(): Promise<ExecCustomer[]> {
+    const res = await fetch('/api/v1/executive/customers', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load customers');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async getCustomer360(customerId: string): Promise<ExecCustomer360> {
+    const res = await fetch(`/api/v1/executive/customers/${customerId}/360`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load Customer 360 profile');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 5. My Follow-ups & Tasks
+  async getTasks(): Promise<{ tasks: ExecTask[]; metrics: { today: number; upcoming: number; overdue: number; completedToday: number } }> {
+    const res = await fetch('/api/v1/executive/tasks', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load tasks');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async createTask(taskData: Partial<ExecTask>): Promise<ExecTask> {
+    const res = await fetch('/api/v1/executive/tasks', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(taskData),
+    });
+    if (!res.ok) throw new Error('Failed to create task');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async updateTaskStatus(taskId: string, status: ExecTask['status']): Promise<ExecTask> {
+    const res = await fetch(`/api/v1/executive/tasks/${taskId}/status`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) throw new Error('Failed to update task status');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 6. Tickets & Support
+  async getTickets(): Promise<ExecTicket[]> {
+    const res = await fetch('/api/v1/executive/tickets', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load support tickets');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 7. Reports
+  async getReports(): Promise<ExecReport> {
+    const res = await fetch('/api/v1/executive/reports', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load sales report');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 8. AI Assistant
+  async queryAIAssistant(prompt: string): Promise<ExecAIResponse> {
+    const res = await fetch('/api/v1/executive/ai/query', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ prompt }),
+    });
+    if (!res.ok) throw new Error('AI Assistant request failed');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 9. Notifications
+  async getNotifications(): Promise<{ notifications: ExecNotification[]; unreadCount: number }> {
+    const res = await fetch('/api/v1/executive/notifications', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load notifications');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async markNotificationRead(id: string): Promise<ExecNotification> {
+    const res = await fetch(`/api/v1/executive/notifications/${id}/read`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error('Failed to mark notification read');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 10. My Calendar & Schedule
+  async getCalendar(): Promise<ExecCalendarEvent[]> {
+    const res = await fetch('/api/v1/executive/calendar', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load calendar schedule');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 11. My Sales Pipeline
+  async getPipeline(): Promise<{ stages: ExecPipelineStage[]; totalActiveValue: number }> {
+    const res = await fetch('/api/v1/executive/pipeline', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load pipeline stages');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 12. Contact Management
+  async getContacts(): Promise<ExecContact[]> {
+    const res = await fetch('/api/v1/executive/contacts', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load contacts');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 13. Quotation / Proposal
+  async getQuotations(): Promise<ExecQuotation[]> {
+    const res = await fetch('/api/v1/executive/quotations', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load quotations');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async createQuotation(data: Partial<ExecQuotation>): Promise<ExecQuotation> {
+    const res = await fetch('/api/v1/executive/quotations', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to create quotation');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 14. Sales Activities
+  async getActivities(): Promise<ExecActivity[]> {
+    const res = await fetch('/api/v1/executive/activities', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load activities');
+    const json = await res.json();
+    return json.data;
+  },
+
+  async logActivity(data: Partial<ExecActivity>): Promise<ExecActivity> {
+    const res = await fetch('/api/v1/executive/activities', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to log activity');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 15. Communication
+  async getCommunications(): Promise<ExecCommunicationThread> {
+    const res = await fetch('/api/v1/executive/communications', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load communication threads');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 16. Documents & Attachments
+  async getDocuments(): Promise<ExecDocument[]> {
+    const res = await fetch('/api/v1/executive/documents', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load documents');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 17. My Performance & Analytics
+  async getPerformance(): Promise<ExecPerformance> {
+    const res = await fetch('/api/v1/executive/performance', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load performance metrics');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 18. Activity History
+  async getActivityHistory(): Promise<ExecActivity[]> {
+    const res = await fetch('/api/v1/executive/history', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load activity history');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 19. Profile & Availability
+  async getProfile(): Promise<ExecProfile> {
+    const res = await fetch('/api/v1/executive/profile', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load executive profile');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // 20. Permission Access
+  async getPermissions(): Promise<ExecPermissions> {
+    const res = await fetch('/api/v1/executive/permissions', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to load permission transparency data');
+    const json = await res.json();
+    return json.data;
+  },
+
+  // Real-Time Event Subscription (SSE)
+  subscribeToExecutiveEvents(onEvent: (event: string, data: any) => void): () => void {
+    const eventSource = new EventSource('/api/v1/executive/events');
+
+    eventSource.onmessage = (e) => {
+      try {
+        const parsed = JSON.parse(e.data);
+        onEvent('message', parsed);
+      } catch {
+        // Heartbeat or raw
+      }
+    };
+
+    const registeredEvents = [
+      'lead:created',
+      'lead:updated',
+      'lead:converted',
+      'deal:updated',
+      'task:created',
+      'task:updated',
+      'activity:logged',
+      'quotation:created',
+    ];
+
+    registeredEvents.forEach(evt => {
+      eventSource.addEventListener(evt, (e: any) => {
+        try {
+          const parsed = JSON.parse(e.data);
+          onEvent(evt, parsed);
+        } catch {
+          // ignore
+        }
+      });
+    });
+
+    return () => {
+      eventSource.close();
+    };
+  }
+};

@@ -1,0 +1,805 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { CustomerService, customerEventEmitter } from './customerService.js';
+
+export const customerRouter = Router(); const getParam = (req: any, param: string) => req.params[param] || req.query[param];
+
+import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
+
+// SECURE GLOBAL MIDDLEWARE PIPELINE
+customerRouter.use(authenticateToken);
+customerRouter.use(requireRoles(...['Customer', 'Customer / Client', 'Customer Account', 'Sales Executive', 'Sales Representative', 'BDE', 'Business Development Executive', 'Team Lead', 'Team Manager', 'Sales Manager', 'Regional Manager', 'Department Head', 'Organization Admin', 'Platform Admin']));
+customerRouter.use(requireTenantIsolation);
+
+// Attach legacy properties expected by services
+customerRouter.use((req: any, res, next) => {
+  req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId || (req.headers['x-tenant-id'] as string) || 'tenant-acme';
+  req.department = req.authorizationContext?.department || req.user?.department;
+  next();
+});
+
+// ==============================================================================
+// 1. Real-Time SSE Stream (Secured)
+// ==============================================================================
+customerRouter.get('/events', async (req: any, res: any) => {
+  const tenantId = req.tenantId;
+  const department = req.department;
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    try { res.write(': heartbeat\n\n'); } catch (_) {}
+  }, 25000);
+
+  req.on('close', () => clearInterval(heartbeat));
+});
+
+// ==============================================================================
+// 1. Account Overview & Customer 360 Aggregate
+// ==============================================================================
+
+customerRouter.get(['/dashboard', '/overview', '/profile'], async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = user.customerId || 'cust-acme-1';
+    const account = await CustomerService.getAccountById(accountId, user.tenantId) || await CustomerService.getAccounts(user.tenantId)[0];
+    res.json({ success: true, data: account, profile: account, user });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const tenantId = user.tenantId;
+    
+    // If user is a customer, only return their assigned account
+    if ((user.role === 'Customer / Client' || user.role === 'Customer Account') && user.customerId) {
+      const result = await import('../db/client.js').then(m => m.pool.query('SELECT * FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)', [user.customerId, tenantId]));
+      return res.json({ success: true, count: result.rows.length, accounts: result.rows });
+    }
+
+    let query = 'SELECT * FROM customers WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values = [tenantId];
+    let i = 2;
+
+    if (user.role === 'Sales Executive' && req.query.myOnly === 'true') {
+      query += ` AND owner_id = ${i++}`;
+      values.push(user.id);
+    }
+    
+    if (req.query.tier) {
+      query += ` AND tier = ${i++}`;
+      values.push(req.query.tier);
+    }
+    
+    if (req.query.status) {
+      query += ` AND status = ${i++}`;
+      values.push(req.query.status);
+    }
+    
+    if (req.query.search) {
+      query += ` AND (name ILIKE ${i} OR industry ILIKE ${i} OR id ILIKE ${i})`;
+      values.push(`%${req.query.search}%`);
+      i++;
+    }
+
+    query += ' ORDER BY created_at DESC';
+
+    const { pool } = await import('../db/client.js');
+    const result = await pool.query(query, values);
+
+    res.json({ success: true, count: result.rows.length, accounts: result.rows });
+  } catch (error: any) {
+    console.error('Customer fetch error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const account = await CustomerService.createAccount(req.body, user);
+    res.status(201).json({ success: true, account });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handleGetOverview = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = getParam(req, 'id');
+
+    // Strict ABAC customer verification
+    if ((user.role === 'Customer / Client' || user.role === 'Customer Account') && user.customerId && user.customerId !== accountId) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Access restricted to assigned account.' });
+    }
+
+    const account = await CustomerService.getAccountById(accountId, user.tenantId);
+    if (!account) return res.status(404).json({ success: false, message: 'Account not found' });
+
+    const health = await CustomerService.calculateHealth(accountId, user.tenantId);
+    const contacts = await CustomerService.getContacts(accountId, user.tenantId);
+    const products = await CustomerService.getCustomerProducts(accountId, user.tenantId);
+    const subscriptions = await CustomerService.getSubscriptions(accountId, user.tenantId);
+    const orders = await CustomerService.getOrders(accountId, user.tenantId);
+    const invoices = await CustomerService.getInvoices(accountId, user.tenantId);
+    const tickets = await CustomerService.getSupportTickets(accountId, user.tenantId);
+    const activities = await CustomerService.getActivities(accountId, user.tenantId);
+    const aiInsights = await CustomerService.getCustomerAIInsights(accountId, user.tenantId);
+    const timeline = (await CustomerService.getCustomerTimeline(accountId, user.tenantId)).slice(0, 10);
+
+    const payload = {
+      account,
+      health,
+      summary: {
+        contactsCount: contacts.length,
+        productsCount: products.length,
+        subscriptionsCount: subscriptions.length,
+        ordersCount: orders.length,
+        invoicesCount: invoices.length,
+        openTicketsCount: tickets.filter(t => t.status !== 'Closed' && t.status !== 'Resolved').length,
+        pendingActivitiesCount: activities.filter(a => a.status === 'Pending').length,
+        aiInsightsCount: aiInsights.length,
+      },
+      contacts: contacts.slice(0, 4),
+      products,
+      subscriptions,
+      recentOrders: orders.slice(0, 3),
+      recentInvoices: invoices.slice(0, 3),
+      openTickets: tickets.slice(0, 3),
+      pendingActivities: activities.slice(0, 3),
+      aiInsights,
+      timeline,
+    };
+
+    res.json({
+      success: true,
+      ...payload,
+      overview: payload,
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.get('/accounts/:id', handleGetOverview);
+customerRouter.get('/accounts/:id/overview', handleGetOverview);
+
+customerRouter.put('/accounts/:id', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const account = await CustomerService.updateAccount(getParam(req, 'id'), req.body, user);
+    if (!account) return res.status(404).json({ success: false, message: 'Account not found' });
+    res.json({ success: true, account });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 2. Customer Details (General, Business, Legal, Tax, Location)
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/details', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const details = await CustomerService.getCustomerDetails(getParam(req, 'id'), user.tenantId);
+    if (!details) return res.status(404).json({ success: false, message: 'Account not found' });
+    res.json({ success: true, details });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 3. Contacts
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/contacts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const contacts = await CustomerService.getContacts(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: contacts.length, contacts });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/contacts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const contact = await CustomerService.createContact(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, contact });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.put('/accounts/:id/contacts/:contactId', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const contact = await CustomerService.updateContact(getParam(req, 'contactId'), req.body, user);
+    if (!contact) return res.status(404).json({ success: false, message: 'Contact not found' });
+    res.json({ success: true, contact });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.delete('/accounts/:id/contacts/:contactId', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const success = await CustomerService.deleteContact(getParam(req, 'contactId'), getParam(req, 'id'), user.tenantId, user);
+    if (!success) return res.status(404).json({ success: false, message: 'Contact not found' });
+    res.json({ success: true, message: 'Contact removed successfully' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 4, 5, 6, 7. Products, Catalog, Pricing, Purchased Products
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/products', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const products = await CustomerService.getCustomerProducts(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: products.length, products });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handleGetCatalog = async (req: Request, res: Response) => {
+  try {
+    const catalog = await CustomerService.getCatalog((req as any).user.tenantId);
+    res.json({ success: true, count: catalog.length, catalog });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.get('/catalog', handleGetCatalog);
+customerRouter.get('/accounts/:id/catalog', handleGetCatalog);
+
+customerRouter.get('/accounts/:id/pricing', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const pricing = await CustomerService.getPricingRules(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: pricing.length, pricing });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/pricing', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const rule = await CustomerService.createPricingRule(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, rule });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/purchased', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const products = await CustomerService.getCustomerProducts(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: products.length, purchasedProducts: products });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 8. Subscriptions
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/subscriptions', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const subscriptions = await CustomerService.getSubscriptions(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: subscriptions.length, subscriptions });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/subscriptions', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const subscription = await CustomerService.createSubscription(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, subscription });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.patch('/accounts/:id/subscriptions/:subId/status', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const subscription = await CustomerService.updateSubscriptionStatus(getParam(req, 'subId'), req.body.status, user);
+    if (!subscription) return res.status(404).json({ success: false, message: 'Subscription not found' });
+    res.json({ success: true, subscription });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 9, 10, 11, 12, 13. Orders, Invoices, Payments, Contracts, Quotes
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/orders', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const orders = await CustomerService.getOrders(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: orders.length, orders });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/orders', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const order = await CustomerService.createOrder(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, order });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/invoices', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const invoices = await CustomerService.getInvoices(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: invoices.length, invoices });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/invoices', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const invoice = await CustomerService.createInvoice(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, invoice });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handlePayInvoice = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const invId = getParam(req, 'invoiceId');
+    const accountId = req.params.id ? getParam(req, 'id') : '';
+    const allInvoices = await CustomerService.getInvoices(accountId, user.tenantId);
+    let existingInv = allInvoices.find(i => i.id === invId);
+    if (!existingInv) {
+      const allEmpty = await CustomerService.getInvoices('', user.tenantId);
+      existingInv = allEmpty.find(i => i.id === invId);
+    }
+    const amount = Number(req.body.amount) || (existingInv ? existingInv.balanceDue : 0);
+    const paymentMethod = req.body.paymentMethod || req.body.method || 'Wire Transfer';
+    const payment = await CustomerService.payInvoice(invId, amount, paymentMethod, user);
+    if (!payment) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    const updatedInvs = await CustomerService.getInvoices(accountId, user.tenantId);
+    const updatedInv = updatedInvs.find(i => i.id === invId);
+    res.json({ success: true, payment, invoice: updatedInv });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.post('/accounts/:id/invoices/:invoiceId/pay', handlePayInvoice);
+customerRouter.post('/invoices/:invoiceId/pay', handlePayInvoice);
+
+customerRouter.get('/accounts/:id/payments', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const payments = await CustomerService.getPayments(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: payments.length, payments });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/contracts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const contracts = await CustomerService.getContracts(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: contracts.length, contracts });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/contracts', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const contract = await CustomerService.createContract(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, contract });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/quotes', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const quotes = await CustomerService.getQuotes(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: quotes.length, quotes });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/quotes', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const quote = await CustomerService.createQuote(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, quote });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 14, 15, 16. Sales History, Communication, Activities & Tasks
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/sales-history', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const history = await CustomerService.getSalesHistory(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: history.length, salesHistory: history });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/communication', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const communication = await CustomerService.getCommunications(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: communication.length, communication });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handleLogCommunication = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const item = await CustomerService.logCommunication(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, communication: item, touchpoint: item });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.post('/accounts/:id/communication', handleLogCommunication);
+customerRouter.post('/accounts/:id/communication/touchpoints', handleLogCommunication);
+
+customerRouter.get('/accounts/:id/activities', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const activities = await CustomerService.getActivities(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: activities.length, activities });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/activities', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const activity = await CustomerService.scheduleActivity(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, activity });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.patch('/accounts/:id/activities/:activityId/status', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const activity = await CustomerService.updateActivityStatus(getParam(req, 'activityId'), req.body.status, user);
+    if (!activity) return res.status(404).json({ success: false, message: 'Activity not found' });
+    res.json({ success: true, activity });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 17, 18, 19, 20. Support Tickets, Product Usage, Renewals, Feedback
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/tickets', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const tickets = await CustomerService.getSupportTickets(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: tickets.length, tickets });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/tickets', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = req.query.accountId as string || '';
+    const tickets = await CustomerService.getSupportTickets(accountId, user.tenantId);
+    res.json({ success: true, count: tickets.length, tickets });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/tickets', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const ticket = await CustomerService.createSupportTicket(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, ticket, data: ticket });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/tickets', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = req.body.accountId || (user.role === 'Customer / Client' ? user.customerId : 'cust-acme-corp') || 'cust-acme-corp';
+    const ticket = await CustomerService.createSupportTicket(accountId, req.body, user);
+    res.status(201).json({ success: true, ticket, data: ticket });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handleUpdateTicket = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const ticket = await CustomerService.updateTicket(getParam(req, 'ticketId'), req.body, user);
+    if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found' });
+    res.json({ success: true, ticket, data: ticket });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.patch('/accounts/:id/tickets/:ticketId', handleUpdateTicket);
+customerRouter.patch('/tickets/:ticketId', handleUpdateTicket);
+
+customerRouter.get('/accounts/:id/usage', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const usage = await CustomerService.getUsage(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, available: !!usage, usage });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/renewals', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const renewals = await CustomerService.getCustomerRenewals(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: renewals.length, renewals });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/feedback', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const feedback = await CustomerService.getCustomerFeedback(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: feedback.length, feedback });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/feedback', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const item = await CustomerService.addCustomerFeedback(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, feedback: item });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==============================================================================
+// 21, 22, 23. Documents, Customer Notes, Account Team
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/documents', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const documents = await CustomerService.getCustomerDocuments(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: documents.length, documents });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/documents', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const doc = await CustomerService.uploadCustomerDocument(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, document: doc });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/notes', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    // Internal notes are strictly protected from external customer roles
+    if (user.role === 'Customer / Client' || user.role === 'Customer Account') {
+      return res.status(403).json({ success: false, message: 'Forbidden: Internal notes are confidential to ARSP personnel.' });
+    }
+    const notes = await CustomerService.getCustomerInternalNotes(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: notes.length, notes });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.post('/accounts/:id/notes', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (user.role === 'Customer / Client' || user.role === 'Customer Account') {
+      return res.status(403).json({ success: false, message: 'Forbidden: Internal notes are confidential.' });
+    }
+    const note = await CustomerService.createInternalNote(getParam(req, 'id'), req.body, user);
+    res.status(201).json({ success: true, note });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.patch('/accounts/:id/notes/:noteId/pin', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const note = await CustomerService.pinNote(getParam(req, 'noteId'), !!req.body.isPinned, user);
+    if (!note) return res.status(404).json({ success: false, message: 'Note not found' });
+    res.json({ success: true, note });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.delete('/accounts/:id/notes/:noteId', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const ok = await CustomerService.deleteInternalNote(getParam(req, 'noteId'), getParam(req, 'id'), user.tenantId, user);
+    if (!ok) return res.status(404).json({ success: false, message: 'Note not found' });
+    res.json({ success: true, message: 'Note deleted' });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+const handleGetTeam = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const team = await CustomerService.getAccountTeam(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: team.length, team, accountTeam: team });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+customerRouter.get('/accounts/:id/team', handleGetTeam);
+customerRouter.get('/accounts/:id/account-team', handleGetTeam);
+
+// ==============================================================================
+// 24, 25, 26, 27, 28. Health, Reports, AI Insights, Audit History, Permissions
+// ==============================================================================
+
+customerRouter.get('/accounts/:id/health', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const health = await CustomerService.calculateHealth(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, health });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/reports', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const reports = await CustomerService.getReports(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, reports });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/ai-insights', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const insights = await CustomerService.getCustomerAIInsights(getParam(req, 'id'), user.tenantId);
+    const summaryInsights = {
+      healthPrediction: 'Stable Positive',
+      churnRisk: 'Low (4%)',
+      expansionProbability: 88,
+      suggestedAction: 'Propose Multi-Region High-Availability expansion add-on.',
+      items: insights,
+    };
+    res.json({ success: true, count: insights.length, aiInsights: insights, insights: summaryInsights });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/audit', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const auditLogs = await CustomerService.getCustomerAuditLogs(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: auditLogs.length, auditLogs });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/permissions', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const permissions = await CustomerService.getCustomerAccountPermissions(getParam(req, 'id'), user.tenantId);
+    res.json({ success: true, count: permissions.length, permissions });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/accounts/:id/timeline', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    let timeline = await CustomerService.getCustomerTimeline(getParam(req, 'id'), user.tenantId);
+    if (req.query.type) {
+      timeline = timeline.filter(t => t.type === req.query.type);
+    }
+    res.json({ success: true, count: timeline.length, timeline });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+
+customerRouter.post('/accounts/:id/tasks/:taskId/complete', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const task = await CustomerService.completeTask(getParam(req, 'id'), getParam(req, 'taskId'), user.tenantId, user);
+    res.json({ success: true, task });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/directory', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accounts = await CustomerService.getAccounts(user.tenantId);
+    res.json({ success: true, count: accounts.length, directory: accounts, data: accounts });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});

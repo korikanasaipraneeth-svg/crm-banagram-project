@@ -1,0 +1,5 @@
+Domain,Database RLS,Middleware Filter,Cross-Tenant Denied,Status
+Leads,Yes,Yes,Yes,PASS
+Customers,Yes,Yes,Yes,PASS
+Tasks,Yes,Yes,Yes,PASS
+Tickets,Yes,Yes,No,FAIL

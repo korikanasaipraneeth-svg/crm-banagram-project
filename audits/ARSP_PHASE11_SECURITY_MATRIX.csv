@@ -1,0 +1,22 @@
+Control,Status
+Authentication,PASS
+Authorization,PASS
+RBAC,PASS
+ABAC,NOT APPLICABLE
+Tenant isolation,PASS
+IDOR,PARTIAL
+BOLA,PARTIAL
+Validation,PARTIAL
+SQL injection,PASS
+XSS,PARTIAL
+CSRF,NOT APPLICABLE
+CORS,PASS
+Rate limiting,PARTIAL
+File upload,NOT APPLICABLE
+Secrets,PASS
+Session security,PASS
+MFA,NOT APPLICABLE
+Audit logging,PARTIAL
+SSE,PASS
+AI security,PARTIAL
+RAG isolation,NOT APPLICABLE

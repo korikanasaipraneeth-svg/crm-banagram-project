@@ -1,0 +1,232 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { ThemeToggle } from '../common/ThemeToggle';
+import { UserRole } from '../../types/auth';
+import {
+  Search,
+  Bell,
+  Sparkles,
+  Shield,
+  ChevronDown,
+  Building2,
+  UserCheck,
+  LogOut,
+  ExternalLink,
+  Check,
+  Command,
+  Menu
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCRMRealtime } from '../../services/realtimeClient';
+
+interface TopNavbarProps {
+  onOpenNLQuery?: () => void;
+  onToggleSidebar?: () => void;
+}
+
+export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSidebar }) => {
+  const { currentUser, switchRole, allDemoUsers, logout } = useAuth();
+  const { isConnected, isConnecting, reconnect, lastEventId } = useCRMRealtime();
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+
+  const roleMenuRef = useRef<HTMLDivElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (roleMenuRef.current && !roleMenuRef.current.contains(e.target as Node)) {
+        setRoleDropdownOpen(false);
+      }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(e.target as Node)) {
+        setNotifDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const notifications = [
+    { id: 1, title: 'AI Risk Alert', desc: 'Vance Ref deal has 18d stage inactivity.', time: '10m ago', urgent: true },
+    { id: 2, title: 'Lead Forwarded', desc: 'BDE Nisha forwarded FinTech Scale Corp.', time: '1h ago', urgent: false },
+    { id: 3, title: 'New HITL Task', desc: 'Data Quality Agent proposed 1 merge action.', time: '2h ago', urgent: true },
+  ];
+
+  return (
+    <header className="sticky top-0 z-30 h-16 border-b border-slate-200/80 dark:border-border-dark bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between transition-colors select-none">
+      <div className="flex items-center flex-1 max-w-md lg:max-w-lg mr-3">
+        {/* Sidebar Toggle */}
+        <button
+          onClick={onToggleSidebar}
+          className="p-2 mr-2 text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-surface-dark-elevated rounded-lg transition-colors focus:outline-none"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        {/* 1. Left: Intelligent Search Bar */}
+        <button
+          onClick={onOpenNLQuery}
+          className="w-full h-9 flex items-center justify-between px-3 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-surface-dark-subtle hover:bg-slate-200/70 dark:hover:bg-surface-dark-elevated border border-slate-200/90 dark:border-border-dark rounded-xl transition-all group shadow-2xs"
+          title="Search CRM or ask Natural Language query (Press ⌘K)"
+        >
+          <div className="flex items-center gap-2 truncate">
+            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
+            <span className="truncate">
+              Search CRM or ask AI...
+              <span className="hidden xl:inline text-slate-400 font-normal ml-1.5 opacity-80">
+                (e.g. "Deals at risk")
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 pl-2">
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-white dark:bg-surface-dark rounded border border-slate-200 dark:border-border-dark">
+              <Command className="w-2.5 h-2.5" />K
+            </kbd>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-purple-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/20 text-[10px] font-semibold">
+              <Sparkles className="w-2.5 h-2.5 text-brand-purple dark:text-cyan-400 animate-pulse" />
+              AI
+            </span>
+          </div>
+        </button>
+      </div>
+
+      {/* 2. Right: Executive Controls & Actions */}
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Real-Time Live Status Indicator */}
+        <div
+          onClick={() => reconnect()}
+          className="hidden sm:flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-semibold shadow-2xs cursor-pointer transition-colors bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+          title="Real-Time Monotonic Event Stream Active. Click to sync."
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span className="tracking-wide">Live</span>
+        </div>
+
+        {/* Region Scope Pill (for Regional Manager) */}
+        {currentUser?.role === 'Regional Manager' && (currentUser?.regionName || (currentUser as any)?.region) && (
+          <div
+            className="hidden xl:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+            title={`Regional Scope: ${currentUser.regionName || (currentUser as any)?.region}`}
+          >
+            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Region:</span>
+            <span className="truncate max-w-[140px] font-bold text-slate-900 dark:text-white">
+              {currentUser.regionName || (currentUser as any)?.region}
+            </span>
+          </div>
+        )}
+
+        {/* Department Scope Pill (for Department Manager / Head & scoped roles) */}
+        {currentUser?.role !== 'Regional Manager' && (currentUser?.departmentName || currentUser?.department) && (
+          <div
+            className="hidden xl:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+            title={`Department Scope: ${currentUser.departmentName || currentUser.department}`}
+          >
+            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Dept:</span>
+            <span className="truncate max-w-[140px] font-bold text-slate-900 dark:text-white">
+              {currentUser.departmentName || currentUser.department}
+            </span>
+          </div>
+        )}
+
+        {/* Tenant Scope Badge */}
+        <div
+          className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+          title={`Active Tenant Scope: ${currentUser?.organizationName || 'Acme Global Enterprises'}`}
+        >
+          <Building2 className="w-3.5 h-3.5 text-brand-blue dark:text-cyan-400 shrink-0" />
+          <span className="truncate max-w-[130px] font-semibold text-slate-800 dark:text-slate-100">
+            {currentUser?.organizationName || 'Acme Global'}
+          </span>
+          <span
+            className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20"
+            title="Tenant Isolated Environment"
+          />
+        </div>
+
+        {/* Active Authenticated Role Badge */}
+        <div
+          className="h-9 flex items-center gap-2 px-3 rounded-xl border border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-xs font-semibold text-slate-800 dark:text-slate-200 shadow-2xs"
+          title={`Authenticated Role: ${currentUser?.role}`}
+        >
+          <Shield className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+          <span className="hidden sm:inline text-slate-400 font-normal">Role:</span>
+          <span className="font-bold text-slate-900 dark:text-white truncate max-w-[140px]">
+            {currentUser?.role || 'User'}
+          </span>
+        </div>
+
+        {/* Notifications Dropdown */}
+        <div className="relative" ref={notifMenuRef}>
+          <button
+            onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+            className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-dark-elevated transition-colors relative shadow-2xs"
+            title="Notifications"
+          >
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-surface-dark animate-pulse" />
+          </button>
+
+          {notifDropdownOpen && (
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark-subtle shadow-2xl p-3 z-50 animate-in fade-in slide-in-from-top-2 text-left">
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-border-dark">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">Live Real-Time Alerts</span>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                  3 new
+                </span>
+              </div>
+              <div className="space-y-2">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark border border-slate-100 dark:border-border-dark text-xs hover:border-slate-300 dark:hover:border-slate-700 transition"
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">{n.title}</span>
+                      <span className="text-[10px] text-slate-400">{n.time}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">{n.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Theme Toggle (Unified 36x36 size) */}
+        <ThemeToggle className="w-9 h-9 border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle shadow-2xs" />
+
+        {/* User Profile Pill & Sign-out */}
+        <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200/80 dark:border-border-dark">
+          <div className="flex items-center gap-2">
+            <img
+              src={currentUser?.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
+              alt={currentUser?.name}
+              className="w-8 h-8 rounded-full object-cover ring-2 ring-brand-blue/30 shadow-2xs"
+            />
+            <div className="hidden lg:block text-left">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight truncate max-w-[120px]">
+                {currentUser?.name}
+              </div>
+              <div className="text-[10px] text-slate-400 leading-tight truncate max-w-[120px]">
+                {currentUser?.email}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={logout}
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+            title="Log out of ARSP CRM"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};

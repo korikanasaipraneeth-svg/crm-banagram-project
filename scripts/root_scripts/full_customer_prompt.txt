@@ -1,0 +1,2985 @@
+<USER_REQUEST>
+ARSP CRM — CUSTOMER ACCOUNT / CUSTOMER 360° ENTERPRISE IMPLEMENTATION MASTER PROMPT
+
+IMPORTANT:
+This is a DIRECT IMPLEMENTATION prompt for Antigravity.
+
+Do NOT create only a document, specification, explanation, mockup, prototype, static HTML, or design concept.
+
+Actually inspect the existing ARSP CRM application and IMPLEMENT the complete Customer Account experience inside the existing application.
+
+The final result must be production-quality, enterprise-grade, responsive, accessible, secure, data-driven, visually polished, and fully integrated with the existing ARSP CRM architecture.
+
+Do not break existing functionality.
+Do not create duplicate systems.
+Do not create fake customer data.
+Do not create mock business records.
+Do not hardcode customer information.
+Do not replace working backend functionality with frontend-only logic.
+Do not perform destructive database changes.
+
+============================================================
+1. PRIMARY OBJECTIVE
+============================================================
+
+Build a complete:
+
+CUSTOMER ACCOUNT
++
+CUSTOMER 360°
++
+ACCOUNT MANAGEMENT
++
+CUSTOMER SUCCESS
++
+COMMERCIAL
++
+SUPPORT
++
+CUSTOMER INTELLIGENCE
+
+experience for ARSP CRM.
+
+The Customer Account experience must provide a complete view of an individual customer organization and its entire relationship with ARSP CRM.
+
+The user must be able to understand:
+
+WHO IS THE CUSTOMER?
+↓
+WHO ARE THE CONTACTS?
+↓
+WHAT PRODUCTS ARE ASSOCIATED?
+↓
+WHAT DID THEY PURCHASE?
+↓
+WHAT ARE THEY SUBSCRIBED TO?
+↓
+WHAT DID THEY ORDER?
+↓
+WHAT HAS BEEN INVOICED?
+↓
+WHAT HAS BEEN PAID?
+↓
+WHAT CONTRACTS EXIST?
+↓
+WHAT QUOTES WERE SENT?
+↓
+WHAT SALES HISTORY EXISTS?
+↓
+WHAT COMMUNICATION OCCURRED?
+↓
+WHAT ACTIVITIES ARE OPEN?
+↓
+WHAT SUPPORT ISSUES EXIST?
+↓
+HOW ARE PRODUCTS BEING USED?
+↓
+WHAT IS RENEWING?
+↓
+WHAT IS THE CUSTOMER SAYING?
+↓
+WHAT DOCUMENTS EXIST?
+↓
+WHO OWNS THE ACCOUNT?
+↓
+WHAT IS THE CUSTOMER HEALTH?
+↓
+WHAT DOES AI IDENTIFY?
+↓
+WHAT CHANGED AND WHO CHANGED IT?
+↓
+WHO CAN ACCESS THE ACCOUNT?
+
+This must become the central Customer 360° workspace.
+
+============================================================
+2. FIRST ACTION — INSPECT THE EXISTING APPLICATION
+============================================================
+
+Before changing anything, inspect the complete existing ARSP CRM.
+
+Inspect:
+
+FRONTEND:
+- React
+- Vite
+- TypeScript
+- MUI
+- Tailwind/CSS
+- React Router
+- Redux Toolkit/Zustand
+- Axios/API client
+- existing layouts
+- sidebar
+- dashboard
+- customer modules
+- account modules
+- tables
+- forms
+- modals
+- drawers
+- charts
+- notifications
+- theme system
+- dark/light mode
+- reusable components
+
+BACKEND:
+- Spring Boot
+- Spring Security
+- REST APIs
+- services
+- repositories
+- DTOs
+- entities
+- validation
+- RBAC
+- ABAC
+- organization/tenant logic
+- customer APIs
+- product APIs
+- order APIs
+- invoice APIs
+- payment APIs
+- contract APIs
+- ticket APIs
+- document APIs
+- audit APIs
+- AI APIs
+
+DATABASE:
+- customer/account tables
+- organizations
+- contacts
+- products
+- pricing
+- subscriptions
+- orders
+- invoices
+- payments
+- contracts
+- quotes
+- opportunities
+- activities
+- tickets
+- documents
+- users
+- roles
+- permissions
+- audit logs
+
+INFRASTRUCTURE:
+- PostgreSQL
+- Redis
+- Kafka
+- WebSocket/SSE
+- existing AI services
+- RAG
+- embeddings
+- document storage
+- notification services
+
+Reuse existing architecture wherever possible.
+
+Do not create a second customer system.
+
+============================================================
+3. CUSTOMER ACCOUNT ROLE
+============================================================
+
+The Customer Account role is customer-centric.
+
+This role is NOT primarily responsible for:
+
+- platform administration
+- organization-wide administration
+- regional administration
+- department administration
+- managing all sales employees
+
+The role is primarily responsible for:
+
+- assigned customer accounts
+- Customer 360°
+- account relationships
+- customer products
+- purchases
+- subscriptions
+- orders
+- billing visibility
+- contracts
+- quotes
+- sales history
+- communication
+- activities
+- support
+- product usage
+- renewals
+- feedback
+- documents
+- customer health
+- customer intelligence
+- account-level reporting
+
+Respect the existing ARSP hierarchy.
+
+Recommended hierarchy:
+
+PLATFORM ADMIN
+↓
+ORGANIZATION ADMIN
+↓
+REGIONAL MANAGER
+↓
+DEPARTMENT MANAGER
+↓
+TEAM LEAD / TEAM MANAGER
+↓
+CUSTOMER ACCOUNT
+↓
+ASSIGNED CUSTOMER ACCOUNTS
+↓
+CUSTOMER DATA
+
+Do not give Customer Account organization-wide administrative access.
+
+============================================================
+4. SECURITY SCOPE
+============================================================
+
+Customer Account users must only access:
+
+- customers assigned to them
+- accounts assigned to them
+- records explicitly permitted by RBAC/ABAC
+- related contacts
+- related products
+- related orders
+- related subscriptions
+- related invoices
+- related payments
+- related contracts
+- related quotes
+- related sales history
+- related activities
+- related tickets
+- related documents
+- permitted analytics
+- permitted AI context
+
+Never trust accountId/customerId sent by the frontend.
+
+The backend must resolve access using:
+
+Authenticated User
++
+Organization
++
+Workspace
++
+Role
++
+Permissions
++
+Account Assignment
++
+Resource Ownership/Scope
+
+Prevent:
+
+Customer A
+→ Customer B data
+
+Organization A
+→ Organization B data
+
+User A
+→ User B's unauthorized customer
+
+Region A
+→ Region B customer
+
+Team A
+→ Team B customer
+
+AI query
+→ unauthorized customer data
+
+Document retrieval
+→ unauthorized customer document
+
+============================================================
+5. NO FAKE DATA
+============================================================
+
+This is mandatory.
+
+Do NOT use:
+
+- mock customers
+- fake customer names
+- fake invoices
+- fake orders
+- fake payments
+- fake tickets
+- fake AI insights
+- fake revenue
+- fake charts
+- fake health scores
+- hardcoded customer records
+- predefined dashboard statistics
+
+All displayed business information must come from the real backend/database.
+
+If no data exists:
+
+show a professional empty state.
+
+Example:
+
+"No customer accounts have been assigned to you yet."
+
+Do not manufacture data to fill the UI.
+
+============================================================
+6. CUSTOMER ACCOUNT INFORMATION ARCHITECTURE
+============================================================
+
+Implement the following 28 capabilities exactly.
+
+1. Account Overview
+2. Customer Details
+3. Contacts
+4. Products
+5. Product Catalog
+6. Pricing
+7. Purchased Products
+8. Subscriptions
+9. Orders
+10. Invoices
+11. Payments
+12. Contracts
+13. Quotes / Proposals
+14. Sales History
+15. Communication History
+16. Activities & Tasks
+17. Support Tickets
+18. Product Usage
+19. Renewals
+20. Customer Feedback
+21. Documents
+22. Customer Notes
+23. Account Team
+24. Customer Health
+25. Reports & Analytics
+26. AI Insights
+27. Audit History
+28. Permissions
+
+Do not remove any of these capabilities.
+
+============================================================
+7. SIDEBAR / NAVIGATION ORGANIZATION
+============================================================
+
+Do NOT place all 28 modules as 28 large primary sidebar items.
+
+Organize them professionally.
+
+CUSTOMER ACCOUNT
+
+Overview
+- Account Overview
+- Customer 360°
+
+Customer & Contacts
+- Customer Details
+- Contacts
+- Account Team
+- Customer Notes
+
+Products & Commercial
+- Products
+- Product Catalog
+- Pricing
+- Purchased Products
+- Subscriptions
+
+Orders & Finance
+- Orders
+- Invoices
+- Payments
+- Contracts
+- Quotes / Proposals
+
+Sales & Relationship
+- Sales History
+- Communication History
+- Activities & Tasks
+
+Support & Success
+- Support Tickets
+- Product Usage
+- Renewals
+- Customer Feedback
+- Customer Health
+
+Documents & Intelligence
+- Documents
+- Reports & Analytics
+- AI Insights
+
+Governance
+- Audit History
+- Permissions
+
+Keep the navigation compact and easy to scan.
+
+Use expandable sidebar groups if consistent with the existing ARSP design system.
+
+============================================================
+8. CUSTOMER 360° MUST BE THE CORE EXPERIENCE
+============================================================
+
+The main Customer Account page must provide Customer 360°.
+
+The user should not need to open 10 separate screens just to understand one customer.
+
+The main account workspace should contain:
+
+CUSTOMER HEADER
+↓
+ACCOUNT HEALTH
+↓
+KEY COMMERCIAL METRICS
+↓
+CUSTOMER SUMMARY
+↓
+CUSTOMER TIMELINE
+↓
+PRODUCTS/SUBSCRIPTIONS
+↓
+ORDERS/FINANCE
+↓
+SUPPORT
+↓
+ACTIVITIES
+↓
+RENEWALS
+↓
+AI INSIGHTS
+
+Use expandable sections or dedicated tabs when necessary.
+
+Avoid information overload.
+
+============================================================
+9. CUSTOMER ACCOUNT HEADER
+============================================================
+
+Create a premium account header.
+
+Display:
+
+Customer Logo
+Customer Name
+Account ID
+Account Type
+Industry
+Region
+Status
+Account Owner
+
+Actions:
+
+Edit
+More Actions
+Contact Customer
+Create Activity
+Create Task
+
+Only show actions allowed by permissions.
+
+Header should visually communicate:
+
+WHO
+WHAT
+STATUS
+OWNER
+
+without becoming oversized.
+
+============================================================
+10. ACCOUNT OVERVIEW
+============================================================
+
+Account Overview must contain:
+
+Customer Name
+Account ID
+Account Type
+Industry
+Region
+Status
+Account Owner
+
+Additional useful information:
+
+Created Date
+Last Activity
+Last Contact
+Customer Since
+Customer Tier where supported
+
+Do not add information that does not exist in the backend.
+
+============================================================
+11. CUSTOMER DETAILS
+============================================================
+
+Provide detailed organization information.
+
+Include:
+
+Organization Name
+Legal Name if available
+Address
+Website
+Phone
+Email
+Tax/GST details
+Registration details
+Industry
+Company Size
+Country
+State/Region
+City
+Timezone
+Currency
+
+Use sections:
+
+General
+Business
+Legal
+Tax
+Location
+
+Allow Edit only when permission exists.
+
+Use structured forms.
+
+============================================================
+12. CONTACTS
+============================================================
+
+Build a professional customer contact system.
+
+Contact information:
+
+Name
+Designation
+Department
+Email
+Phone
+Contact Type
+Decision Maker status
+Primary Contact status
+
+Possible contact types:
+
+Decision Maker
+Finance
+Technical
+Procurement
+Operations
+Other
+
+Support:
+
+Search
+Filter
+Sort
+Pagination
+
+Actions:
+
+View
+Edit
+Call
+Email
+Create Activity
+
+Do not expose unauthorized contact information.
+
+============================================================
+13. PRODUCTS
+============================================================
+
+Show products/services associated with the customer.
+
+Display:
+
+Product
+SKU
+Category
+Plan
+Status
+Quantity
+Start Date
+End Date
+Subscription
+Usage
+
+Provide:
+
+Search
+Filter
+Sort
+Pagination
+
+Product records must come from the real product/customer relationship.
+
+============================================================
+14. PRODUCT CATALOG
+============================================================
+
+Provide catalog browsing where the role has permission.
+
+Display:
+
+Product Name
+SKU
+Description
+Category
+Features
+Available Plans
+Status
+
+Do not confuse:
+
+Product Catalog
+
+with:
+
+Purchased Products.
+
+Catalog = what can be offered.
+
+Purchased Products = what this customer actually owns.
+
+============================================================
+15. PRICING
+============================================================
+
+Display pricing information according to permissions.
+
+Fields:
+
+List Price
+Customer Price
+Negotiated Price
+Discount
+Tax
+Final Price
+
+Clearly distinguish:
+
+List Price
+Discount
+Tax
+Final Amount
+
+Never calculate financial values inconsistently between frontend and backend.
+
+Backend must remain authoritative.
+
+============================================================
+16. PURCHASED PRODUCTS
+============================================================
+
+Show:
+
+Product
+Quantity
+Purchase Date
+Status
+Price
+Contract
+Subscription
+Renewal
+
+Allow drill-down into the product/customer relationship.
+
+============================================================
+17. SUBSCRIPTIONS
+============================================================
+
+Display:
+
+Plan
+Subscription ID
+Start Date
+End Date
+Renewal Date
+Billing Cycle
+Quantity
+Status
+
+Statuses should be data-driven.
+
+Examples:
+
+Active
+Pending
+Suspended
+Expired
+Cancelled
+
+Do not invent statuses if the backend has a controlled status set.
+
+============================================================
+18. ORDERS
+============================================================
+
+Create an enterprise order table.
+
+Columns:
+
+Order Number
+Order Date
+Products
+Quantity
+Total Amount
+Status
+Payment Status
+Owner
+
+Actions:
+
+View
+Download where permitted
+Related Invoice
+Related Customer
+Related Contract
+
+Support:
+
+Search
+Filter
+Date Range
+Status
+Pagination
+
+============================================================
+19. INVOICES
+============================================================
+
+Display:
+
+Invoice Number
+Invoice Date
+Amount
+Tax
+Due Date
+Payment Status
+Status
+
+Statuses may include:
+
+Paid
+Pending
+Partially Paid
+Overdue
+Cancelled
+
+Use backend-defined states.
+
+Provide:
+
+View
+Download
+Related Payment
+Related Order
+
+Do not expose sensitive financial data beyond permission scope.
+
+============================================================
+20. PAYMENTS
+============================================================
+
+Display:
+
+Payment Amount
+Payment Date
+Payment Method
+Transaction ID
+Reference ID
+Invoice
+Status
+
+Do not display sensitive payment credentials.
+
+Never store or expose full card numbers.
+
+============================================================
+21. CONTRACTS
+============================================================
+
+Display:
+
+Contract Number
+Contract Type
+Start Date
+End Date
+Contract Value
+Terms
+Status
+Renewal Status
+
+Provide:
+
+View
+Download
+Renewal Information
+
+Contracts must be linked to the actual customer.
+
+============================================================
+22. QUOTES / PROPOSALS
+============================================================
+
+Display:
+
+Quote Number
+Date
+Products
+Pricing
+Discount
+Tax
+Total
+Approval Status
+Acceptance Status
+Expiration Date
+
+Statuses must be real.
+
+Actions must respect permission.
+
+============================================================
+23. SALES HISTORY
+============================================================
+
+Provide historical relationship data.
+
+Include:
+
+Leads
+Opportunities
+Negotiations
+Quotes
+Deals
+Won/Lost
+Deal Values
+Dates
+
+Use timeline and table views where useful.
+
+Do not duplicate the sales system.
+
+Reference existing sales records.
+
+============================================================
+24. COMMUNICATION HISTORY
+============================================================
+
+Provide a unified communication history.
+
+Include:
+
+Emails
+Calls
+Meetings
+Messages
+Notes
+
+Display:
+
+Date
+Channel
+Participants
+Subject/Summary
+Owner
+Status
+
+Use timeline presentation for chronological understanding.
+
+Do not fabricate communication records.
+
+============================================================
+25. ACTIVITIES & TASKS
+============================================================
+
+Support:
+
+Follow-ups
+Demos
+Meetings
+Callbacks
+Tasks
+Reminders
+
+Display:
+
+Activity
+Assigned To
+Due Date
+Priority
+Status
+Customer
+Related Record
+
+Provide:
+
+Create
+Edit
+Complete
+Reassign
+
+only where permission allows.
+
+============================================================
+26. SUPPORT TICKETS
+============================================================
+
+Display:
+
+Ticket ID
+Subject
+Description
+Priority
+SLA
+Status
+Assigned Team
+Assigned Owner
+Created Date
+Updated Date
+Resolution
+
+Support:
+
+Search
+Filter
+Priority
+Status
+SLA
+Date
+
+Provide clear escalation visibility.
+
+============================================================
+27. PRODUCT USAGE
+============================================================
+
+Where usage data exists, display:
+
+Active Users
+Licenses
+Used Licenses
+Usage Percentage
+Consumption
+Usage Limits
+Usage Trend
+
+If the product does not provide usage data:
+
+show:
+
+"Usage data is not available for this account."
+
+Do NOT create artificial usage percentages.
+
+Charts must only appear when actual data exists.
+
+============================================================
+28. RENEWALS
+============================================================
+
+Create a dedicated renewal view.
+
+Display:
+
+Customer
+Product/Contract
+Renewal Date
+Days Until Renewal
+Current Value
+Renewal Status
+Owner
+
+Highlight upcoming renewals according to real dates.
+
+Do not create false urgency.
+
+Provide filters:
+
+Upcoming
+Due Soon
+Expired
+Completed
+
+based on actual backend dates/status.
+
+============================================================
+29. CUSTOMER FEEDBACK
+============================================================
+
+Display:
+
+Feedback
+Source
+Date
+Type
+Sentiment where actually calculated
+Status
+Resolution
+
+Possible sources:
+
+Survey
+Support
+Review
+Direct Feedback
+
+Do not claim sentiment analysis unless an actual AI/analysis service generated it.
+
+============================================================
+30. DOCUMENTS
+============================================================
+
+Provide a secure customer document repository.
+
+Document categories:
+
+Contracts
+Invoices
+Quotations
+Purchase Orders
+Agreements
+Attachments
+
+Display:
+
+Document Name
+Type
+Uploaded By
+Upload Date
+Version
+Status
+
+Support:
+
+Upload
+Preview
+Download
+Search
+Filter
+Versioning
+
+Only users with appropriate permissions can access documents.
+
+============================================================
+31. CUSTOMER NOTES
+============================================================
+
+Provide internal notes.
+
+Fields:
+
+Title
+Note
+Created By
+Created Date
+Updated Date
+
+Support:
+
+Create
+Edit
+Delete where permitted
+Pin important note where supported
+
+Clearly distinguish:
+
+INTERNAL NOTE
+
+from:
+
+CUSTOMER-FACING COMMUNICATION.
+
+Never accidentally expose internal notes through customer communication channels.
+
+============================================================
+32. ACCOUNT TEAM
+============================================================
+
+Display:
+
+Sales Executive
+Account Manager
+Support Owner
+Technical Owner
+
+Also show:
+
+Role
+Name
+Contact
+Availability where supported
+
+Do not invent team members.
+
+Use actual organization assignments.
+
+============================================================
+33. CUSTOMER HEALTH
+============================================================
+
+Customer Health should combine real signals.
+
+Possible dimensions:
+
+Engagement
+Open Issues
+Product Usage
+Renewals
+Payment Status
+Recent Activity
+Support Activity
+
+Display:
+
+Overall Health
+
+and individual dimensions.
+
+IMPORTANT:
+
+Do not create a random health score.
+
+If a health-score algorithm exists, use the actual configured algorithm.
+
+If no health calculation exists:
+
+display the available signals without pretending they form a calculated score.
+
+Clearly label calculated metrics.
+
+============================================================
+34. REPORTS & ANALYTICS
+============================================================
+
+Customer-level analytics may include:
+
+Revenue
+Purchases
+Orders
+Subscriptions
+Payments
+Tickets
+Activities
+Product Usage
+Renewals
+
+Support:
+
+Date Range
+Product
+Order
+Status
+Category
+
+Charts:
+
+Revenue Trend
+Order Trend
+Ticket Trend
+Activity Trend
+Product Usage Trend
+Renewal Timeline
+
+Only render charts when sufficient real data exists.
+
+Do not fill charts with random values.
+
+============================================================
+35. AI INSIGHTS
+============================================================
+
+Integrate with the existing ARSP AI architecture.
+
+AI may provide:
+
+Buying Patterns
+Renewal Reminders
+Upsell Signals
+Cross-Sell Signals
+Risk Alerts
+Customer Summary
+Next Best Action
+Account Summary
+
+IMPORTANT:
+
+AI must never invent customer facts.
+
+AI context must be restricted by:
+
+Tenant
+Organization
+Workspace
+Role
+Permission
+Account Assignment
+
+RAG must retrieve only authorized customer information.
+
+Every important AI insight should ideally include:
+
+Source
+Reason
+Confidence where genuinely available
+Generated At
+
+Do not fabricate confidence percentages.
+
+============================================================
+36. AI CUSTOMER SUMMARY
+============================================================
+
+Provide a concise AI-generated account summary.
+
+Example structure:
+
+Customer Summary
+- Current relationship
+- Products owned
+- Recent activity
+- Open issues
+- Upcoming renewal
+- Relevant risks
+- Recommended next actions
+
+Only use real retrieved information.
+
+If information is unavailable:
+
+say:
+
+"Insufficient account data to generate this insight."
+
+============================================================
+37. AI NEXT-BEST-ACTION
+============================================================
+
+Where supported, AI can recommend:
+
+Schedule follow-up
+Contact decision maker
+Review support issue
+Prepare renewal discussion
+Review product usage
+Investigate payment issue
+
+Every recommendation must be explainable.
+
+Show:
+
+Why this was suggested.
+
+Do not execute business actions automatically without user confirmation.
+
+============================================================
+38. AUDIT HISTORY
+============================================================
+
+Create a detailed audit view.
+
+Display:
+
+Who
+What
+When
+Resource
+Previous Value where permitted
+New Value where permitted
+Source
+Action
+
+Examples:
+
+Customer name changed
+Contact added
+Account owner changed
+Pricing changed
+Invoice status changed
+Contract updated
+Permission changed
+
+Do not allow normal users to modify audit records.
+
+============================================================
+39. PERMISSIONS
+============================================================
+
+Provide account-level permission visibility.
+
+Display:
+
+User/Team
+Permission
+Scope
+Access Type
+
+Examples:
+
+View
+Create
+Edit
+Delete
+Export
+Financial Access
+Document Access
+AI Access
+
+IMPORTANT:
+
+This screen must not allow unauthorized users to grant themselves permissions.
+
+Permission changes must be backend-authorized.
+
+============================================================
+40. CUSTOMER TIMELINE
+============================================================
+
+Implement a unified chronological Customer Timeline.
+
+Events may include:
+
+Account Created
+Contact Added
+Lead Created
+Opportunity Created
+Quote Sent
+Deal Won
+Product Purchased
+Subscription Started
+Order Created
+Invoice Created
+Payment Received
+Contract Signed
+Email Sent
+Call Completed
+Meeting Completed
+Ticket Created
+Ticket Resolved
+Product Usage Event
+Renewal Approaching
+Feedback Received
+Customer Information Updated
+
+Timeline must use actual events.
+
+Allow:
+
+Filter by event type
+Filter by date
+Search
+
+============================================================
+41. DASHBOARD DESIGN
+============================================================
+
+The Customer Account landing page should use a premium Bento-style layout.
+
+Top:
+
+Customer Header
+
+Below:
+
+KPI row:
+
+Account Health
+Revenue
+Active Products
+Open Tickets
+Upcoming Renewals
+
+Then:
+
+Customer Summary
+Customer Timeline
+Products & Subscriptions
+Orders & Finance
+Support & Activities
+AI Insights
+
+Use responsive Bento grid behavior.
+
+Do not make every card the same size.
+
+Use hierarchy.
+
+============================================================
+42. KPI CARD DESIGN
+============================================================
+
+KPI cards:
+
+Height:
+110–140px
+
+Radius:
+16–20px
+
+Use:
+
+- subtle border
+- soft shadow
+- minimal glass
+- clay-inspired depth where appropriate
+
+Do not use excessive gradients.
+
+KPI should contain:
+
+Label
+Value
+Context
+Optional trend
+
+Never display fake trend percentages.
+
+============================================================
+43. CUSTOMER HEADER DESIGN
+============================================================
+
+Use:
+
+Customer avatar/logo
+Name
+Status badge
+Industry
+Region
+Owner
+
+Primary actions:
+
+Contact
+Create Activity
+Create Task
+
+Secondary:
+
+Edit
+More
+
+Keep the header compact.
+
+Do not consume half the screen.
+
+============================================================
+44. TABLE DESIGN
+============================================================
+
+All enterprise tables must be:
+
+Clean
+Minimal
+Readable
+Responsive
+
+Use:
+
+Sticky header where useful
+Row hover
+Pagination
+Search
+Filter
+Column sorting
+Column visibility where appropriate
+Empty states
+Loading skeletons
+
+Do not make tables visually heavy.
+
+============================================================
+45. DETAIL DRAWERS / MODALS
+============================================================
+
+Use drawers for quick inspection where appropriate.
+
+Use full pages for complex workflows.
+
+Do not put complex multi-section forms inside tiny modals.
+
+Examples:
+
+Contact Quick View
+Order Quick View
+Invoice Quick View
+Ticket Quick View
+
+Use full page for:
+
+Contract creation
+Complex customer editing
+Large document operations
+Complex quote operations
+
+============================================================
+46. SEARCH
+============================================================
+
+Customer Account search must support relevant fields.
+
+Search:
+
+Customer
+Contact
+Order
+Invoice
+Contract
+Quote
+Ticket
+Document
+Activity
+
+Use backend search.
+
+If OpenSearch already exists, integrate with it.
+
+Do not load the entire database into the browser to search.
+
+============================================================
+47. FILTERING
+============================================================
+
+Provide context-aware filters.
+
+Examples:
+
+Status
+Date
+Product
+Owner
+Priority
+Payment Status
+Renewal Status
+Ticket Status
+
+Do not show irrelevant filters in every screen.
+
+============================================================
+48. PAGINATION
+============================================================
+
+Use server-side pagination for large datasets.
+
+Do not load thousands of records unnecessarily.
+
+Display:
+
+Current range
+Total where supported
+Page controls
+
+Preserve filter/search state.
+
+============================================================
+49. SORTING
+============================================================
+
+Support server-side sorting where datasets are large.
+
+Examples:
+
+Newest
+Oldest
+Highest Value
+Lowest Value
+Renewal Date
+Priority
+Status
+
+Never perform expensive client-side sorting over huge datasets.
+
+============================================================
+50. EMPTY STATES
+============================================================
+
+Every module must have a professional empty state.
+
+Examples:
+
+No Contacts
+
+"No contacts have been added to this customer yet."
+
+No Orders
+
+"No orders are associated with this account."
+
+No Tickets
+
+"No support tickets are currently associated with this account."
+
+No Documents
+
+"No customer documents are available."
+
+No AI Insights
+
+"There is not enough account data to generate AI insights."
+
+Never show fake placeholders.
+
+============================================================
+51. LOADING STATES
+============================================================
+
+Use skeleton loading for:
+
+Dashboard
+Tables
+Timeline
+Charts
+Customer details
+
+Avoid blank white screens.
+
+Do not use excessive spinners.
+
+============================================================
+52. ERROR STATES
+============================================================
+
+Use professional errors.
+
+Examples:
+
+"Unable to load customer information."
+
+"Unable to retrieve orders."
+
+"Unable to generate AI insights."
+
+Provide:
+
+Retry
+
+Do not expose raw stack traces to users.
+
+============================================================
+53. REAL-TIME UPDATES
+============================================================
+
+If existing infrastructure supports:
+
+WebSocket
+SSE
+Kafka
+Redis
+
+use it.
+
+Real-time updates may include:
+
+New ticket
+Ticket status change
+Payment update
+Order update
+Customer activity
+Renewal change
+Assignment change
+Notification
+
+Do not implement polling if an existing real-time mechanism is already available.
+
+Do not create a second event architecture.
+
+============================================================
+54. NOTIFICATIONS
+============================================================
+
+Customer Account notifications may include:
+
+New Customer Assignment
+New Ticket
+Ticket Escalation
+Upcoming Renewal
+Payment Issue
+New Customer Activity
+New Document
+Assignment Change
+Important Account Update
+
+Notifications must come from actual backend events.
+
+============================================================
+55. DOCUMENT SECURITY
+============================================================
+
+Customer documents must enforce:
+
+Organization isolation
+Account isolation
+Role permissions
+Document permissions
+
+Never expose raw storage URLs if the existing architecture requires secure access.
+
+Use authorized backend document retrieval.
+
+============================================================
+56. FINANCIAL DATA SECURITY
+============================================================
+
+Financial information such as:
+
+Invoices
+Payments
+Pricing
+Contract Values
+
+must be protected by permission.
+
+Do not expose financial data to users who do not have access.
+
+Do not store sensitive payment credentials.
+
+============================================================
+57. EXPORT
+============================================================
+
+If export functionality already exists, integrate it.
+
+Supported exports may include:
+
+Customer Summary
+Orders
+Invoices
+Payments
+Products
+Activities
+Tickets
+
+Exports must respect the same permissions as the screen.
+
+Never allow export to bypass access control.
+
+============================================================
+58. RESPONSIVE DESIGN
+============================================================
+
+Desktop:
+
+Use full Bento dashboard.
+
+Tablet:
+
+Collapse multi-column grids intelligently.
+
+Mobile:
+
+Use:
+
+Stacked cards
+Horizontal scroll only where tables require it
+Compact headers
+Bottom/action menus where appropriate
+
+Do not shrink desktop UI until it becomes unusable.
+
+============================================================
+59. DARK MODE
+============================================================
+
+The Customer Account experience must fully support the existing ARSP dark theme.
+
+DARK:
+
+Background:
+#07111F
+
+Surface:
+#0B1628
+
+Secondary:
+#0F1C2E
+
+Elevated:
+#14243A
+
+Text:
+#F8FAFC
+
+Secondary Text:
+#CBD5E1
+
+Muted:
+#94A3B8
+
+Border:
+#1E293B
+
+Blue:
+#3B82F6
+
+Primary:
+#2563EB
+
+Gold:
+#D4A72C
+
+Cyan:
+#22D3EE
+
+Purple:
+#7C3AED
+
+Teal:
+#14B8A6
+
+Success:
+#10B981
+
+Warning:
+#F59E0B
+
+Danger:
+#EF4444
+
+============================================================
+60. LIGHT MODE
+============================================================
+
+Use:
+
+Background:
+#F8FAFC
+
+Surface:
+#FFFFFF
+
+Secondary:
+#F1F5F9
+
+Text:
+#111827
+
+Secondary Text:
+#475569
+
+Muted:
+#64748B
+
+Border:
+#E2E8F0
+
+Primary:
+#2563EB
+
+Gold:
+#D4A72C
+
+Use sufficient contrast.
+
+============================================================
+61. COLOR USAGE
+============================================================
+
+Follow:
+
+60% Neutral
+25% Primary Brand
+10% Supporting Colors
+5% Accent
+
+AI gradient:
+
+#2563EB
+→
+#7C3AED
+→
+#22D3EE
+
+Use AI gradient ONLY for AI-related elements.
+
+Do not turn the entire CRM into a gradient interface.
+
+Gold should be used sparingly for premium emphasis.
+
+============================================================
+62. TYPOGRAPHY
+============================================================
+
+Use:
+
+Manrope
+
+for:
+
+Page titles
+Section titles
+KPIs
+Important numerical values
+
+Use:
+
+Inter
+
+for:
+
+Body
+Navigation
+Buttons
+Labels
+Forms
+Tables
+Descriptions
+
+Maintain consistent hierarchy.
+
+============================================================
+63. CARD STYLE
+============================================================
+
+Card style:
+
+Premium Soft Glass Enterprise CRM.
+
+Use:
+
+- 16–20px radius
+- subtle border
+- subtle shadow
+- moderate backdrop blur
+- clean surfaces
+- restrained clay depth
+
+Glass should be used mainly for:
+
+Large dashboard panels
+Analytics
+AI panels
+Floating panels
+
+Clay style should be used mainly for:
+
+KPI cards
+Buttons
+Small widgets
+Icon containers
+Toggles
+
+Minimalism must remain dominant.
+
+============================================================
+64. ANIMATION
+============================================================
+
+Use subtle animations:
+
+150–200ms.
+
+Examples:
+
+Hover
+Focus
+Panel transition
+Drawer
+Modal
+Button feedback
+Skeleton transition
+
+Do not use:
+
+Excessive parallax
+Continuous glowing
+Large animated backgrounds
+Distracting particle systems
+
+============================================================
+65. ACCESSIBILITY
+============================================================
+
+Implement:
+
+Keyboard navigation
+Visible focus
+ARIA where necessary
+Semantic HTML
+Screen-reader labels
+Accessible dialogs
+Accessible tables
+Accessible forms
+Accessible status indicators
+
+Do not communicate important information through color alone.
+
+============================================================
+66. FORM DESIGN
+============================================================
+
+Customer forms must include:
+
+Clear labels
+Required indicators
+Validation
+Inline errors
+Save state
+Cancel
+Unsaved changes handling where appropriate
+
+Do not lose entered data unnecessarily.
+
+============================================================
+67. DATA VALIDATION
+============================================================
+
+Validate on:
+
+Frontend
+Backend
+
+Backend remains authoritative.
+
+Validate:
+
+Customer details
+Contacts
+Pricing
+Orders
+Contracts
+Quotes
+Notes
+Activities
+
+Do not trust client-provided identifiers.
+
+============================================================
+68. API ARCHITECTURE
+============================================================
+
+Follow the existing ARSP REST API architecture.
+
+Use:
+
+Controller
+→ Service
+→ Repository
+→ Database
+
+Do not allow frontend direct database access.
+
+Use DTOs.
+
+Use validation.
+
+Use centralized exception handling.
+
+Do not duplicate business logic across controllers.
+
+============================================================
+69. DATABASE
+============================================================
+
+Use the existing PostgreSQL architecture.
+
+Before adding tables:
+
+inspect existing schema.
+
+Reuse existing entities wherever possible.
+
+If schema changes are required:
+
+- create safe migrations
+- preserve existing data
+- use backward-compatible changes where possible
+- do not drop existing tables
+- do not reset database
+- do not delete customer records
+
+============================================================
+70. AUDITABILITY
+============================================================
+
+Every important mutation must generate an audit event.
+
+Examples:
+
+Create Customer
+Edit Customer
+Change Owner
+Add Contact
+Change Pricing
+Create Order
+Update Invoice
+Change Contract
+Create Ticket
+Upload Document
+Change Permission
+
+Include:
+
+User
+Organization
+Resource
+Action
+Timestamp
+
+============================================================
+71. AI / RAG SECURITY
+============================================================
+
+AI retrieval must enforce the same authorization model as normal application data.
+
+RAG must filter by:
+
+tenant
+organization
+workspace
+customer/account
+user permissions
+
+Never retrieve an unauthorized customer's document into AI context.
+
+Never allow:
+
+"Show me all customer information"
+
+to bypass authorization.
+
+AI is not a security boundary.
+
+Authorization must occur before retrieval.
+
+============================================================
+72. CUSTOMER ACCOUNT PERFORMANCE
+============================================================
+
+Optimize the dashboard.
+
+Do not make 30 independent API calls on initial page load if avoidable.
+
+Use:
+
+aggregated endpoints
+parallel backend queries
+proper caching
+pagination
+lazy loading
+query caching
+
+Load secondary sections progressively where appropriate.
+
+============================================================
+73. COMPONENT REUSE
+============================================================
+
+Create reusable components where appropriate:
+
+CustomerHeader
+CustomerHealthCard
+CustomerKpiCard
+CustomerTimeline
+ContactTable
+ProductTable
+SubscriptionTable
+OrderTable
+InvoiceTable
+PaymentTable
+ContractTable
+QuoteTable
+ActivityTimeline
+TicketTable
+RenewalTable
+DocumentTable
+AiInsightCard
+EmptyState
+LoadingSkeleton
+PermissionGuard
+CustomerPermissionGuard
+
+Do not create unnecessary duplicate components.
+
+============================================================
+74. STATE MANAGEMENT
+============================================================
+
+Use the existing state management architecture.
+
+Avoid unnecessary global state.
+
+Customer data should use appropriate server-state management where available.
+
+Avoid storing sensitive information unnecessarily in global state.
+
+============================================================
+75. URL / ROUTING
+============================================================
+
+Use clean routes consistent with the existing ARSP architecture.
+
+Possible conceptual structure:
+
+/customer-accounts
+/customer-accounts/:accountId
+/customer-accounts/:accountId/contacts
+/customer-accounts/:accountId/products
+/customer-accounts/:accountId/orders
+/customer-accounts/:accountId/invoices
+/customer-accounts/:accountId/payments
+/customer-accounts/:accountId/contracts
+/customer-accounts/:accountId/quotes
+/customer-accounts/:accountId/tickets
+/customer-accounts/:accountId/documents
+/customer-accounts/:accountId/analytics
+/customer-accounts/:accountId/ai
+/customer-accounts/:accountId/audit
+/customer-accounts/:accountId/permissions
+
+IMPORTANT:
+
+Do not blindly create these exact routes if the existing routing architecture uses a different pattern.
+
+Integrate with the current architecture.
+
+============================================================
+76. CUSTOMER LIST
+============================================================
+
+Create an account list if it does not already exist.
+
+Columns:
+
+Customer
+Account ID
+Industry
+Region
+Owner
+Products
+Revenue where permitted
+Health
+Renewal
+Status
+Last Activity
+
+Actions:
+
+Open Account
+
+Search
+Filter
+Sort
+Pagination
+
+Only show accounts within authorized scope.
+
+============================================================
+77. CUSTOMER ACCOUNT DETAIL
+============================================================
+
+When opening an account:
+
+Load:
+
+Customer Header
+Account Overview
+Customer Health
+Customer 360
+Timeline
+Commercial information
+Support
+AI
+Documents
+Audit
+
+Avoid excessive initial network calls.
+
+Use lazy loading for secondary tabs.
+
+============================================================
+78. CUSTOMER HEALTH VISUALIZATION
+============================================================
+
+If actual health data exists:
+
+use a clear health indicator.
+
+Possible:
+
+Healthy
+Needs Attention
+At Risk
+
+BUT:
+
+Do not assign these labels arbitrarily.
+
+They must come from the configured health calculation or actual source data.
+
+If no health model exists:
+
+show individual health signals without an overall label.
+
+============================================================
+79. CUSTOMER TIMELINE UX
+============================================================
+
+Timeline must be visually excellent.
+
+Use:
+
+Date grouping
+Event icon
+Event type
+Description
+Actor
+Related object
+Timestamp
+
+Example:
+
+SEP 29
+
+Payment Received
+Invoice INV-001
+₹XX
+Completed by Finance
+
+SEP 28
+
+Support Ticket Updated
+Ticket #123
+Status → Resolved
+
+SEP 27
+
+Customer Meeting
+Account Review
+Completed by Account Manager
+
+All content must be real.
+
+============================================================
+80. CUSTOMER 360 TABS
+============================================================
+
+Use tabs when they improve navigation.
+
+Recommended:
+
+Overview
+360°
+Contacts
+Products
+Orders
+Finance
+Contracts
+Sales
+Activities
+Support
+Usage
+Renewals
+Documents
+Analytics
+AI
+Audit
+
+Do not create unnecessary tabs if the existing application has a better navigation pattern.
+
+============================================================
+81. QUICK ACTIONS
+============================================================
+
+Customer header quick actions:
+
+Create Activity
+Create Task
+Add Contact
+Create Ticket
+Add Note
+
+Additional actions only if permitted.
+
+Use icon + label.
+
+Do not overload the header.
+
+============================================================
+82. CUSTOMER COMMUNICATION
+============================================================
+
+Communication actions should integrate with the existing communication architecture.
+
+Possible:
+
+Email
+Call
+Meeting
+Message
+
+Do not build fake messaging.
+
+If integration is unavailable:
+
+show the configured unavailable state rather than pretending the action succeeded.
+
+============================================================
+83. SUPPORT INTEGRATION
+============================================================
+
+Customer tickets must reference the actual support system.
+
+Do not create a duplicate ticket database.
+
+Customer Account should be another authorized view of the existing support system.
+
+============================================================
+84. SALES INTEGRATION
+============================================================
+
+Sales history must reference actual:
+
+Leads
+Opportunities
+Quotes
+Deals
+
+Do not duplicate sales records.
+
+Customer Account is a consumer/manager of the relationship information.
+
+============================================================
+85. PRODUCT INTEGRATION
+============================================================
+
+Products and subscriptions must reference the existing product/catalog system.
+
+Do not create another independent product catalog.
+
+============================================================
+86. FINANCE INTEGRATION
+============================================================
+
+Invoices and payments must reference the existing finance/billing system.
+
+Do not duplicate financial records.
+
+Customer Account may display them according to permissions.
+
+============================================================
+87. DOCUMENT INTEGRATION
+============================================================
+
+Documents must reference the existing document/storage system.
+
+Do not create a second file-storage mechanism.
+
+============================================================
+88. CUSTOMER DATA PRIVACY
+============================================================
+
+Protect:
+
+Tax information
+Financial information
+Contact information
+Documents
+Contracts
+Internal notes
+
+Apply existing privacy/security rules.
+
+Do not expose internal information through customer-facing communication.
+
+============================================================
+89. PERFORMANCE
+============================================================
+
+Optimize:
+
+Initial dashboard load
+Large tables
+Customer timeline
+Charts
+Document lists
+AI insights
+
+Use:
+
+Lazy loading
+Pagination
+Caching
+Memoization
+Virtualization where appropriate
+
+Do not optimize by sacrificing correctness.
+
+============================================================
+90. ERROR RECOVERY
+============================================================
+
+If one dashboard section fails:
+
+Do not make the entire Customer Account page unusable.
+
+Example:
+
+Orders failed to load.
+
+Show:
+
+"Orders could not be loaded."
+
+Retry.
+
+Other sections should remain usable where technically possible.
+
+============================================================
+91. UNSAVED CHANGES
+============================================================
+
+For complex customer editing:
+
+warn before leaving if there are unsaved changes.
+
+Do not silently discard user input.
+
+============================================================
+92. CONFIRMATION FOR DESTRUCTIVE ACTIONS
+============================================================
+
+For destructive actions:
+
+Delete
+Archive
+Remove Contact
+Cancel Subscription
+Delete Document
+
+Require appropriate confirmation.
+
+Show:
+
+What will happen
+Affected record
+Potential consequences
+
+Only authorized users may perform the action.
+
+============================================================
+93. NO DESTRUCTIVE DEFAULTS
+============================================================
+
+Never:
+
+drop tables
+truncate tables
+reset database
+delete customers
+delete orders
+delete invoices
+delete tickets
+
+during implementation.
+
+Use safe migrations.
+
+============================================================
+94. TESTING
+============================================================
+
+Create/update tests for:
+
+Customer Account access
+Customer isolation
+Organization isolation
+Role permissions
+Account assignment
+Customer details
+Contacts
+Products
+Subscriptions
+Orders
+Invoices
+Payments
+Contracts
+Quotes
+Sales history
+Activities
+Tickets
+Documents
+Renewals
+Feedback
+AI
+Audit
+Permissions
+
+Test:
+
+authorized access
+unauthorized access
+cross-tenant access
+cross-account access
+expired records
+empty states
+large datasets
+mobile UI
+dark mode
+light mode
+
+============================================================
+95. END-TO-END TEST
+============================================================
+
+Perform a complete realistic test:
+
+Login
+↓
+Customer Account
+↓
+Customer List
+↓
+Open Customer
+↓
+Account Overview
+↓
+Customer 360
+↓
+Contacts
+↓
+Products
+↓
+Subscriptions
+↓
+Orders
+↓
+Invoices
+↓
+Payments
+↓
+Contracts
+↓
+Quotes
+↓
+Sales History
+↓
+Activities
+↓
+Tickets
+↓
+Documents
+↓
+Renewals
+↓
+Analytics
+↓
+AI Insights
+↓
+Audit
+↓
+Permissions
+
+Verify no broken routes.
+
+============================================================
+96. VISUAL QA
+============================================================
+
+Inspect every Customer Account screen.
+
+Verify:
+
+No overlapping elements
+No clipped text
+No broken icons
+No inconsistent spacing
+No incorrect alignment
+No horizontal overflow
+No inconsistent card sizes
+No unreadable tables
+No poor contrast
+No broken dark mode
+No broken mobile layout
+No excessive glass effect
+No excessive gradients
+No visual clutter
+
+Maintain one consistent ARSP design system.
+
+============================================================
+97. UI QUALITY STANDARD
+============================================================
+
+The UI must feel:
+
+Enterprise
+Premium
+Clean
+Modern
+Professional
+Trustworthy
+Structured
+Data-rich
+Easy to navigate
+
+Avoid:
+
+Cheap dashboard appearance
+Random colors
+Rainbow charts
+Huge cards
+Excessive shadows
+Excessive glass
+Excessive gradients
+Neon everywhere
+Unnecessary animations
+Crowded navigation
+Tiny unreadable text
+Inconsistent spacing
+
+============================================================
+98. FINAL CUSTOMER ACCOUNT EXPERIENCE
+============================================================
+
+The final structure should conceptually be:
+
+CUSTOMER ACCOUNT
+
+Overview
+│
+├── Account Overview
+├── Customer 360°
+│
+├── Customer & Contacts
+│   ├── Customer Details
+│   ├── Contacts
+│   ├── Account Team
+│   └── Customer Notes
+│
+├── Products & Commercial
+│   ├── Products
+│   ├── Product Catalog
+│   ├── Pricing
+│   ├── Purchased Products
+│   └── Subscriptions
+│
+├── Orders & Finance
+│   ├── Orders
+│   ├── Invoices
+│   ├── Payments
+│   ├── Contracts
+│   └── Quotes / Proposals
+│
+├── Sales & Relationship
+│   ├── Sales History
+│   ├── Communication History
+│   └── Activities & Tasks
+│
+├── Support & Success
+│   ├── Support Tickets
+│   ├── Product Usage
+│   ├── Renewals
+│   ├── Customer Feedback
+│   └── Customer Health
+│
+├── Documents & Intelligence
+│   ├── Documents
+│   ├── Reports & Analytics
+│   └── AI Insights
+│
+└── Governance
+    ├── Audit History
+    └── Permissions
+
+============================================================
+99. FINAL ACCEPTANCE CRITERIA
+============================================================
+
+The implementation is complete only when:
+
+[ ] Customer Account role exists correctly
+[ ] Customer Account routes work
+[ ] Customer list works
+[ ] Customer detail works
+[ ] Customer 360 works
+[ ] Account Overview works
+[ ] Customer Details works
+[ ] Contacts works
+[ ] Products works
+[ ] Product Catalog works
+[ ] Pricing works
+[ ] Purchased Products works
+[ ] Subscriptions works
+[ ] Orders works
+[ ] Invoices works
+[ ] Payments works
+[ ] Contracts works
+[ ] Quotes/Proposals works
+[ ] Sales History works
+[ ] Communication History works
+[ ] Activities & Tasks works
+[ ] Support Tickets works
+[ ] Product Usage works
+[ ] Renewals works
+[ ] Customer Feedback works
+[ ] Documents works
+[ ] Customer Notes works
+[ ] Account Team works
+[ ] Customer Health works
+[ ] Reports & Analytics works
+[ ] AI Insights works
+[ ] Audit History works
+[ ] Permissions works
+
+[ ] Real backend integration
+[ ] Real PostgreSQL data
+[ ] Real APIs
+[ ] No fake customer data
+[ ] No mock dashboard numbers
+[ ] No hardcoded records
+[ ] No duplicate systems
+
+[ ] RBAC enforced
+[ ] ABAC enforced where applicable
+[ ] Organization isolation
+[ ] Account-level isolation
+[ ] Document authorization
+[ ] AI/RAG authorization
+[ ] Financial authorization
+[ ] Audit logging
+
+[ ] Search
+[ ] Filtering
+[ ] Sorting
+[ ] Pagination
+[ ] Loading states
+[ ] Empty states
+[ ] Error states
+[ ] Retry states
+[ ] Validation
+[ ] Confirmation dialogs
+
+[ ] Dark mode
+[ ] Light mode
+[ ] Responsive desktop
+[ ] Responsive tablet
+[ ] Responsive mobile
+[ ] Accessibility
+[ ] Keyboard navigation
+[ ] Screen-reader support
+
+[ ] Premium ARSP visual design
+[ ] Consistent typography
+[ ] Consistent spacing
+[ ] Consistent cards
+[ ] Consistent tables
+[ ] Consistent buttons
+[ ] Consistent forms
+[ ] Consistent charts
+[ ] Consistent navigation
+
+[ ] Unit tests
+[ ] Integration tests
+[ ] Security tests
+[ ] E2E tests
+[ ] Build succeeds
+[ ] No console errors
+[ ] No broken routes
+[ ] No obvious UI defects
+
+============================================================
+100. FINAL EXECUTION INSTRUCTION
+============================================================
+
+NOW EXECUTE THE IMPLEMENTATION.
+
+DO NOT STOP AT ANALYSIS.
+
+DO NOT ONLY WRITE A PLAN.
+
+DO NOT ONLY CREATE UI.
+
+DO NOT ONLY CREATE FRONTEND COMPONENTS.
+
+INSPECT THE EXISTING ARSP CRM FIRST.
+
+THEN IMPLEMENT THE COMPLETE CUSTOMER ACCOUNT / CUSTOMER 360° SYSTEM END-TO-END.
+
+Use the existing architecture wherever possible.
+
+Reuse existing:
+
+Authentication
+Authorization
+Database
+Customer entities
+Product entities
+Sales entities
+Finance entities
+Support entities
+Document system
+Notification system
+Audit system
+AI system
+RAG system
+Real-time infrastructure
+Design system
+
+Only add new infrastructure when genuinely required.
+
+Do not duplicate existing systems.
+
+Preserve all existing valid data and functionality.
+
+Do not perform destructive migrations.
+
+Do not create mock or fake business data.
+
+Every customer value, order, invoice, payment, subscription, ticket, document, activity, analytics value and AI insight must come from real data or a clearly identified real calculation.
+
+The final Customer Account must feel like a true enterprise Customer 360° workspace:
+
+CUSTOMER
+→ RELATIONSHIP
+→ PRODUCTS
+→ PURCHASES
+→ ORDERS
+→ BILLING
+→ CONTRACTS
+→ SALES
+→ COMMUNICATION
+→ ACTIVITIES
+→ SUPPORT
+→ USAGE
+→ RENEWALS
+→ FEEDBACK
+→ DOCUMENTS
+→ HEALTH
+→ ANALYTICS
+→ AI
+→ AUDIT
+→ PERMISSIONS
+
+Build it pin-to-pin, end-to-end, production-ready, secure, responsive, accessible and visually polished.
+
+Do not compromise existing ARSP CRM functionality while implementing this.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-09-29T19:20:16+05:30.
+</ADDITIONAL_METADATA>

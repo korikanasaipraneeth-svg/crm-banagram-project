@@ -1,0 +1,177 @@
+<USER_REQUEST>
+ARSP CRM — CUSTOMER ACCOUNT / CUSTOMER 360° ENTERPRISE IMPLEMENTATION MASTER PROMPT
+
+IMPORTANT:
+This is a DIRECT IMPLEMENTATION prompt for Antigravity.
+
+Do NOT create only a document, specification, explanation, mockup, prototype, static HTML, or design concept.
+
+Actually inspect the existing ARSP CRM application and IMPLEMENT the complete Customer Account experience inside the existing application.
+
+The final result must be production-quality, enterprise-grade, responsive, accessible, secure, data-driven, visually polished, and fully integrated with the existing ARSP CRM architecture.
+
+Do not break existing functionality.
+Do not create duplicate systems.
+Do not create fake customer data.
+Do not create mock business records.
+Do not hardcode customer information.
+Do not replace working backend functionality with frontend-only logic.
+Do not perform destructive database changes.
+
+============================================================
+1. PRIMARY OBJECTIVE
+============================================================
+
+Build a complete:
+
+CUSTOMER ACCOUNT
++
+CUSTOMER 360°
++
+ACCOUNT MANAGEMENT
++
+CUSTOMER SUCCESS
++
+COMMERCIAL
++
+SUPPORT
++
+CUSTOMER INTELLIGENCE
+
+experience for ARSP CRM.
+
+The Customer Account experience must provide a complete view of an individual customer organization and its entire relationship with ARSP CRM.
+
+The user must be able to understand:
+
+WHO IS THE CUSTOMER?
+↓
+WHO ARE THE CONTACTS?
+↓
+WHAT PRODUCTS ARE ASSOCIATED?
+↓
+WHAT DID THEY PURCHASE?
+↓
+WHAT ARE THEY SUBSCRIBED TO?
+↓
+WHAT DID THEY ORDER?
+↓
+WHAT HAS BEEN INVOICED?
+↓
+WHAT HAS BEEN PAID?
+↓
+WHAT CONTRACTS EXIST?
+↓
+WHAT QUOTES WERE SENT?
+↓
+WHAT SALES HISTORY EXISTS?
+↓
+WHAT COMMUNICATION OCCURRED?
+↓
+WHAT ACTIVITIES ARE OPEN?
+↓
+WHAT SUPPORT ISSUES EXIST?
+↓
+HOW ARE PRODUCTS BEING USED?
+↓
+WHAT IS RENEWING?
+↓
+WHAT IS THE CUSTOMER SAYING?
+↓
+WHAT DOCUMENTS EXIST?
+↓
+WHO OWNS THE ACCOUNT?
+↓
+WHAT IS THE CUSTOMER HE
+<truncated 50648 bytes>
+[ ] Consistent navigation
+
+[ ] Unit tests
+[ ] Integration tests
+[ ] Security tests
+[ ] E2E tests
+[ ] Build succeeds
+[ ] No console errors
+[ ] No broken routes
+[ ] No obvious UI defects
+
+============================================================
+100. FINAL EXECUTION INSTRUCTION
+============================================================
+
+NOW EXECUTE THE IMPLEMENTATION.
+
+DO NOT STOP AT ANALYSIS.
+
+DO NOT ONLY WRITE A PLAN.
+
+DO NOT ONLY CREATE UI.
+
+DO NOT ONLY CREATE FRONTEND COMPONENTS.
+
+INSPECT THE EXISTING ARSP CRM FIRST.
+
+THEN IMPLEMENT THE COMPLETE CUSTOMER ACCOUNT / CUSTOMER 360° SYSTEM END-TO-END.
+
+Use the existing architecture wherever possible.
+
+Reuse existing:
+
+Authentication
+Authorization
+Database
+Customer entities
+Product entities
+Sales entities
+Finance entities
+Support entities
+Document system
+Notification system
+Audit system
+AI system
+RAG system
+Real-time infrastructure
+Design system
+
+Only add new infrastructure when genuinely required.
+
+Do not duplicate existing systems.
+
+Preserve all existing valid data and functionality.
+
+Do not perform destructive migrations.
+
+Do not create mock or fake business data.
+
+Every customer value, order, invoice, payment, subscription, ticket, document, activity, analytics value and AI insight must come from real data or a clearly identified real calculation.
+
+The final Customer Account must feel like a true enterprise Customer 360° workspace:
+
+CUSTOMER
+→ RELATIONSHIP
+→ PRODUCTS
+→ PURCHASES
+→ ORDERS
+→ BILLING
+→ CONTRACTS
+→ SALES
+→ COMMUNICATION
+→ ACTIVITIES
+→ SUPPORT
+→ USAGE
+→ RENEWALS
+→ FEEDBACK
+→ DOCUMENTS
+→ HEALTH
+→ ANALYTICS
+→ AI
+→ AUDIT
+→ PERMISSIONS
+
+Build it pin-to-pin, end-to-end, production-ready, secure, responsive, accessible and visually polished.
+
+Do not compromise existing ARSP CRM functionality while implementing this.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-09-29T19:20:16+05:30.
+</ADDITIONAL_METADATA>

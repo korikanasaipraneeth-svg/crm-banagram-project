@@ -1,0 +1,507 @@
+import { Router } from 'express';
+import { PlatformService } from './platformService.js';
+export const platformRouter = Router();
+import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
+// SECURE GLOBAL MIDDLEWARE PIPELINE
+platformRouter.use(authenticateToken);
+platformRouter.use(requireRoles(...['Platform Admin']));
+platformRouter.use(requireTenantIsolation);
+// Attach legacy properties expected by services
+platformRouter.use((req, res, next) => {
+    req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId;
+    req.department = req.authorizationContext?.department || req.user?.department;
+    next();
+});
+// ==============================================================================
+// 1. Real-Time SSE Stream (Secured)
+// ==============================================================================
+platformRouter.get('/events', (req, res) => {
+    const tenantId = req.tenantId;
+    const department = req.department;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+    res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+    const heartbeat = setInterval(() => {
+        try {
+            res.write(': heartbeat\n\n');
+        }
+        catch (_) { }
+    }, 25000);
+    req.on('close', () => clearInterval(heartbeat));
+});
+// ==============================================================================
+// 1. Dashboard Overview
+// ==============================================================================
+platformRouter.get('/dashboard/overview', async (req, res) => {
+    try {
+        const data = await PlatformService.getDashboardOverview();
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.get('/dashboard', async (req, res) => {
+    try {
+        const data = await PlatformService.getDashboardOverview();
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 2. Organization Management
+// ==============================================================================
+platformRouter.get('/organizations', async (req, res) => {
+    try {
+        const { search, status, tier } = req.query;
+        const result = await PlatformService.getOrganizations({
+            search: search,
+            status: status,
+            tier: tier,
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/organizations', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const result = await PlatformService.createOrganization(req.body, actor);
+        res.status(201).json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/organizations/:id/status', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { status } = req.body;
+        if (!status || !['ACTIVE', 'SUSPENDED', 'INACTIVE'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Invalid status parameter.' });
+        }
+        const orgId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const result = await PlatformService.updateOrganizationStatus(orgId, status, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 3. User & Access Management
+// ==============================================================================
+platformRouter.get('/users', async (req, res) => {
+    try {
+        const { search, role, status, organizationId } = req.query;
+        const result = await PlatformService.getUsers({
+            search: search,
+            role: role,
+            status: status,
+            organizationId: organizationId,
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/users/:id/status', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { status } = req.body;
+        if (!status || !['Active', 'Locked', 'Suspended'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Invalid user status.' });
+        }
+        const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const result = await PlatformService.updateUserStatus(userId, status, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/users/:id/block', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        await PlatformService.updateUserStatus(userId, 'Suspended', actor);
+        res.json({
+            success: true,
+            userId,
+            status: 'BLOCKED',
+            message: `User ${userId} blocked by Platform Admin. Real-time SSE connection severed and API requests revoked.`
+        });
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/users/:id/unblock', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        await PlatformService.updateUserStatus(userId, 'Active', actor);
+        res.json({
+            success: true,
+            userId,
+            status: 'ACTIVE',
+            message: `User ${userId} unblocked by Platform Admin. Real-time access restored.`
+        });
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 4. Security Center
+// ==============================================================================
+platformRouter.get('/security', async (req, res) => {
+    try {
+        const result = await PlatformService.getSecurityEvents();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/security/event', async (req, res) => {
+    try {
+        const result = await PlatformService.logSecurityEvent(req.body);
+        res.status(201).json({ success: true, event: result });
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 5. Audit Trail
+// ==============================================================================
+platformRouter.get('/audit', async (req, res) => {
+    try {
+        const { search, action, limit } = req.query;
+        const result = await PlatformService.getAuditLogs({
+            search: search,
+            action: action,
+            limit: limit ? parseInt(limit) : 50,
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 6. Global Configuration
+// ==============================================================================
+platformRouter.get('/configuration', async (req, res) => {
+    try {
+        const result = await PlatformService.getConfiguration();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/configuration', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { key, value } = req.body;
+        if (!key || value === undefined) {
+            return res.status(400).json({ success: false, message: 'Configuration key and value are required.' });
+        }
+        const result = await PlatformService.updateConfiguration(key, value, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 7. System Monitoring & Health
+// ==============================================================================
+platformRouter.get('/monitoring', async (req, res) => {
+    try {
+        const result = await PlatformService.getMonitoringTelemetry();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 8. Cross-Tenant CRM Summary
+// ==============================================================================
+platformRouter.get('/crm', async (req, res) => {
+    try {
+        const result = await PlatformService.getCRMPlatformSummary();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 10. Application Functionality (Module Toggles)
+// ==============================================================================
+platformRouter.get('/application-functionality', async (req, res) => {
+    try {
+        const result = await PlatformService.getApplicationFunctionality();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/application-functionality/:id', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { status } = req.body;
+        const modId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const result = await PlatformService.updateModuleFunctionality(modId, status, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 11. Application Creator (App / Module Builder)
+// ==============================================================================
+platformRouter.get('/application-creator', async (req, res) => {
+    try {
+        const result = await PlatformService.getCustomApplications();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/application-creator/module', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { appId, moduleData } = req.body;
+        const result = await PlatformService.createCustomModule(appId, moduleData, actor);
+        res.status(201).json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 12. Tickets Raised (Platform Support & SLAs)
+// ==============================================================================
+platformRouter.get('/tickets', async (req, res) => {
+    try {
+        const { status, priority, search } = req.query;
+        const result = await PlatformService.getPlatformTickets({
+            status: status,
+            priority: priority,
+            search: search,
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/tickets/:id', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const ticketId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const result = await PlatformService.updatePlatformTicket(ticketId, req.body, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 13. Permissions Matrix (RBAC / ABAC)
+// ==============================================================================
+platformRouter.get('/permissions', async (req, res) => {
+    try {
+        const result = await PlatformService.getPermissionsMatrix();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/permissions', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const { role, module, actions } = req.body;
+        const result = await PlatformService.updatePermissionsMatrix(role, module, actions, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 14. Backend Connection & Telemetry
+// ==============================================================================
+platformRouter.get('/backend/health', async (req, res) => {
+    try {
+        const result = await PlatformService.getBackendConnectionHealth();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 15. AI Connection & Status
+// ==============================================================================
+platformRouter.get('/ai/status', async (req, res) => {
+    try {
+        const result = await PlatformService.getAIConnectionStatus();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.patch('/ai/config', async (req, res) => {
+    try {
+        const actor = req.user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+        const result = await PlatformService.updateAIConfig(req.body, actor);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(err.status || 500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 16. Real-Time Telemetry
+// ==============================================================================
+platformRouter.get('/realtime', async (req, res) => {
+    try {
+        const result = await PlatformService.getRealtimeTelemetry();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 17. Application Health System
+// ==============================================================================
+platformRouter.get('/health', async (req, res) => {
+    try {
+        const result = await PlatformService.getFullHealthSystem();
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 18. Reports & Analytics
+// ==============================================================================
+platformRouter.get('/reports', async (req, res) => {
+    try {
+        const { period } = req.query;
+        const result = await PlatformService.getPlatformReports(period);
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 19. Email Configuration & Testing
+// ==============================================================================
+import { EmailService } from '../providers/email/EmailService.js';
+platformRouter.get('/email/status', async (req, res) => {
+    try {
+        const status = await EmailService.getProviderStatus();
+        res.json({ success: true, status });
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/email/test-connection', async (req, res) => {
+    try {
+        const result = await EmailService.verifyConnection();
+        res.json({ success: result, message: result ? 'Connection verified successfully.' : 'Failed to connect to email provider.' });
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/email/send-test', async (req, res) => {
+    try {
+        const { to } = req.body;
+        if (!to)
+            return res.status(400).json({ success: false, message: 'Recipient email is required.' });
+        const result = await EmailService.send({
+            to,
+            subject: 'ARSP CRM - Test Email',
+            textBody: 'This is a test email sent from the ARSP CRM Platform Administration console.'
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// ==============================================================================
+// 20. Omnichannel Configuration & Testing
+// ==============================================================================
+import { OmnichannelService } from '../providers/omnichannel/OmnichannelService.js';
+platformRouter.get('/omnichannel/status', async (req, res) => {
+    try {
+        const whatsapp = await OmnichannelService.checkWhatsAppHealth();
+        const sms = await OmnichannelService.checkSmsHealth();
+        res.json({ success: true, whatsapp, sms });
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/omnichannel/test-connection', async (req, res) => {
+    try {
+        const { channel } = req.body;
+        if (channel === 'whatsapp') {
+            const result = await OmnichannelService.checkWhatsAppHealth();
+            res.json({ success: result.status === 'HEALTHY', message: result.message });
+        }
+        else if (channel === 'sms') {
+            const result = await OmnichannelService.checkSmsHealth();
+            res.json({ success: result.status === 'HEALTHY', message: result.message });
+        }
+        else {
+            res.status(400).json({ success: false, message: 'Invalid channel specified.' });
+        }
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+platformRouter.post('/omnichannel/send-test', async (req, res) => {
+    try {
+        const { to, channel, message, template } = req.body;
+        if (!to || !channel)
+            return res.status(400).json({ success: false, message: 'Recipient and channel are required.' });
+        const result = await OmnichannelService.sendMessage({
+            to,
+            channel,
+            message,
+            template,
+            tenantId: req.tenantId
+        });
+        res.json(result);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});

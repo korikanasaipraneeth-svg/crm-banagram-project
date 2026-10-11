@@ -1,0 +1,1 @@
+const fs = require('fs'); let c = fs.readFileSync('backend/src/providers/email/SmtpEmailProvider.ts', 'utf8'); c = c.replace(/this\.fromAddress = fromName \? .*/, 'this.fromAddress = fromName ? \x22\x22 <> : fromEmail;'); fs.writeFileSync('backend/src/providers/email/SmtpEmailProvider.ts', c);

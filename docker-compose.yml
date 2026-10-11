@@ -1,0 +1,89 @@
+services:
+  # ==============================================================================
+  # Database Tier (PostgreSQL with pgvector for RAG Vector Search)
+  # ==============================================================================
+# Database service commented out to use host PostgreSQL instead
+#   database:
+#     image: pgvector/pgvector:pg16
+#     container_name: arsp-crm-database
+#     restart: unless-stopped
+#     environment:
+#       POSTGRES_USER: postgres
+#       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+#       POSTGRES_DB: arsp_crm
+#     volumes:
+#       - postgres_data:/var/lib/postgresql/data
+#       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+#     ports:
+#       - "${DB_PORT:-5432}:5432"
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U postgres -d arsp_crm"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#       start_period: 10s
+#     networks:
+#       - arsp-network
+
+  # ==============================================================================
+  # Backend API Tier (Node.js + Express + TypeScript Gateway)
+  # ==============================================================================
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: arsp-crm-backend
+    image: arsp-crm-backend:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@host.docker.internal:5432/arsp_crm
+    ports:
+      - "3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - arsp-network
+
+  # ==============================================================================
+  # Frontend Web Tier (React 19 + Vite SPA on Non-Root Nginx)
+  # ==============================================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: arsp-crm-frontend
+    image: arsp-crm-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - arsp-network
+
+networks:
+  arsp-network:
+    name: arsp-crm-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: arsp-crm-postgres-data

@@ -1,0 +1,5 @@
+Scenario,User Tenant,Target Tenant,Expected,Actual,Status,Evidence
+Direct Read,TenantA,TenantB,Blocked,Blocked,PASS,requireTenantIsolation
+URL Manipulation,TenantA,TenantB,Blocked,Blocked,PASS,JWT override
+SSE Cross-Listen,TenantA,TenantB,Blocked,Blocked,PASS,index.ts filtering
+Database RLS,TenantA,TenantB,Blocked,Allowed,FAIL,RLS Not Configured

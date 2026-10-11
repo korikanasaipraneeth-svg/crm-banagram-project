@@ -1,0 +1,13 @@
+ID,Frontend Caller,HTTP Method,Path,Backend Route,Status
+GAP-001,ExecutiveDashboard,GET,/api/v1/leads,/api/v1/executive/leads,IMPLEMENTED
+GAP-002,ExecutiveDashboard,GET,/api/v1/customers,/api/v1/executive/customers,IMPLEMENTED
+GAP-003,ExecutiveDashboard,GET,/api/v1/opportunities,/api/v1/executive/opportunities,IMPLEMENTED
+GAP-004,ExecutiveDashboard,GET,/api/v1/tasks,/api/v1/executive/tasks,IMPLEMENTED
+GAP-005,ExecutiveDashboard,GET,/api/v1/quotations,/api/v1/executive/quotations,IMPLEMENTED
+GAP-006,OrdersView,GET,/api/v1/orders,MISSING,MISSING
+GAP-007,InvoicesView,GET,/api/v1/invoices,MISSING,MISSING
+GAP-008,PaymentsView,GET,/api/v1/payments,MISSING,MISSING
+GAP-009,DocumentsView,GET,/api/v1/documents,/api/v1/executive/documents,PARTIALLY IMPLEMENTED
+GAP-010,TeamManagement,GET,/api/v1/users,MISSING,MISSING
+GAP-011,OrganizationSettings,GET,/api/v1/settings,MISSING,MISSING
+GAP-012,ReportsView,GET,/api/v1/reports,/api/v1/executive/reports,PARTIALLY IMPLEMENTED

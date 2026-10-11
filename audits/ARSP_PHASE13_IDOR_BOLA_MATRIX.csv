@@ -1,0 +1,5 @@
+Role,Resource,Action,Tenant Scoped,Owner Scoped,Status
+Sales Executive,Lead,UPDATE,Yes,Yes,PASS
+Sales Executive,Task,UPDATE,Yes,Yes,PASS
+Sales Executive,Quotation,UPDATE,Yes,Yes,PASS
+Sales Executive,Order,UPDATE,Yes,No,FAIL

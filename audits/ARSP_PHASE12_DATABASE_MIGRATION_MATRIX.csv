@@ -1,0 +1,9 @@
+Domain,Table,RLS Enabled,Tenant Filter,Owner Filter,Status
+Leads,leads,Yes,Yes,Yes,MIGRATED
+Customers,customers,Yes,Yes,Yes,MIGRATED
+Opportunities,opportunities,Yes,Yes,Yes,MIGRATED
+Tasks,tasks,Yes,Yes,Yes,MIGRATED
+Quotations,quotations,Yes,Yes,Yes,MIGRATED
+Tickets,tickets,Yes,No,No,MIGRATING
+Orders,orders,Yes,No,No,MIGRATING
+Invoices,invoices,Yes,No,No,MIGRATING

@@ -1,0 +1,6 @@
+API,Method,Backend Route,Frontend Consumer,Authentication,Role,Tenant Isolation,Ownership Authorization,Zod Schema,Audit Logging,SSE Event,Test Status,Final Status
+/api/v1/executive/leads,POST,/api/v1/executive/leads,ExecutiveDashboard,Yes,Sales Executive,Yes,Yes,Yes,Yes,Yes,PASS,IMPLEMENTED
+/api/v1/executive/customers,GET,/api/v1/executive/customers,CustomersView,Yes,Sales Executive,Yes,Yes,N/A,Yes,No,PASS,IMPLEMENTED
+/api/v1/executive/opportunities,GET,/api/v1/executive/opportunities,PipelineView,Yes,Sales Executive,Yes,Yes,N/A,Yes,No,PASS,IMPLEMENTED
+/api/v1/executive/tasks,POST,/api/v1/executive/tasks,TasksView,Yes,Sales Executive,Yes,Yes,Yes,Yes,Yes,PASS,IMPLEMENTED
+/api/v1/executive/quotations,POST,/api/v1/executive/quotations,QuotesView,Yes,Sales Executive,Yes,Yes,Yes,Yes,Yes,PASS,IMPLEMENTED

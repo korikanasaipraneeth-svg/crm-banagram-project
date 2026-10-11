@@ -1,0 +1,465 @@
+import { Router } from 'express';
+import { SalesService } from './salesService.js';
+import { crmDataCore } from '../core/crmDataCore.js';
+import { OrgAdminService } from '../orgadmin/orgAdminService.js';
+export const salesRouter = Router();
+import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
+// SECURE GLOBAL MIDDLEWARE PIPELINE
+salesRouter.use(authenticateToken);
+salesRouter.use(requireRoles(...['Sales Executive', 'Business Development Executive', 'BDE', 'Team Lead', 'Team Manager', 'Sales Manager', 'Regional Manager', 'Department Head', 'Organization Admin', 'Platform Admin']));
+salesRouter.use(requireTenantIsolation);
+// Attach legacy properties expected by services
+salesRouter.use((req, res, next) => {
+    req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId;
+    req.department = req.authorizationContext?.department || req.user?.department;
+    next();
+});
+// ==============================================================================
+// 1. Real-Time SSE Stream (Secured)
+// ==============================================================================
+salesRouter.get('/events', (req, res) => {
+    const tenantId = req.tenantId;
+    const department = req.department;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+    res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+    const heartbeat = setInterval(() => {
+        try {
+            res.write(': heartbeat\n\n');
+        }
+        catch (_) { }
+    }, 25000);
+    req.on('close', () => clearInterval(heartbeat));
+});
+// 1. Sales Overview
+salesRouter.get(['/overview', '/dashboard'], async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getOverview(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 2. Leads
+salesRouter.get('/leads', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getLeads(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/leads', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.createLead(tenantId, department, req.body, user);
+        res.status(201).json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/leads/:id/assign', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.assignLead(tenantId, department, req.params.id, req.body.assigneeName, req.body.assigneeId || 'u-liam', user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/leads/:id/qualify', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.qualifyLead(tenantId, department, req.params.id, req.body.status, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 3. Opportunities
+salesRouter.get('/opportunities', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getOpportunities(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/opportunities', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.createOpportunity(tenantId, department, req.body, user);
+        res.status(201).json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/opportunities/:id/stage', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.updateOpportunityStage(tenantId, department, req.params.id, req.body.stage, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 4. Deals
+salesRouter.get('/deals', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getDeals(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/deals', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.createDeal(tenantId, department, req.body, user);
+        res.status(201).json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/deals/:id/stage', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.updateDealStage(tenantId, department, req.params.id, req.body.stage, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/deals/:id/ai-rescue', async (req, res) => {
+    try {
+        const { tenantId, user } = req;
+        const dealId = String(req.params.id);
+        const deal = crmDataCore.getDealById(dealId);
+        const rescuePlan = {
+            success: true,
+            dealId,
+            dealTitle: deal?.title || 'Enterprise Deal',
+            customer: deal?.customer || 'Client Account',
+            riskScore: deal?.riskScore || 24,
+            recommendation: `Deploy C-Suite Executive Sponsor touchpoint and issue a customized SLA guarantee for ${deal?.customer || 'the client'}.`,
+            reasoning: `Analysis of deal stage (${deal?.stage || 'Negotiation'}), stall duration, and decision-maker engagement signals indicates high probability of decision deferral without executive intervention.`,
+            confidence: 0.94,
+            suggestedNextActions: [
+                'Schedule alignment meeting with VP of Sales & Client CTO',
+                'Offer 5% multi-year discount commitment in exchange for Q4 sign-off',
+                'Provide dedicated Solutions Architect for security compliance review'
+            ],
+            generatedAt: new Date().toISOString(),
+            model: 'arsp-crm-ai-engine-v4'
+        };
+        OrgAdminService.logAudit(tenantId, {
+            actorId: user.id,
+            actorName: user.name,
+            actorRole: user.role,
+            action: 'AI_RESCUE_TRIGGERED',
+            resource: 'Deal',
+            resourceId: dealId,
+            result: 'SUCCESS',
+            details: `Generated AI Rescue Strategy for deal ${dealId}.`,
+        });
+        res.json(rescuePlan);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 5. Customers & Customer 360
+salesRouter.get('/customers', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getCustomers(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.get('/customers/:id/360', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getCustomer360(tenantId, department, req.params.id);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(404).json({ success: false, message: err.message });
+    }
+});
+// 6. Teams
+salesRouter.get('/teams', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getTeams(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/teams/reps/:id/availability', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.updateRepAvailability(tenantId, department, req.params.id, req.body.availability, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 7. Targets
+salesRouter.get('/targets', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getTargets(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/targets', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.createTarget(tenantId, department, req.body, user);
+        res.status(201).json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 8. Pipeline & Bottlenecks
+salesRouter.get('/pipeline', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getPipeline(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 9. Performance
+salesRouter.get('/performance', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getPerformance(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 10. Approvals
+salesRouter.get('/approvals', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getApprovals(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/approvals/:id/action', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.actionApproval(tenantId, department, req.params.id, req.body.action, req.body.decisionNote || '', user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 11. Quotations
+salesRouter.get('/quotations', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getQuotations(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/quotations', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.createQuotation(tenantId, department, req.body, user);
+        res.status(201).json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/quotations/:id/discount', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const { discountPct } = req.body;
+        const data = await SalesService.updateQuotationDiscount(tenantId, department, req.params.id, Number(discountPct) || 0);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 12. Follow-ups
+salesRouter.get('/followups', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getFollowups(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/followups/:id/complete', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.completeFollowup(tenantId, department, req.params.id, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 13. Reports
+salesRouter.get('/reports', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const period = req.query.period || '30d';
+        const data = await SalesService.getReports(tenantId, department, period);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 14. Forecasting
+salesRouter.get('/forecasting', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getForecasting(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 15. Escalations
+salesRouter.get('/escalations', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getEscalations(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/escalations/:id/resolve', async (req, res) => {
+    try {
+        const { tenantId, department, user } = req;
+        const data = await SalesService.resolveEscalation(tenantId, department, req.params.id, user);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+// 16. Notifications
+salesRouter.get('/notifications', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getNotifications(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+salesRouter.patch('/notifications/:id/read', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.markNotificationRead(tenantId, department, req.params.id);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(400).json({ success: false, message: err.message });
+    }
+});
+salesRouter.post('/notifications/read-all', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.markAllNotificationsRead(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 17. AI Sales Insights
+salesRouter.get('/ai-insights', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getAIInsights(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 18. Permissions Matrix
+salesRouter.get('/permissions', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getPermissions(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 19. Activities
+salesRouter.get('/activities', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getActivities(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+// 20. Audit Trail
+salesRouter.get('/audit', async (req, res) => {
+    try {
+        const { tenantId, department } = req;
+        const data = await SalesService.getAudit(tenantId, department);
+        res.json(data);
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});

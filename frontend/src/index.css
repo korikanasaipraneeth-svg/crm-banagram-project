@@ -1,0 +1,362 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-main: #F8FAFC;
+    --surface-primary: #FFFFFF;
+    --surface-secondary: #F1F5F9;
+    --text-primary: #111827;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --border-color: #E2E8F0;
+    --brand-navy: #0B1F3A;
+    --brand-blue: #2563EB;
+    --brand-gold: #D4A72C;
+    --ai-cyan: #22D3EE;
+    --ai-purple: #7C3AED;
+    --teal-main: #0F9D8A;
+  }
+
+  .dark {
+    --bg-main: #07111F;
+    --surface-primary: #0B1628;
+    --surface-secondary: #0F1C2E;
+    --surface-elevated: #14243A;
+    --text-primary: #F8FAFC;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+    --border-color: #1E293B;
+    --brand-navy: #0B1F3A;
+    --brand-blue: #3B82F6;
+    --brand-gold: #D4A72C;
+    --ai-cyan: #22D3EE;
+    --ai-purple: #7C3AED;
+    --teal-main: #14B8A6;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Manrope', sans-serif;
+  }
+}
+
+/* Glassmorphism Classes */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.dark .glass-surface {
+  background: rgba(11, 22, 40, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(30, 41, 59, 0.7);
+}
+
+.glass-card-ai {
+  background: linear-gradient(135deg, rgba(11, 31, 58, 0.95) 0%, rgba(15, 28, 46, 0.9) 100%);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  box-shadow: 0 10px 30px -10px rgba(34, 211, 238, 0.15), 0 0 1px 1px rgba(124, 58, 237, 0.2);
+}
+
+.clay-card-light {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.clay-card-dark {
+  background: #0F1C2E;
+  border: 1px solid #1E293B;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Base Keyframes */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(0.5deg); }
+}
+
+@keyframes floatReverse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(8px) rotate(-0.5deg); }
+}
+
+@keyframes pulseSubtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.02); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ==============================================================================
+   Solar System Orbital Keyframes
+   ============================================================================== */
+@keyframes solarOrbitClockwise {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes solarOrbitCounterClockwise {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes sunGlow {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(37, 99, 235, 0.4), 0 0 32px rgba(212, 167, 44, 0.25);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(37, 99, 235, 0.6), 0 0 48px rgba(212, 167, 44, 0.35);
+    transform: scale(1.02);
+  }
+}
+
+@keyframes planetPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* Scroll Animation Classes */
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7s ease-in-out infinite;
+}
+
+.animate-pulse-subtle {
+  animation: pulseSubtle 3s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 30s linear infinite;
+}
+
+.animate-sun-glow {
+  animation: sunGlow 4s ease-in-out infinite;
+}
+
+.animate-planet-pulse {
+  animation: planetPulse 3s ease-in-out infinite;
+}
+
+/* Orbit Classes with Synchronized Harmonious Rotation (Collision-Free Celestial Orrery) */
+.orbit-ring-1,
+.orbit-ring-2,
+.orbit-ring-3 {
+  transform-origin: center center;
+  animation: solarOrbitClockwise 52s linear infinite;
+}
+
+.orbit-counter-1,
+.orbit-counter-2,
+.orbit-counter-3 {
+  display: inline-flex;
+  transform-origin: center center;
+  animation: solarOrbitCounterClockwise 52s linear infinite;
+}
+
+/* Pause on hover or when paused state is triggered */
+.orbit-container.paused .orbit-ring-1,
+.orbit-container.paused .orbit-ring-2,
+.orbit-container.paused .orbit-ring-3,
+.orbit-container.paused .orbit-counter-1,
+.orbit-container.paused .orbit-counter-2,
+.orbit-container.paused .orbit-counter-3,
+.orbit-container:hover .orbit-ring-1,
+.orbit-container:hover .orbit-ring-2,
+.orbit-container:hover .orbit-ring-3,
+.orbit-container:hover .orbit-counter-1,
+.orbit-container:hover .orbit-counter-2,
+.orbit-container:hover .orbit-counter-3 {
+  animation-play-state: paused;
+}
+
+/* ==============================================================================
+   TEXT IN, TEXT FLOW & IMAGE IN/OUT ANIMATIONS
+   ============================================================================== */
+@keyframes textIn {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes textFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes textShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes imageIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(18px);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.65), 0 0 8px rgba(212, 167, 44, 0.4);
+    transform: scale(1.03);
+  }
+}
+
+.animate-text-in {
+  animation: textIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-text-in-delay-1 {
+  animation: textIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+.animate-text-in-delay-2 {
+  animation: textIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.animate-text-in-delay-3 {
+  animation: textIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.animate-text-flow {
+  background: linear-gradient(135deg, #0b1f3a 0%, #2563eb 25%, #06b6d4 50%, #4f46e5 75%, #0b1f3a 100%);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textFlow 6s ease-in-out infinite;
+  display: inline-block;
+}
+
+.dark .animate-text-flow {
+  background: linear-gradient(135deg, #ffffff 0%, #38bdf8 25%, #818cf8 50%, #f472b6 75%, #ffffff 100%);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textFlow 6s ease-in-out infinite;
+  display: inline-block;
+}
+
+.animate-text-shimmer {
+  background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 25%, #f59e0b 50%, #8b5cf6 75%, #1d4ed8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textShimmer 4s linear infinite;
+  display: inline-block;
+}
+
+.dark .animate-text-shimmer {
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 25%, #fbbf24 50%, #34d399 75%, #38bdf8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textShimmer 4s linear infinite;
+  display: inline-block;
+}
+
+.animate-image-in {
+  animation: imageIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dash-flow {
+  animation: dashFlow 2s linear infinite;
+}
+
+.animate-dash-flow-reverse {
+  animation: dashFlow 2s linear infinite reverse;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+.image-interactive {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, filter 0.4s ease;
+  will-change: transform;
+}
+
+.image-interactive:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 35px -10px rgba(11, 31, 58, 0.15), 0 0 15px rgba(37, 99, 235, 0.12);
+}
+
+.dark .image-interactive:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 22px rgba(34, 211, 238, 0.2);
+}
+
+.image-interactive:active {
+  transform: translateY(-2px) scale(1.005);
+}

@@ -1,0 +1,3 @@
+Role,Allowed_Endpoints,Denied_Endpoints,Allowed_Operations,Denied_Operations
+Platform Admin,All,None,All,None
+Sales Executive,/api/v1/executive/*,/api/v1/platform-admin/*,Read/Write Assigned,Delete

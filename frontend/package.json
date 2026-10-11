@@ -1,0 +1,38 @@
+{
+  "name": "arsp-crm-frontend",
+  "version": "1.0.0",
+  "description": "ARSP CRM AI-Native Enterprise Customer Relationship Management Platform — Web Client",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "crm",
+    "ai",
+    "enterprise",
+    "autonomous-agents",
+    "hitl",
+    "multi-tenant"
+  ],
+  "author": "ARSP Enterprise Architecture Team",
+  "license": "ISC",
+  "dependencies": {
+    "lucide-react": "^1.48.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4",
+    "recharts": "^3.10.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.6.1",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.1"
+  }
+}

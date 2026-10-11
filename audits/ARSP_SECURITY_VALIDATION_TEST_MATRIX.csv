@@ -1,0 +1,3 @@
+ID,Category,Endpoint,Method,Input,Expected,Actual,Status,Severity,Evidence,Timestamp
+VAL-01,Mass Assignment,/api/v1/executive/leads,POST,{"name":"Test", "organizationId":"tenant-b"},400 Bad Request,400 Bad Request,PASS,High,Code Audit,2026-10-05
+VAL-02,Missing Field,/api/v1/executive/leads,POST,{"company":"ACME"},400 Bad Request,400 Bad Request,PASS,Medium,Code Audit,2026-10-05

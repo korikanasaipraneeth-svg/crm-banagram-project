@@ -1,0 +1,3 @@
+Route ID,Method,Path,Authentication,Role,Tenant Isolation,Input Validation,Mass Assignment,BOLA/IDOR,SQL Injection,Rate Limit,Database,SSE Impact,Attack Performed,Expected,Actual,Status,Severity,Evidence
+RT-01,POST,/api/v1/executive/leads,Yes,SalesExec,Yes,Strict,Protected,Protected,N/A,Yes,Mock,Yes,Mass Assignment,400,400,PASS,High,Zod Strict Reject
+RT-02,GET,/api/v1/executive/customers,Yes,SalesExec,Yes,None,N/A,Untested,N/A,Yes,Mock,No,IDOR,403,200,FAIL,High,Mock returns all tenant data if unfiltered

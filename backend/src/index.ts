@@ -1,0 +1,1389 @@
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { getDbStatus, pool, isDbOnline } from './db/client.js';
+import { authRouter } from './auth/authRoutes.js';
+import { platformRouter } from './platform/platformRoutes.js';
+import { orgAdminRouter } from './orgadmin/orgAdminRoutes.js';
+import { departmentRouter } from './department/departmentRoutes.js';
+import { regionalRouter } from './regional/regionalRoutes.js';
+import { salesRouter } from './sales/salesRoutes.js';
+import { teamRouter } from './team/teamRoutes.js';
+import { executiveRouter } from './executive/executiveRoutes.js';
+import { customerRouter } from './customer/customerRoutes.js';
+import { dynamicRouter } from './dynamic/dynamicRoutes.js';
+import { DynamicService } from './dynamic/dynamicService.js';
+
+import { crmDataCore } from './core/crmDataCore.js';
+import { registerRoleEmitter } from './core/crmEventBus.js';
+import { executiveEventEmitter } from './executive/executiveService.js';
+import { salesEventEmitter } from './sales/salesService.js';
+import { teamEventEmitter } from './team/teamService.js';
+import { customerEventEmitter } from './customer/customerService.js';
+import { departmentEventEmitter } from './department/departmentService.js';
+import { regionalEventEmitter } from './regional/regionalService.js';
+import { orgAdminEventEmitter } from './orgadmin/orgAdminService.js';
+import { platformEventEmitter } from './platform/platformService.js';
+
+import {
+  authenticateToken,
+  requireTenantIsolation,
+  requireRoles,
+  maskSensitiveFields,
+  extractSecurityContext,
+  UserRole,
+  ROLE_HIERARCHY,
+  AbacPolicyEngine,
+} from './security/authorizationPolicy.js';
+import { AiSecurityGateway } from './ai/aiGateway.js';
+import { GroundedRagEngine } from './ai/ragEngine.js';
+import { ApprovalCenter } from './workflow/approvalCenter.js';
+import { DataQualityService } from './quality/dataQualityService.js';
+import { ObservabilityService } from './observability/observabilityService.js';
+import { crmEventBus, getEventsSince, publishCrmEvent } from './core/crmEventBus.js';
+
+import {
+  requestIdMiddleware,
+  createRateLimiter,
+  idempotencyMiddleware,
+} from './middleware/payloadMiddleware.js';
+
+// Wire Unified Event Bus to all Role SSE Emitters
+registerRoleEmitter('executive', executiveEventEmitter);
+registerRoleEmitter('sales', salesEventEmitter);
+registerRoleEmitter('team', teamEventEmitter);
+registerRoleEmitter('customer', customerEventEmitter);
+registerRoleEmitter('department', departmentEventEmitter);
+registerRoleEmitter('regional', regionalEventEmitter);
+registerRoleEmitter('orgadmin', orgAdminEventEmitter);
+registerRoleEmitter('platform', platformEventEmitter);
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+let isSystemShuttingDown = false;
+
+app.use(helmet());
+app.use(requestIdMiddleware);
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: process.env.JSON_PAYLOAD_LIMIT || '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use(ObservabilityService.telemetryMiddleware);
+app.use(idempotencyMiddleware);
+
+// Endpoint-specific Rate Protection
+app.use('/api/v1/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20, endpointName: 'auth' }));
+app.use('/api/v1/ai', createRateLimiter({ windowMs: 60 * 1000, max: 30, endpointName: 'ai' }));
+app.use('/api', createRateLimiter({ windowMs: 60 * 1000, max: 300, endpointName: 'general_api' }));
+
+// Request logger with trace ID correlation
+app.use((req: any, res: Response, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[API] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms [ReqID: ${req.requestId || 'N/A'}]`);
+  });
+  next();
+});
+
+// Authentication Routes
+app.use('/api/v1/auth', authRouter);
+app.use('/api/auth', authRouter);
+
+// Platform Administration Routes
+import { webhookRouter } from './providers/omnichannel/webhookRoutes.js';
+app.use('/api/v1/webhooks/omnichannel', webhookRouter);
+app.use('/api/v1/platform-admin', platformRouter);
+app.use('/api/platform-admin', platformRouter);
+
+// Organization Administration Routes
+app.use('/api/v1/organization-admin', orgAdminRouter);
+app.use('/api/organization-admin', orgAdminRouter);
+
+// Department Administration Routes
+app.use('/api/v1/department', departmentRouter);
+app.use('/api/department', departmentRouter);
+
+// Regional Administration Routes
+app.use('/api/v1/regional', regionalRouter);
+app.use('/api/regional', regionalRouter);
+
+// Sales Management Routes
+app.use('/api/v1/sales', salesRouter);
+app.use('/api/sales', salesRouter);
+
+// Team Lead / Team Manager Routes
+app.use('/api/v1/team', teamRouter);
+app.use('/api/team', teamRouter);
+
+// Sales Executive / Sales Representative Routes
+app.use('/api/v1/executive', executiveRouter);
+app.use('/api/executive', executiveRouter);
+
+// Dynamic Action Router
+app.use('/api/v1/dynamic', authenticateToken, dynamicRouter);
+
+// Customer Account / Customer 360 Routes
+app.use('/api/v1/customer-account', customerRouter);
+app.use('/api/customer-account', customerRouter);
+app.use('/api/v1/customers', customerRouter);
+app.use('/api/customers', customerRouter);
+
+// ==============================================================================
+// Health Check & Observability Endpoints (Liveness & Readiness)
+// ==============================================================================
+app.get(['/health', '/api/health'], async (req: Request, res: Response) => {
+  const dbStatus = await getDbStatus();
+  const telemetry = ObservabilityService.getMetrics();
+  res.status(isSystemShuttingDown ? 503 : 200).json({
+    status: isSystemShuttingDown ? 'shutting_down' : 'healthy',
+    service: 'arsp-crm-backend',
+    version: '4.0.0-enterprise',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: dbStatus,
+    telemetry,
+  });
+});
+
+app.get(['/health/live', '/api/health/live'], async (req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'alive',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
+});
+
+app.get(['/health/ready', '/api/health/ready'], async (req: Request, res: Response) => {
+  if (isSystemShuttingDown) {
+    return res.status(503).json({ status: 'unready', reason: 'System shutting down' });
+  }
+  const dbStatus = await getDbStatus();
+  res.status(200).json({
+    status: 'ready',
+    databaseConnected: dbStatus.connected,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/v1/observability/metrics', async (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    data: ObservabilityService.getMetrics(),
+  });
+});
+
+// Protect all following API routes with JWT authentication
+app.use('/api', authenticateToken);
+
+// ==============================================================================
+// Mock Seed State for Fallback / Immediate Operation
+// ==============================================================================
+let memoryLeads = [
+  {
+    id: 'lead-001',
+    organizationId: 'tenant-acme',
+    name: 'Apex Cloud Systems',
+    contactPerson: 'David Chen',
+    email: 'dchen@apexcloud.io',
+    phone: '+1 (555) 234-8901',
+    source: 'Landing Page Demo Request',
+    status: 'Forwarded',
+    score: 92,
+    scoreFactors: { budget: 28, need: 24, timeline: 18, engagement: 14, authority: 8 },
+    forwardedTo: 'Alex Vance',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'lead-002',
+    organizationId: 'tenant-acme',
+    name: 'FinTech Velocity Inc.',
+    contactPerson: 'Elena Rostova',
+    email: 'erostova@fintechvel.com',
+    phone: '+1 (555) 902-3341',
+    source: 'Inbound Webform',
+    status: 'Contacted',
+    score: 84,
+    scoreFactors: { budget: 25, need: 22, timeline: 16, engagement: 12, authority: 9 },
+    createdAt: new Date().toISOString(),
+  }
+];
+
+let memoryDeals = [
+  {
+    id: 'deal-001',
+    organizationId: 'tenant-acme',
+    title: 'Enterprise CRM Migration & AI Rollout',
+    customerName: 'FinTech Velocity Inc.',
+    value: 148000,
+    stage: 'Negotiation',
+    riskScore: 8,
+    owner: 'Alex Vance',
+    expectedClose: '2026-10-31',
+  },
+  {
+    id: 'deal-002',
+    organizationId: 'tenant-acme',
+    title: 'Global Omnichannel Support & RAG License',
+    customerName: 'Apex Cloud Systems',
+    value: 86000,
+    stage: 'Proposal',
+    riskScore: 18,
+    owner: 'Sarah Chen',
+    expectedClose: '2026-11-15',
+  }
+];
+
+let memoryHITLQueue = [
+  {
+    id: 'hitl-001',
+    agentName: 'Data Quality Agent',
+    actionType: 'Lead Deduplication & Merging',
+    confidenceScore: 0.96,
+    status: 'Pending',
+    recommendation: 'Merge duplicate records for "Apex Cloud Systems" with matching domain @apexcloud.io',
+    createdAt: new Date().toISOString(),
+  }
+];
+
+// ==============================================================================
+// Core Data & Real-Time Sync Status Architecture
+// ==============================================================================
+app.get(['/api/v1/core/sync-status', '/api/core/sync-status'], async (req: Request, res: Response) => {
+  const customers = await crmDataCore.getCustomers();
+  const leads = await crmDataCore.getLeads();
+  const deals = await crmDataCore.getDeals();
+  const orders = await crmDataCore.getOrders();
+  const invoices = await crmDataCore.getInvoices();
+  const payments = await crmDataCore.getPayments();
+  const tickets = await crmDataCore.getTickets();
+  const tasks = await crmDataCore.getTasks();
+  const timeline = await crmDataCore.getTimeline();
+  const auditLogs = await crmDataCore.getAuditLogs();
+  const notifications = await crmDataCore.getNotifications();
+
+  res.json({
+    success: true,
+    synchronized: true,
+    timestamp: new Date().toISOString(),
+    metrics: {
+      totalCustomers: customers.length,
+      totalLeads: leads.length,
+      totalDeals: deals.length,
+      wonDeals: deals.filter(d => d.stage === 'Closed Won').length,
+      pipelineValue: deals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').reduce((sum, d) => sum + d.value, 0),
+      wonRevenue: deals.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + d.value, 0),
+      totalOrders: orders.length,
+      totalInvoices: invoices.length,
+      totalPayments: payments.length,
+      totalTickets: tickets.length,
+      openTickets: tickets.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length,
+      totalTasks: tasks.length,
+      completedTasks: tasks.filter(t => t.status === 'Completed').length,
+      timelineEventsCount: timeline.length,
+      auditLogsCount: auditLogs.length,
+      notificationsCount: notifications.length,
+    },
+    system: {
+      sourceOfTruth: 'crmDataCore',
+      eventBus: 'crmEventBus (Active)',
+      connectedRoles: ['Executive', 'TeamLead', 'SalesManager', 'Customer360', 'Department', 'Regional', 'OrgAdmin', 'PlatformAdmin']
+    }
+  });
+});
+
+// ==============================================================================
+function requireAuthContext(req: Request, res: Response) {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    res.status(401).json({ success: false, error: 'Unauthorized: Valid authentication token required.' });
+    return null;
+  }
+  return user;
+}
+
+function getAuthorizedTenantId(user: { id: string; role: string; tenantId?: string }, req: Request): string | undefined {
+  if (user.role === UserRole.PLATFORM_ADMIN) {
+    return (req.headers['x-tenant-id'] as string) || (req.query.tenantId as string) || user.tenantId;
+  }
+  return user.tenantId;
+}
+
+// ==============================================================================
+// Authoritative Leads Endpoints (/api/v1/leads & /api/leads)
+// ==============================================================================
+app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const organizationId = getAuthorizedTenantId(user, req);
+  
+  try {
+    const result = await pool.query('SELECT * FROM leads WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [organizationId]);
+    const leads = result.rows.map(row => ({
+      id: row.id,
+      organizationId: row.organization_id || row.tenant_id,
+      company: row.company || 'Unknown',
+      name: row.name || row.company || 'Unknown',
+      firstName: row.contact_person ? row.contact_person.split(' ')[0] : 'Unknown',
+      lastName: row.contact_person ? row.contact_person.split(' ').slice(1).join(' ') : '',
+      email: row.email,
+      phone: row.phone,
+      source: row.source || 'Website',
+      status: row.status || 'New',
+      aiScore: row.score || 0,
+      assignedToId: row.assigned_to || row.owner_id,
+      assignedToName: row.assigned_to || row.owner_id || 'Unassigned',
+      createdAt: row.created_at
+    }));
+    res.json({ success: true, count: leads.length, data: leads });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+  const lead = await crmDataCore.getLeadById(leadId);
+  if (!lead) return res.status(404).json({ success: false, error: 'Lead not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && lead.organizationId && lead.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
+  res.json({ success: true, data: lead });
+});
+
+app.post(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+  
+  try {
+    const id = `lead-${Date.now()}`;
+    const company = req.body.company || req.body.name || 'Inbound Prospect';
+    const contactPerson = `${req.body.firstName || 'Inbound'} ${req.body.lastName || 'Contact'}`.trim();
+    const name = req.body.name || company;
+    const email = req.body.email || 'lead@example.com';
+    const phone = req.body.phone || '+1 555-000-0000';
+    const source = req.body.source || 'Website Demo Request';
+    const assignedTo = req.body.assignedRepId || req.body.assignedToId || user.id;
+    const ownerId = user.id;
+    const status = req.body.status || 'New';
+    const notes = req.body.notes || 'Inbound prospect lead created.';
+    
+    // AI Score fallback logic
+    const score = req.body.aiScore || (
+      50 +
+      ((req.body.value || 75000) > 100000 ? 25 : (req.body.value || 75000) > 50000 ? 18 : 10) +
+      (email && !email.includes('gmail') && !email.includes('yahoo') ? 10 : 5) +
+      (phone ? 5 : 0)
+    );
+
+    const result = await pool.query(
+      `INSERT INTO leads (
+        id, organization_id, tenant_id, company, contact_person, name, 
+        email, phone, source, status, assigned_to, owner_id, notes, score
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+      [
+        id, orgId, orgId, company, contactPerson, name, 
+        email, phone, source, status, assignedTo, ownerId, notes, score
+      ]
+    );
+
+    const row = result.rows[0];
+    const created = {
+      id: row.id,
+      organizationId: row.organization_id,
+      company: row.company,
+      name: row.name,
+      firstName: row.contact_person.split(' ')[0],
+      lastName: row.contact_person.split(' ').slice(1).join(' '),
+      email: row.email,
+      phone: row.phone,
+      source: row.source,
+      status: row.status,
+      aiScore: row.score,
+      assignedToId: row.assigned_to,
+      assignedToName: row.assigned_to,
+      createdAt: row.created_at
+    };
+    
+    res.status(201).json({ success: true, data: created });
+  } catch (err: any) {
+    console.error('Lead insertion error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.patch(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+  const tenantId = user.tenantId;
+
+  try {
+    const updates = [];
+    const values: any[] = [];
+    let i = 1;
+    if (req.body.status) { updates.push(`status = $${i++}`); values.push(req.body.status); }
+    if (req.body.assignedToId) { updates.push(`assigned_to = $${i++}`); values.push(req.body.assignedToId); }
+    if (req.body.notes) { updates.push(`notes = $${i++}`); values.push(req.body.notes); }
+    
+    if (updates.length === 0) return res.json({ success: true, message: 'No updates provided' });
+
+    // tenant isolation
+    values.push(leadId);
+    values.push(tenantId);
+    
+    const result = await pool.query(
+      `UPDATE leads SET ${updates.join(', ')} WHERE id = $${i} AND (organization_id = $${i+1} OR tenant_id = $${i+1}) RETURNING *`,
+      values
+    );
+
+    if (result.rows.length === 0) return res.status(404).json({ success: false, error: 'Lead not found or unauthorized' });
+    res.json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+  const tenantId = user.tenantId;
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM leads WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2) RETURNING id`,
+      [leadId, tenantId]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ success: false, error: 'Lead not found or unauthorized' });
+    res.json({ success: true, message: 'Lead successfully deleted / archived' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/leads/:id/convert', '/api/leads/:id/convert'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+
+  const result = await crmDataCore.convertLead(
+    leadId,
+    {
+      dealValue: req.body.dealValue,
+      expectedClose: req.body.expectedClose,
+    }
+  );
+  await crmDataCore.updateLead(leadId, { status: 'Qualified' }, { id: user.id, name: user.name, role: user.role });
+
+  if (!result) return res.status(404).json({ success: false, error: 'Lead not found' });
+  res.json({ success: true, data: result });
+});
+
+app.post(['/api/v1/leads/:id/score', '/api/leads/:id/score'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+
+  const lead = await crmDataCore.getLeadById(leadId);
+  if (!lead) return res.status(404).json({ error: 'Lead not found' });
+  
+  const currentVal = lead.estimatedValue || 50000;
+  const calculatedScore = Math.min(98, Math.max(50,
+    55 +
+    (currentVal > 100000 ? 25 : currentVal > 50000 ? 18 : 10) +
+    (lead.email && !lead.email.includes('gmail') ? 10 : 5) +
+    (lead.notes ? 8 : 0)
+  ));
+  const updated = await crmDataCore.updateLead(leadId, { aiScore: calculatedScore }, { id: user.id, name: user.name, role: user.role });
+  res.json({ success: true, data: updated });
+});
+
+app.post(['/api/v1/leads/:id/forward', '/api/leads/:id/forward'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const leadId = String(req.params.id);
+
+  const lead = await crmDataCore.getLeadById(leadId);
+  if (!lead) return res.status(404).json({ success: false, error: 'Lead not found' });
+
+  // 1. Multi-tenant boundary check
+  if (user.role !== UserRole.PLATFORM_ADMIN && lead.organizationId && lead.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant lead forwarding is strictly prohibited.' });
+  }
+
+  const actorRole = user.role;
+  const targetRole = String(req.body.assigneeRole || '').trim();
+  const targetName = String(req.body.assigneeName || '').trim();
+  const targetId = String(req.body.assigneeId || '').trim();
+
+  if (!targetRole || !targetName) {
+    return res.status(400).json({ success: false, error: 'Validation error: Both assigneeName and assigneeRole are required.' });
+  }
+
+  // 2. Issue #24: Enforce BDE -> Sales Manager ONLY (reject BDE -> Sales Executive even if manually crafted)
+  if (actorRole === 'Business Development Executive' || (actorRole as string) === 'BDE') {
+    if (targetRole !== 'Sales Manager') {
+      return res.status(400).json({
+        success: false,
+        error: 'Workflow policy violation: Business Development Executives (BDE) may only forward leads to a Sales Manager. Direct handoff to Sales Executive is prohibited.'
+      });
+    }
+  } else if (actorRole === 'Sales Manager') {
+    // 3. Issue #25: Sales Manager may only route to Sales Executive or Team Lead
+    if (targetRole !== 'Sales Executive' && targetRole !== 'Team Lead') {
+      return res.status(400).json({
+        success: false,
+        error: 'Workflow policy violation: Sales Managers may only route leads to a Sales Executive or Team Lead within the authorized organizational scope.'
+      });
+    }
+  } else if (actorRole !== 'Organization Admin' && actorRole !== 'Platform Admin' && actorRole !== 'Department Head') {
+    return res.status(403).json({
+      success: false,
+      error: 'Workflow policy violation: Your role is not authorized to forward or reassign lead ownership.'
+    });
+  }
+
+  // 4. Issue #26: Meaningful reason validation (reject empty, test, abc, etc.)
+  const reason = String(req.body.reason || '').trim();
+  const blockedPlaceholders = ['test', 'abc', 'asdf', 'n/a', 'na', 'none', 'testing', '123', '1234', '12345', 'blank', 'no reason'];
+  if (!reason || reason.length < 10) {
+    return res.status(400).json({
+      success: false,
+      error: 'Validation error: A meaningful forwarding reason of at least 10 characters is required for audit compliance.'
+    });
+  }
+  if (blockedPlaceholders.includes(reason.toLowerCase())) {
+    return res.status(400).json({
+      success: false,
+      error: 'Validation error: Meaningless or placeholder forwarding reason is not permitted. Please describe qualification criteria or requirements.'
+    });
+  }
+  if (reason.length > 500) {
+    return res.status(400).json({
+      success: false,
+      error: 'Validation error: Forwarding reason cannot exceed 500 characters.'
+    });
+  }
+
+  // 5. Issue #27: Standardized Ownership History Recording
+  const forwardingRecord = {
+    id: `fwd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    leadId: lead.id,
+    previousOwnerId: lead.assignedToId || lead.assignedRepId || 'unassigned',
+    previousOwnerName: lead.assignedToName || lead.assignedRepName || 'Unassigned',
+    newOwnerId: targetId || 'target-user',
+    newOwnerName: targetName,
+    newOwnerRole: targetRole,
+    actorId: user.id,
+    actorName: user.name,
+    actorRole: user.role,
+    reason,
+    timestamp: new Date().toISOString(),
+    tenantId: lead.organizationId || user.tenantId || 'tenant-acme',
+  };
+
+  const history = (lead.forwardingHistory || []);
+  const updated = await crmDataCore.updateLead(
+    leadId,
+    {
+      status: 'Qualified',
+      assignedToId: targetId || lead.assignedToId,
+      assignedToName: targetName,
+      assignedRepName: targetName,
+      assignedRole: targetRole,
+      forwardingHistory: [...history, forwardingRecord],
+    },
+    { id: user.id, name: user.name, role: user.role }
+  );
+
+  // Record Immutable Audit Log
+  await crmDataCore.recordAuditLog({
+    organizationId: lead.organizationId || user.tenantId || 'tenant-acme',
+    actorId: user.id,
+    actorName: user.name,
+    actorRole: user.role,
+    action: 'LEAD_FORWARDED',
+    targetEntity: 'Lead',
+    targetId: lead.id,
+    ipAddress: (req.ip || (req.headers['x-forwarded-for'] as string) || '127.0.0.1'),
+    details: `Transferred ownership from ${forwardingRecord.previousOwnerName} to ${targetName} (${targetRole}). Reason: "${reason}"`,
+  });
+
+  // Persist to Postgres database if online
+  if (isDbOnline()) {
+    pool.query(
+      `INSERT INTO forwarding_records (id, lead_id, previous_owner, new_owner, forwarded_by, notes, forwarded_at)
+       VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+      [forwardingRecord.id, lead.id, forwardingRecord.previousOwnerName, targetName, user.name, reason]
+    ).catch(e => console.warn('[DB] Could not persist forwarding record:', e.message));
+  }
+
+  res.json({
+    success: true,
+    message: 'Lead successfully forwarded with recorded ownership history',
+    data: updated,
+    record: forwardingRecord,
+  });
+});
+
+// ==============================================================================
+// Authoritative Deals & Pipeline Endpoints (/api/v1/deals & /api/deals)
+// ==============================================================================
+app.get(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const organizationId = getAuthorizedTenantId(user, req);
+  const deals = await crmDataCore.getDeals({ organizationId });
+  res.json({ success: true, count: deals.length, data: deals });
+});
+
+app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const dealId = String(req.params.id);
+  const deal = await crmDataCore.getDealById(dealId);
+  if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+  if (user.role !== UserRole.PLATFORM_ADMIN && deal.organizationId && deal.organizationId !== user.tenantId) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
+  }
+  res.json({ success: true, data: deal });
+});
+
+app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+  const created = await crmDataCore.createDeal(
+    {
+      organizationId: orgId,
+      title: req.body.title || 'New Enterprise Deal',
+      customer: req.body.customer || 'Enterprise Account',
+      customerId: req.body.customerId || 'cust-acme-1',
+      value: req.body.value || 75000,
+      stage: req.body.stage || 'Discovery',
+      expectedClose: req.body.expectedClose || new Date(Date.now() + 86400000 * 30).toISOString(),
+      ownerId: user.id,
+      ownerName: user.name,
+      ...req.body,
+    },
+    { id: user.id, name: user.name, role: user.role }
+  );
+  res.status(201).json({ success: true, data: created });
+});
+
+app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const dealId = String(req.params.id);
+
+  const updated = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
+  if (!updated) return res.status(404).json({ success: false, error: 'Deal not found' });
+  res.json({ success: true, data: updated });
+});
+
+app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const dealId = String(req.params.id);
+
+  const deal = await crmDataCore.getDealById(dealId);
+  if (!deal) return res.status(404).json({ error: 'Deal not found' });
+
+  const updated = await crmDataCore.updateDealStage(
+    dealId,
+    req.body.stage,
+    { id: user.id, name: user.name, role: user.role }
+  );
+  res.json({ success: true, data: updated });
+});
+
+app.post(['/api/v1/deals/:id/ai-rescue', '/api/deals/:id/ai-rescue'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const dealId = String(req.params.id);
+
+  const deal = await crmDataCore.getDealById(dealId);
+  const rescuePlan = {
+    success: true,
+    dealId,
+    dealTitle: deal?.title || 'Enterprise Opportunity',
+    customer: deal?.customer || 'Client Account',
+    riskScore: deal?.riskScore || 24,
+    recommendation: `Deploy C-Suite Executive Sponsor touchpoint and issue a customized SLA guarantee for ${deal?.customer || 'the client'}.`,
+    reasoning: `Analysis of deal stage (${deal?.stage || 'Negotiation'}), stall duration, and decision-maker engagement signals indicates high probability of decision deferral without executive intervention.`,
+    confidence: 0.94,
+    suggestedNextActions: [
+      'Schedule alignment meeting with VP of Sales & Client CTO',
+      'Offer 5% multi-year discount commitment in exchange for Q4 sign-off',
+      'Provide dedicated Solutions Architect for security compliance review'
+    ],
+    generatedAt: new Date().toISOString(),
+    model: 'arsp-crm-ai-engine-v4'
+  };
+  res.json(rescuePlan);
+});
+
+app.delete(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const dealId = String(req.params.id);
+
+  const success = await crmDataCore.deleteDeal(dealId, { id: user.id, name: user.name, role: user.role });
+  if (!success) return res.status(404).json({ success: false, error: 'Deal not found' });
+  res.json({ success: true, message: 'Deal marked lost / deleted' });
+});
+
+// ==============================================================================
+// Authoritative Products Endpoints (/api/v1/products & /api/products)
+// ==============================================================================
+app.get(['/api/v1/products', '/api/products'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.tenantId || (req.headers['x-tenant-id'] as string);
+  const products = await crmDataCore.getProducts(orgId);
+  res.json({ success: true, count: products.length, data: products });
+});
+
+app.post(['/api/v1/products', '/api/products'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const created = await crmDataCore.createProduct(req.body, { id: user.id, name: user.name, role: user.role });
+  res.status(201).json({ success: true, data: created });
+});
+
+// ==============================================================================
+// Authoritative Orders & Invoices Endpoints
+// ==============================================================================
+app.get(['/api/v1/orders', '/api/orders'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  try {
+    const result = await pool.query('SELECT * FROM orders WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
+    res.json({ success: true, count: result.rows.length, data: result.rows });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/orders', '/api/orders'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+  try {
+    const id = `ord-${Date.now()}`;
+    const customerId = req.body.customerId || req.body.customer_id;
+    const totalAmount = req.body.totalAmount || req.body.total_amount || 0;
+    const status = req.body.status || 'Pending';
+    const result = await pool.query(
+      `INSERT INTO orders (id, tenant_id, organization_id, customer_id, total_amount, status, owner_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [id, orgId, orgId, customerId, totalAmount, status, user.id]
+    );
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get(['/api/v1/invoices', '/api/invoices'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  try {
+    const result = await pool.query('SELECT * FROM invoices WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
+    res.json({ success: true, count: result.rows.length, data: result.rows });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/invoices', '/api/invoices'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+  try {
+    const id = `inv-${Date.now()}`;
+    const orderId = req.body.orderId || req.body.order_id;
+    const customerId = req.body.customerId || req.body.customer_id;
+    const amount = req.body.amount || 0;
+    const status = req.body.status || 'Unpaid';
+    const dueDate = req.body.dueDate || new Date(Date.now() + 30*24*60*60*1000).toISOString();
+    const result = await pool.query(
+      `INSERT INTO invoices (id, tenant_id, organization_id, order_id, customer_id, amount, status, due_date, owner_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [id, orgId, orgId, orderId, customerId, amount, status, dueDate, user.id]
+    );
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const invoiceId = String(req.params.id);
+
+  const result = await crmDataCore.recordInvoicePayment(invoiceId,
+    req.body.amount,
+    req.body.method || 'Wire Transfer',
+    { id: user.id, name: user.name, role: user.role }
+  );
+  if (!result) return res.status(404).json({ success: false, error: 'Invoice not found' });
+  res.json({ success: true, data: result });
+});
+
+// ==============================================================================
+// Authoritative Support Tickets Endpoints
+// ==============================================================================
+app.get(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  try {
+    const result = await pool.query('SELECT * FROM tickets WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
+    res.json({ success: true, count: result.rows.length, data: result.rows });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+  try {
+    const id = `tkt-${Date.now()}`;
+    const customerId = req.body.customerId || req.body.customer_id;
+    const subject = req.body.subject || 'New Ticket';
+    const description = req.body.description || '';
+    const priority = req.body.priority || 'Medium';
+    const status = req.body.status || 'Open';
+    const result = await pool.query(
+      `INSERT INTO tickets (id, tenant_id, organization_id, customer_id, subject, description, priority, status, assigned_to_id) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [id, orgId, orgId, customerId, subject, description, priority, status, user.id]
+    );
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==============================================================================
+// Authoritative Activities & Timeline Endpoints
+// ==============================================================================
+app.get(['/api/v1/activities', '/api/activities'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.tenantId || (req.headers['x-tenant-id'] as string);
+  try {
+    const result = await pool.query('SELECT * FROM activities WHERE organization_id = $1 ORDER BY created_at DESC', [orgId]);
+    res.json({ success: true, count: result.rows.length, data: result.rows });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post(['/api/v1/activities', '/api/activities'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = user.tenantId || (req.headers['x-tenant-id'] as string);
+  try {
+    const id = `act-${Date.now()}`;
+    const title = req.body.title || 'Activity';
+    const type = req.body.type || 'SYSTEM';
+    const description = req.body.description || '';
+    const entityId = req.body.relatedEntityId || req.body.entity_id;
+    const entityType = req.body.relatedEntityType || req.body.entity_type;
+    const result = await pool.query(
+      `INSERT INTO activities (id, organization_id, title, type, description, entity_id, entity_type, user_id, user_name) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [id, orgId, title, type, description, entityId, entityType, user.id, user.name]
+    );
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==============================================================================
+// Authoritative Universal Notifications Endpoints
+// ==============================================================================
+app.get(['/api/v1/notifications', '/api/crm/notifications'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  const notifs = await crmDataCore.getNotifications({ organizationId: orgId, userId: user.id });
+  res.json({
+    success: true,
+    count: notifs.length,
+    unreadCount: notifs.filter(n => !n.read).length,
+    data: notifs,
+  });
+});
+
+app.patch(['/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  const updated = await crmDataCore.markNotificationRead(String(req.params.id), orgId);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'Notification not found' });
+  }
+  res.json({ success: true, data: updated });
+});
+
+app.post(['/api/v1/notifications/read-all', '/api/crm/notifications/read-all'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const orgId = getAuthorizedTenantId(user, req);
+  const count = await crmDataCore.markAllNotificationsRead(orgId, user.id);
+  res.json({ success: true, message: 'All notifications marked as read', count });
+});
+
+// Autonomous AI Agents
+app.get('/api/ai/agents', async (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    agents: [
+      { id: 'sales-intel', name: 'Sales Intelligence Agent', status: 'Active', latency: '42ms', accuracy: '94.2%' },
+      { id: 'follow-up', name: 'Follow-up Cadence Agent', status: 'Active', latency: '65ms', responseMultiplier: '3.2x' },
+      { id: 'support-rag', name: 'Support Agent with RAG', status: 'Active', latency: '88ms', knowledgeRetrieval: '<1.2s' },
+      { id: 'data-quality', name: 'Data Quality & Hygiene Agent', status: 'Active', latency: '120ms', deduplication: '99.4%' },
+    ]
+  });
+});
+
+// HITL Queue
+app.get('/api/ai/hitl', async (req: Request, res: Response) => {
+  res.json({ success: true, count: memoryHITLQueue.length, data: memoryHITLQueue });
+});
+
+app.post('/api/ai/hitl/:id/action', async (req: Request, res: Response) => {
+  const task = memoryHITLQueue.find(t => t.id === req.params.id);
+  if (!task) return res.status(404).json({ error: 'HITL Task not found' });
+
+  task.status = req.body.decision || 'Approved';
+  res.json({ success: true, data: task });
+});
+
+// Natural Language CRM Query
+app.post('/api/ai/query', async (req: Request, res: Response) => {
+  const query = (req.body.query || '').toLowerCase();
+  let answer = 'Analyzing multi-tenant CRM database...';
+
+  if (query.includes('risk') || query.includes('deals at risk')) {
+    answer = 'Identified 1 deal at risk: Apex Cloud Systems ($86,000) has been in the Proposal stage for 18 days without executive response.';
+  } else if (query.includes('hot') || query.includes('leads')) {
+    answer = 'You have 2 high-priority leads: Apex Cloud Systems (AI Score 92/100) and FinTech Velocity Inc. (AI Score 84/100).';
+  } else if (query.includes('pipeline') || query.includes('forecast')) {
+    answer = 'Total open pipeline is $234,000 across 2 active enterprise opportunities, tracking at 108% of monthly target.';
+  } else {
+    answer = `Synthesized CRM intelligence for: "${req.body.query}". Found 2 active accounts, 2 deals, and 1 pending HITL data quality task.`;
+  }
+
+  res.json({
+    success: true,
+    query: req.body.query,
+    answer,
+    confidence: 0.94,
+    sourceRecords: 2,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// ==============================================================================
+// Enterprise Security & Policy Evaluation Endpoints
+// ==============================================================================
+app.post('/api/v1/security/policy/evaluate', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const { action, resource, targetTenantId, discountPct } = req.body;
+  
+  // Cross-tenant evaluation
+  if (targetTenantId && user.role !== UserRole.PLATFORM_ADMIN && targetTenantId !== user.tenantId) {
+    return res.json({
+      success: true,
+      allowed: false,
+      reason: 'Cross-tenant resource access is prohibited.',
+      role: user.role,
+    });
+  }
+
+  // Discount evaluation
+  if (action === 'APPROVE_DISCOUNT' && typeof discountPct === 'number') {
+    const allowed = AbacPolicyEngine.canApproveDiscount(user, discountPct);
+    return res.json({
+      success: true,
+      allowed,
+      role: user.role,
+      discountPct,
+      requiredRole: discountPct >= 25 ? UserRole.ORG_ADMIN : UserRole.SALES_MANAGER,
+    });
+  }
+
+  res.json({
+    success: true,
+    allowed: true,
+    role: user.role,
+    tenantId: user.tenantId,
+  });
+});
+
+app.get('/api/v1/security/masking-demo', async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+
+  const sampleRecord = {
+    id: 'cust-masked-test',
+    name: 'Apex Cloud Systems',
+    phone: '+1 (555) 902-3341',
+    taxId: 'US-9923841',
+    ssn: '000-12-3456',
+    email: 'billing@apexcloud.io',
+  };
+
+  const masked = maskSensitiveFields(sampleRecord, user.role);
+  res.json({
+    success: true,
+    viewerRole: user.role,
+    data: masked,
+  });
+});
+
+// ==============================================================================
+// Enterprise Grounded AI & Copilot Endpoints
+// ==============================================================================
+app.post('/api/v1/ai/copilot/query', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  try {
+    const result = await AiSecurityGateway.queryCopilot(
+      req.body.prompt || '',
+      user,
+      req.body.proposedAction
+    );
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (err: any) {
+    if (err.code === 'PROMPT_INJECTION_DETECTED') {
+      return res.status(400).json({
+        success: false,
+        error: err.error,
+        code: err.code,
+        reason: err.reason,
+      });
+    }
+    res.status(500).json({ success: false, error: err.message || 'AI Gateway error' });
+  }
+});
+
+app.get('/api/v1/ai/audit-logs', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const logs = AiSecurityGateway.getAuditLogs(user);
+  res.json({
+    success: true,
+    count: logs.length,
+    data: logs,
+  });
+});
+
+app.get('/api/v1/ai/rag/search', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const query = (req.query.q as string) || '';
+  const citations = GroundedRagEngine.search(query, user, 5);
+  res.json({
+    success: true,
+    count: citations.length,
+    data: citations,
+  });
+});
+
+// ==============================================================================
+// Centralized Approval Center Endpoints
+// ==============================================================================
+app.get('/api/v1/approvals', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const result = ApprovalCenter.getApprovals(user, {
+    status: req.query.status as any,
+    type: req.query.type as any,
+  });
+  res.json({
+    success: true,
+    data: result,
+  });
+});
+
+app.post('/api/v1/approvals', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  const item = ApprovalCenter.createApproval(req.body, user);
+  res.status(201).json({
+    success: true,
+    data: item,
+  });
+});
+
+app.post('/api/v1/approvals/:id/action', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  try {
+    const updated = ApprovalCenter.actionApproval(
+      String(req.params.id),
+      req.body.action,
+      user,
+      req.body.notes
+    );
+    res.json({
+      success: true,
+      data: updated,
+    });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+// ==============================================================================
+// Enterprise Data Quality Center Endpoints
+// ==============================================================================
+app.get('/api/v1/data-quality/health', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  const tenantId = user?.tenantId || (req.headers['x-tenant-id'] as string) || 'tenant-acme';
+  const report = await DataQualityService.analyzeDataHealth(tenantId);
+  res.json({
+    success: true,
+    data: report,
+  });
+});
+
+app.get('/api/v1/data-quality/duplicates', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  const tenantId = user?.tenantId || (req.headers['x-tenant-id'] as string) || 'tenant-acme';
+  const duplicates = await DataQualityService.detectDuplicates(tenantId);
+  res.json({
+    success: true,
+    count: duplicates.length,
+    data: duplicates,
+  });
+});
+
+app.post('/api/v1/data-quality/merge', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+
+  try {
+    const result = DataQualityService.mergeCustomerRecords(
+      req.body.sourceId,
+      req.body.targetId,
+      user
+    );
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+// ==============================================================================
+// Monotonic Real-Time SSE Stream with Secure Single-Use Tickets
+// ==============================================================================
+const sseTickets = new Map<string, { user: any; expiresAt: number }>();
+
+// Generate short-lived (30s) single-use ticket so tokens are not exposed in URLs
+app.post('/api/v1/realtime/ticket', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+  const ticket = crypto.randomUUID();
+  sseTickets.set(ticket, { user, expiresAt: Date.now() + 30000 });
+  res.json({ success: true, ticket });
+});
+
+app.get('/api/v1/realtime/stream', async (req: Request, res: Response) => {
+  let user = extractSecurityContext(req);
+  if (!user && req.query.ticket && typeof req.query.ticket === 'string') {
+    const ticketData = sseTickets.get(req.query.ticket);
+    if (ticketData && ticketData.expiresAt > Date.now()) {
+      user = ticketData.user;
+      sseTickets.delete(req.query.ticket);
+    }
+  }
+
+  if (!user || !user.tenantId) {
+    res.status(401).json({ success: false, message: 'Authentication required for realtime events.' });
+    return;
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.flushHeaders?.();
+
+  // Send initial handshake
+  res.write(`event: handshake\ndata: ${JSON.stringify({
+    connected: true,
+    tenantId: user.tenantId,
+    timestamp: new Date().toISOString()
+  })}\n\n`);
+
+  // Handle Outbox Catch-Up if client sent Last-Event-ID or lastSeq
+  const lastEventHeader = req.headers['last-event-id'] || req.query.lastEventId;
+  const lastSeq = lastEventHeader ? parseInt(String(lastEventHeader), 10) : 0;
+  if (!isNaN(lastSeq) && lastSeq > 0) {
+    const missed = getEventsSince(lastSeq, user.tenantId);
+    for (const evt of missed) {
+      res.write(`id: ${evt.seq}\nevent: ${evt.type}\ndata: ${JSON.stringify(evt)}\n\n`);
+    }
+  }
+
+  // Subscribe to central crmEventBus live events
+  const onLiveEvent = (event: any) => {
+    if (user.role !== UserRole.PLATFORM_ADMIN) {
+      if (!event.organizationId || event.organizationId !== user.tenantId) {
+        return;
+      }
+    }
+    try {
+      res.write(`id: ${event.seq || Date.now()}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+    } catch {
+      // Client disconnected
+    }
+  };
+
+  crmEventBus.on('CRM_EVENT', onLiveEvent);
+
+  // Heartbeat keep-alive every 25 seconds
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': heartbeat\n\n');
+    } catch {
+      clearInterval(heartbeat);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    crmEventBus.off('CRM_EVENT', onLiveEvent);
+  });
+});
+
+// API 404 Fallback Handler
+app.use('/api', async (req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: `API route not found: ${req.method} ${req.originalUrl}`,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Global Error Handler Middleware - prevents 500 crashes
+app.use((err: any, req: Request, res: Response, next: any) => {
+  console.error(`[API ERROR] Caught error in ${req.method} ${req.originalUrl}:`, err?.message || err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = err?.status || err?.statusCode || 500;
+  res.status(status).json({
+    success: false,
+    message: err?.message || 'Internal server error occurred.',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Process-level error handling for resilient socket management (guards against ECONNRESET/EPIPE stream aborts)
+process.on('uncaughtException', (err: any) => {
+  if (
+    err?.code === 'ECONNRESET' ||
+    err?.code === 'EPIPE' ||
+    err?.code === 'ECONNABORTED' ||
+    err?.message?.includes('ECONNRESET') ||
+    err?.message?.includes('socket hang up')
+  ) {
+    // Normal TCP socket reset from SSE / aborted client HTTP streams; ignore safely
+    return;
+  }
+  console.error('[UNCAUGHT EXCEPTION]', err);
+});
+
+process.on('unhandledRejection', (reason: any) => {
+  console.error('[UNHANDLED REJECTION]', reason);
+});
+
+// Export app for testing & modular initialization
+export { app };
+
+// Start Server if main module
+if (process.env.NODE_ENV !== 'test') {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_AUTH === 'true') {
+    console.error('[CRITICAL SECURITY ERROR] ENABLE_DEMO_AUTH is enabled in production mode. Refusing to start server.');
+    process.exit(1);
+  }
+
+  DynamicService.initSchema().catch(console.error);
+  const server = app.listen(PORT, () => {
+    console.log(`[SERVER] ARSP CRM Backend API server listening on http://0.0.0.0:${PORT}`);
+    console.log(`[SERVER] Health check available at http://0.0.0.0:${PORT}/health`);
+    console.log(`[SERVER] Readiness check available at http://0.0.0.0:${PORT}/health/ready`);
+    console.log(`[SERVER] Liveness check available at http://0.0.0.0:${PORT}/health/live`);
+  });
+
+  const handleShutdown = (signal: string) => {
+    console.log(`[SERVER] ${signal} received. Initiating graceful shutdown...`);
+    isSystemShuttingDown = true;
+
+    server.close(() => {
+      console.log('[SERVER] HTTP server closed. Draining database connections...');
+      pool.end(() => {
+        console.log('[SERVER] Database pool connections ended cleanly. Exiting.');
+        process.exit(0);
+      });
+    });
+
+    setTimeout(() => {
+      console.error('[SERVER] Graceful shutdown timed out. Forcing process exit.');
+      process.exit(1);
+    }, 10000);
+  };
+
+  process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => handleShutdown('SIGINT'));
+}
+
+

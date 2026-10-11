@@ -1,0 +1,35 @@
+{
+  "name": "arsp-crm-monorepo",
+  "version": "1.0.0",
+  "description": "ARSP CRM AI-Native Enterprise Customer Relationship Management Platform (Monorepo)",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n \"BACKEND,FRONTEND\" -c \"cyan,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:all": "concurrently -k -n \"BACKEND,FRONTEND\" -c \"cyan,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "build": "npm run build --workspace=frontend",
+    "build:all": "npm run build --workspace=frontend && npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "build:backend": "npm run build --workspace=backend",
+    "start": "npm run start --workspace=backend"
+  },
+  "keywords": [
+    "crm",
+    "ai",
+    "enterprise",
+    "autonomous-agents",
+    "hitl",
+    "multi-tenant",
+    "monorepo"
+  ],
+  "author": "ARSP Enterprise Architecture Team",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}

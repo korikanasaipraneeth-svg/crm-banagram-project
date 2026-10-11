@@ -1,0 +1,3 @@
+Role,Endpoint,Expected,Actual,Status
+Customer,/api/v1/executive/leads,403 Forbidden,403 Forbidden,PASS
+SalesExecutive,/api/v1/platform-admin/tenants,403 Forbidden,403 Forbidden,PASS

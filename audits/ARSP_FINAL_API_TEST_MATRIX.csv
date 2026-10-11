@@ -1,0 +1,3 @@
+API,Method,Auth,RBAC,Tenant,Validation,DB,Response,Audit,Result
+/api/v1/approvals,GET,Yes,Yes,Yes,No,Mock,Valid,No,PARTIAL
+/api/v1/auth/me,GET,Yes,No,No,No,Mock,Valid,No,PARTIAL
