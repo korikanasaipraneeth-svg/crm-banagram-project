@@ -52,4 +52,43 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) {
+              return 'vendor-react';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('recharts') || id.includes('d3-') || id.includes('canvas-confetti')) {
+              return 'vendor-charts';
+            }
+            if (id.includes('three') || id.includes('@react-three')) {
+              return 'vendor-three';
+            }
+            return 'vendor-libs';
+          }
+
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/src/pages/platform/')) return 'chunk-pages-platform';
+          if (normalized.includes('/src/pages/orgadmin/')) return 'chunk-pages-orgadmin';
+          if (normalized.includes('/src/pages/department/')) return 'chunk-pages-department';
+          if (normalized.includes('/src/pages/regional/')) return 'chunk-pages-regional';
+          if (normalized.includes('/src/pages/sales/')) return 'chunk-pages-sales';
+          if (normalized.includes('/src/pages/team/')) return 'chunk-pages-team';
+          if (normalized.includes('/src/pages/executive/')) return 'chunk-pages-executive';
+          if (normalized.includes('/src/pages/customer/')) return 'chunk-pages-customer';
+          if (normalized.includes('/src/pages/dashboards/')) return 'chunk-pages-dashboards';
+          if (normalized.includes('/src/pages/modules/')) return 'chunk-pages-modules';
+          if (normalized.includes('/src/components/analytics/')) return 'chunk-analytics';
+          if (normalized.includes('/src/components/ai/')) return 'chunk-ai';
+        },
+      },
+    },
+  },
 });
+

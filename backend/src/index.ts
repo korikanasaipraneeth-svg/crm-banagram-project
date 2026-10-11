@@ -44,6 +44,8 @@ import { crmEventBus, getEventsSince, publishCrmEvent } from './core/crmEventBus
 import { checkIdempotency } from './security/idempotency.js';
 import { isValidEmail, isValidPhone, sanitizeString, ValidationError } from './security/validation.js';
 import { parsePaginationAndSort, buildPaginationEnvelope } from './core/pagination.js';
+import { redactSensitiveData } from './security/redactor.js';
+import { crmCache } from './core/cacheService.js';
 
 import {
   requestIdMiddleware,
@@ -78,12 +80,13 @@ app.use('/api/v1/auth', createRateLimiter({ windowMs: 15 * 60 * 1000, max: proce
 app.use('/api/v1/ai', createRateLimiter({ windowMs: 60 * 1000, max: 30, endpointName: 'ai' }));
 app.use('/api', createRateLimiter({ windowMs: 60 * 1000, max: 300, endpointName: 'general_api' }));
 
-// Request logger with trace ID correlation
+// Request logger with trace ID correlation and sensitive URL param sanitization
 app.use((req: any, res: Response, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    console.log(`[API] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms [ReqID: ${req.requestId || 'N/A'}]`);
+    const sanitizedUrl = req.originalUrl?.replace(/(password|token|secret|key|access_token|refresh_token|apiKey)=([^&]+)/gi, '$1=[REDACTED]');
+    console.log(`[API] ${req.method} ${sanitizedUrl} ${res.statusCode} - ${duration}ms [ReqID: ${req.requestId || 'N/A'}]`);
   });
   next();
 });
@@ -172,6 +175,13 @@ app.get('/api/v1/observability/metrics', async (req: Request, res: Response) => 
   res.json({
     success: true,
     data: ObservabilityService.getMetrics(),
+  });
+});
+
+app.get('/api/v1/observability/cache', async (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    data: crmCache.getStats(),
   });
 });
 
@@ -1793,9 +1803,10 @@ app.use('/api', async (req: Request, res: Response) => {
   });
 });
 
-// Global Error Handler Middleware - standardized error schema
+// Global Error Handler Middleware - standardized error schema with sensitive data redaction
 app.use((err: any, req: Request, res: Response, next: any) => {
-  console.error(`[API ERROR] Caught error in ${req.method} ${req.originalUrl}:`, err?.message || err);
+  const sanitizedErr = redactSensitiveData(err?.message || err);
+  console.error(`[API ERROR] Caught error in ${req.method} ${req.originalUrl}:`, sanitizedErr);
   if (res.headersSent) {
     return next(err);
   }

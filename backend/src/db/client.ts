@@ -5,9 +5,10 @@ const connectionString = process.env.DATABASE_URL; if (!connectionString) throw 
 
 export const pool = new Pool({
   connectionString,
-  max: 10,
+  max: 20,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 3000,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 10000,
 });
 
 let isDatabaseConnected = false;
