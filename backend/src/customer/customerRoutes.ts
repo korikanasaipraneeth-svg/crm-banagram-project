@@ -394,10 +394,21 @@ const handlePayInvoice = async (req: Request, res: Response) => {
       const allEmpty = await CustomerService.getInvoices('', user.tenantId);
       existingInv = allEmpty.find(i => i.id === invId);
     }
-    const amount = Number(req.body.amount) || (existingInv ? existingInv.balanceDue : 0);
+    if (!existingInv) return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Invoice not found' });
+
+    if (existingInv.status === 'Paid' || existingInv.balanceDue <= 0) {
+      return res.status(200).json({
+        success: true,
+        code: 'DUPLICATE_PAYMENT_PREVENTED',
+        message: 'This invoice has already been fully paid and settled.',
+        invoice: existingInv,
+      });
+    }
+
+    const amount = Number(req.body.amount) || existingInv.balanceDue;
     const paymentMethod = req.body.paymentMethod || req.body.method || 'Wire Transfer';
     const payment = await CustomerService.payInvoice(invId, amount, paymentMethod, user);
-    if (!payment) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    if (!payment) return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Invoice not found' });
     const updatedInvs = await CustomerService.getInvoices(accountId, user.tenantId);
     const updatedInv = updatedInvs.find(i => i.id === invId);
     res.json({ success: true, payment, invoice: updatedInv });

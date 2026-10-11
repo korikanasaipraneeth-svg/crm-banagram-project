@@ -609,8 +609,11 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
     if (revoked) {
       res.status(401).json({
         success: false,
-        error: 'Unauthorized: Session has been logged out or revoked.',
         code: 'AUTH_TOKEN_REVOKED',
+        error: 'Unauthorized: Session has been logged out or revoked.',
+        message: 'Unauthorized: Session has been logged out or revoked.',
+        requestId: (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}`,
+        timestamp: new Date().toISOString(),
       });
       return;
     }
@@ -620,8 +623,11 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
   if (!context) {
     res.status(401).json({
       success: false,
-      error: 'Unauthorized: Valid authentication token required.',
       code: 'AUTH_REQUIRED',
+      error: 'Unauthorized: Valid authentication token required.',
+      message: 'Unauthorized: Valid authentication token required.',
+      requestId: (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}`,
+      timestamp: new Date().toISOString(),
     });
     return;
   }
@@ -639,7 +645,14 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
  */
 export function requireTenantIsolation(req: Request, res: Response, next: NextFunction): void {
   if (!req.user || !req.authorizationContext) {
-    res.status(401).json({ success: false, error: 'Authentication required' });
+    res.status(401).json({
+      success: false,
+      code: 'AUTH_REQUIRED',
+      error: 'Authentication required',
+      message: 'Authentication required',
+      requestId: (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+    });
     return;
   }
 

@@ -106,17 +106,18 @@ export const idempotencyMiddleware = (req: ExtendedRequest, res: Response, next:
     return next();
   }
 
-  const idempotencyKey = req.headers['idempotency-key'] as string;
+  const idempotencyKey = ((req.headers['idempotency-key'] || req.headers['x-idempotency-key']) as string)?.trim();
   if (!idempotencyKey) {
     return next();
   }
 
-  const tenantId = (req as any).user?.tenantId || (req.headers['x-tenant-id'] as string) || 'global';
+  const tenantId = (req as any).user?.tenantId || (req as any).tenantId || (req.headers['x-tenant-id'] as string) || 'global';
   const cacheKey = `idemp:${tenantId}:${idempotencyKey}`;
   const cached = idempotencyStore.get(cacheKey);
 
   if (cached && Date.now() < cached.expiresAt) {
     res.setHeader('X-Cache', 'IDEMPOTENT_HIT');
+    res.setHeader('X-Idempotent-Replay', 'true');
     res.status(cached.statusCode).json(cached.body);
     return;
   }

@@ -2102,32 +2102,59 @@ export class CustomerService {
   }
 
   public static async getInvoices(accountId: string, organizationId: string) {
-    
-    const res = await pool.query('SELECT * FROM invoices WHERE organization_id = $1 AND customer_id = $2 ORDER BY created_at DESC', [organizationId, accountId]);
-    return res.rows.map(i => ({
-      id: i.id,
-      organizationId: i.organization_id,
-      accountId: i.customer_id,
-      invoiceNumber: i.id,
-      issueDate: i.created_at,
-      dueDate: i.due_date,
-      amount: i.amount,
-      status: i.status,
-      balanceDue: i.status === 'Paid' ? 0 : i.amount,
-      lineItems: []
-    }));
+    let dbInvoices: any[] = [];
+    try {
+      const query = accountId
+        ? 'SELECT * FROM invoices WHERE (organization_id = $1 OR tenant_id = $1) AND (customer_id = $2 OR order_id = $2) ORDER BY created_at DESC'
+        : 'SELECT * FROM invoices WHERE (organization_id = $1 OR tenant_id = $1) ORDER BY created_at DESC';
+      const params = accountId ? [organizationId, accountId] : [organizationId];
+      const res = await pool.query(query, params);
+      dbInvoices = res.rows.map(i => ({
+        id: i.id,
+        organizationId: i.organization_id || i.tenant_id,
+        accountId: i.customer_id,
+        invoiceNumber: i.id,
+        issueDate: i.created_at,
+        dueDate: i.due_date,
+        amount: Number(i.amount),
+        totalAmount: Number(i.amount),
+        status: i.status,
+        paymentStatus: i.status === 'Paid' ? 'Paid' : 'Pending',
+        balanceDue: i.status === 'Paid' ? 0 : Number(i.amount),
+        paidAmount: i.status === 'Paid' ? Number(i.amount) : 0,
+        lineItems: []
+      }));
+    } catch (e: any) {
+      console.warn('DB getInvoices notice:', e?.message);
+    }
+
+    const memMatches = memoryInvoices.filter(i => 
+      (!accountId || i.accountId === accountId) &&
+      (!organizationId || i.organizationId === organizationId)
+    );
+
+    const combined = [...dbInvoices];
+    for (const mem of memMatches) {
+      const existingIdx = combined.findIndex(c => c.id === mem.id);
+      if (existingIdx >= 0) {
+        combined[existingIdx] = { ...combined[existingIdx], ...mem };
+      } else {
+        combined.unshift(mem);
+      }
+    }
+    return combined;
   }
 
   public static async createInvoice(accountId: string, payload: any, actor: any) {
-    const subtotal = payload.subtotal || 10000;
-    const tax = payload.tax || subtotal * 0.085;
-    const total = subtotal + tax;
+    const subtotal = payload.subtotal || payload.amount || 10000;
+    const tax = payload.tax || (payload.amount ? 0 : subtotal * 0.085);
+    const total = payload.totalAmount || (subtotal + tax);
 
     const newInvoice: CustomerInvoice = {
       id: `inv-acme-${Date.now().toString(36)}`,
       accountId,
       organizationId: actor.tenantId || 'tenant-acme',
-      invoiceNumber: `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      invoiceNumber: payload.invoiceNumber || `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       orderId: payload.orderId,
       issueDate: new Date().toISOString().split('T')[0],
       dueDate: payload.dueDate || new Date(Date.now() + 86400000 * 30).toISOString().split('T')[0],
@@ -2137,12 +2164,22 @@ export class CustomerService {
       paidAmount: 0,
       balanceDue: total,
       paymentStatus: 'Pending',
-      status: 'Sent',
+      status: payload.status || 'Sent',
       currency: payload.currency || 'USD',
       items: payload.items || [{ description: 'Enterprise Services', quantity: 1, rate: subtotal, amount: subtotal }],
     };
     memoryInvoices.unshift(newInvoice);
     this.recordAudit(accountId, newInvoice.organizationId, actor, `Invoice: ${newInvoice.invoiceNumber}`, 'CREATE');
+
+    try {
+      await pool.query(
+        `INSERT INTO invoices (id, organization_id, tenant_id, customer_id, amount, status, due_date, owner_id)
+         VALUES ($1, $2, $2, $3, $4, $5, $6, $7)`,
+        [newInvoice.id, newInvoice.organizationId, accountId, total, newInvoice.status, newInvoice.dueDate, actor.id || 'u-user']
+      );
+    } catch (e: any) {
+      console.warn('DB invoice insert notice:', e?.message);
+    }
 
     // Sync to authoritative crmDataCore
     await crmDataCore.createInvoice(newInvoice, { id: actor.id || 'u-liam', name: actor.name || 'Liam Cooper', role: actor.role || 'Sales Executive' });
@@ -2151,14 +2188,30 @@ export class CustomerService {
   }
 
   public static async payInvoice(invoiceId: string, amount: number, paymentMethod: CustomerPayment['paymentMethod'], actor: any) {
-    const res = await pool.query('SELECT * FROM invoices WHERE id = $1', [invoiceId]);
-    if (res.rows.length === 0) return null;
-    const inv = res.rows[0];
-    
-    await pool.query(
-      'UPDATE invoices SET status = $1, updated_at = NOW() WHERE id = $2',
-      ['Paid', invoiceId]
-    );
+    let found = false;
+    try {
+      const res = await pool.query('SELECT * FROM invoices WHERE id = $1', [invoiceId]);
+      if (res.rows.length > 0) {
+        found = true;
+        await pool.query(
+          'UPDATE invoices SET status = $1, updated_at = NOW() WHERE id = $2',
+          ['Paid', invoiceId]
+        );
+      }
+    } catch (e: any) {
+      console.warn('DB payInvoice notice:', e?.message);
+    }
+
+    const memIdx = memoryInvoices.findIndex(i => i.id === invoiceId);
+    if (memIdx !== -1) {
+      found = true;
+      memoryInvoices[memIdx].status = 'Paid';
+      memoryInvoices[memIdx].paymentStatus = 'Paid';
+      memoryInvoices[memIdx].balanceDue = 0;
+      memoryInvoices[memIdx].paidAmount = memoryInvoices[memIdx].totalAmount;
+    }
+
+    if (!found) return null;
 
     const payment = {
       id: `pay-${Date.now()}`,

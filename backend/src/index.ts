@@ -41,6 +41,8 @@ import { ApprovalCenter } from './workflow/approvalCenter.js';
 import { DataQualityService } from './quality/dataQualityService.js';
 import { ObservabilityService } from './observability/observabilityService.js';
 import { crmEventBus, getEventsSince, publishCrmEvent } from './core/crmEventBus.js';
+import { checkIdempotency } from './security/idempotency.js';
+import { isValidEmail, isValidPhone, sanitizeString, ValidationError } from './security/validation.js';
 
 import {
   requestIdMiddleware,
@@ -352,23 +354,55 @@ app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Respo
   res.json({ success: true, data: lead });
 });
 
-app.post(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => {
+app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
   const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
+
+  // Server-side validation
+  const errors: Record<string, string> = {};
+  const companyInput = sanitizeString(req.body.company || req.body.companyName || req.body.name || req.body.contactName || req.body.contactPerson);
+  if (!companyInput || companyInput.length < 2) {
+    errors['company'] = 'Company or contact name is required (minimum 2 characters).';
+  }
+  const emailInput = sanitizeString(req.body.email);
+  if (emailInput && !isValidEmail(emailInput)) {
+    errors['email'] = 'Invalid email address format.';
+  }
+  const phoneInput = sanitizeString(req.body.phone);
+  if (phoneInput && !isValidPhone(phoneInput)) {
+    errors['phone'] = 'Invalid phone number format.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({
+      success: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Lead validation failed. Please correct the highlighted errors.',
+      error: 'Lead validation failed. Please correct the highlighted errors.',
+      errors,
+      requestId: (req as any).requestId || (req.headers['x-request-id'] as string) || `req-${Date.now()}`,
+      timestamp: new Date().toISOString()
+    });
+  }
   
   try {
     const id = `lead-${Date.now()}`;
-    const company = req.body.company || req.body.name || 'Inbound Prospect';
-    const contactPerson = `${req.body.firstName || 'Inbound'} ${req.body.lastName || 'Contact'}`.trim();
-    const name = req.body.name || company;
-    const email = req.body.email || 'lead@example.com';
-    const phone = req.body.phone || '+1 555-000-0000';
-    const source = req.body.source || 'Website Demo Request';
-    const assignedTo = req.body.assignedRepId || req.body.assignedToId || user.id;
-    const ownerId = user.id;
+    const company = sanitizeString(req.body.company || req.body.companyName || req.body.name || 'Inbound Prospect');
+    const contactPerson = sanitizeString(
+      req.body.contactPerson ||
+      req.body.contactName ||
+      `${req.body.firstName || ''} ${req.body.lastName || ''}`.trim() ||
+      company
+    );
+    const name = sanitizeString(req.body.name || req.body.contactName || company);
+    const email = emailInput || 'lead@example.com';
+    const phone = phoneInput || '+1 555-000-0000';
+    const source = sanitizeString(req.body.source || 'Website Demo Request');
+    const assignedTo = req.body.assignedRepId || req.body.assignedToId || req.body.ownerId || user.id;
+    const ownerId = req.body.ownerId || user.id;
     const status = req.body.status || 'New';
-    const notes = req.body.notes || 'Inbound prospect lead created.';
+    const notes = sanitizeString(req.body.notes || req.body.requirement || 'Inbound prospect lead created.');
     
     // AI Score fallback logic
     const score = req.body.aiScore || (
@@ -1339,21 +1373,39 @@ app.get('/api/v1/realtime/stream', async (req: Request, res: Response) => {
 app.use('/api', async (req: Request, res: Response) => {
   res.status(404).json({
     success: false,
+    code: 'NOT_FOUND',
+    message: `API route not found: ${req.method} ${req.originalUrl}`,
     error: `API route not found: ${req.method} ${req.originalUrl}`,
     timestamp: new Date().toISOString(),
   });
 });
 
-// Global Error Handler Middleware - prevents 500 crashes
+// Global Error Handler Middleware - standardized error schema
 app.use((err: any, req: Request, res: Response, next: any) => {
   console.error(`[API ERROR] Caught error in ${req.method} ${req.originalUrl}:`, err?.message || err);
   if (res.headersSent) {
     return next(err);
   }
-  const status = err?.status || err?.statusCode || 500;
+  const status = err?.status || err?.statusCode || (err?.name === 'ValidationError' ? 400 : 500);
+  const code = err?.code || (
+    status === 400 ? 'VALIDATION_ERROR' :
+    status === 401 ? 'UNAUTHORIZED' :
+    status === 403 ? 'FORBIDDEN' :
+    status === 404 ? 'NOT_FOUND' :
+    status === 409 ? 'CONFLICT' :
+    status === 429 ? 'RATE_LIMIT_EXCEEDED' :
+    'INTERNAL_SERVER_ERROR'
+  );
+  const message = err?.message || 'Internal server error occurred.';
+  const requestId = (req as any).id || (req.headers['x-request-id'] as string) || `req-${Date.now().toString(36)}`;
+
   res.status(status).json({
     success: false,
-    message: err?.message || 'Internal server error occurred.',
+    code,
+    message,
+    error: message,
+    errors: err?.errors || undefined,
+    requestId,
     timestamp: new Date().toISOString(),
   });
 });
