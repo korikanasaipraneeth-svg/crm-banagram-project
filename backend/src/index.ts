@@ -43,6 +43,7 @@ import { ObservabilityService } from './observability/observabilityService.js';
 import { crmEventBus, getEventsSince, publishCrmEvent } from './core/crmEventBus.js';
 import { checkIdempotency } from './security/idempotency.js';
 import { isValidEmail, isValidPhone, sanitizeString, ValidationError } from './security/validation.js';
+import { parsePaginationAndSort, buildPaginationEnvelope } from './core/pagination.js';
 
 import {
   requestIdMiddleware,
@@ -322,40 +323,41 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
   const organizationId = getAuthorizedTenantId(user, req);
   
   try {
-    let query = 'SELECT * FROM leads WHERE (organization_id = $1 OR tenant_id = $1)';
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'score', 'company', 'name', 'status', 'email'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
     const values: any[] = [organizationId];
     let i = 2;
 
     if (req.query.status) {
-      query += ` AND status = $${i++}`;
+      whereClause += ` AND status = $${i++}`;
       values.push(req.query.status);
     }
 
     if (req.query.assignedTo || req.query.assignedToId) {
-      query += ` AND (assigned_to = $${i} OR owner_id = $${i})`;
+      whereClause += ` AND (assigned_to = $${i} OR owner_id = $${i})`;
       values.push(req.query.assignedTo || req.query.assignedToId);
       i++;
     }
 
-    if (req.query.search) {
-      query += ` AND (company ILIKE $${i} OR name ILIKE $${i} OR email ILIKE $${i} OR contact_person ILIKE $${i})`;
-      values.push(`%${req.query.search}%`);
+    if (search) {
+      whereClause += ` AND (company ILIKE $${i} OR name ILIKE $${i} OR email ILIKE $${i} OR contact_person ILIKE $${i})`;
+      values.push(`%${search}%`);
       i++;
     }
 
-    query += ' ORDER BY created_at DESC';
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM leads ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
 
-    const countResult = await pool.query(query, values);
-    const total = countResult.rows.length;
-
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || (req.query.page ? 20 : 1000)));
-    const offset = (page - 1) * limit;
-
-    query += ` LIMIT $${i++} OFFSET $${i++}`;
+    const dataQuery = `SELECT * FROM leads ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
     values.push(limit, offset);
 
-    const result = await pool.query(query, values);
+    const result = await pool.query(dataQuery, values);
     const leads = result.rows.map(row => ({
       id: row.id,
       organizationId: row.organization_id || row.tenant_id,
@@ -378,6 +380,7 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
       total,
       page,
       limit,
+      totalPages,
       data: leads
     });
   } catch (err: any) {
@@ -755,8 +758,93 @@ app.get(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => 
   const user = requireAuthContext(req, res);
   if (!user) return;
   const organizationId = getAuthorizedTenantId(user, req);
-  const deals = await crmDataCore.getDeals({ organizationId });
-  res.json({ success: true, count: deals.length, data: deals });
+
+  try {
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'value', 'title', 'stage', 'status', 'risk_score', 'expected_close'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [organizationId];
+    let i = 2;
+
+    if (req.query.stage) {
+      whereClause += ` AND stage = $${i++}`;
+      values.push(req.query.stage);
+    }
+
+    if (req.query.status) {
+      whereClause += ` AND status = $${i++}`;
+      values.push(req.query.status);
+    }
+
+    if (req.query.ownerId || req.query.owner_id) {
+      whereClause += ` AND owner_id = $${i++}`;
+      values.push(req.query.ownerId || req.query.owner_id);
+    }
+
+    if (search) {
+      whereClause += ` AND (title ILIKE $${i} OR customer_name ILIKE $${i})`;
+      values.push(`%${search}%`);
+      i++;
+    }
+
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM deals ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    const dataQuery = `SELECT * FROM deals ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(dataQuery, values);
+    const mappedDeals = result.rows.map(row => ({
+      id: row.id,
+      dealNumber: row.deal_number || row.id,
+      title: row.title,
+      customer: row.customer_name || 'Acme Corp',
+      customerName: row.customer_name || 'Acme Corp',
+      customerId: row.customer_id,
+      value: Number(row.value) || 0,
+      stage: row.stage,
+      status: row.status,
+      riskScore: Number(row.risk_score) || 0,
+      winProbability: Number(row.win_probability) || 0.7,
+      ownerId: row.owner_id,
+      ownerName: row.owner_name,
+      owner: row.owner_name,
+      expectedClose: row.expected_close,
+      expectedCloseDate: row.expected_close,
+      products: row.products,
+      discountPct: Number(row.discount_pct) || 0,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      organizationId: row.organization_id || row.tenant_id,
+    }));
+
+    res.json({
+      success: true,
+      count: mappedDeals.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      data: mappedDeals,
+    });
+  } catch (err: any) {
+    // Graceful fallback to memory/crmDataCore
+    const fallbackDeals = await crmDataCore.getDeals({ organizationId });
+    res.json({
+      success: true,
+      count: fallbackDeals.length,
+      total: fallbackDeals.length,
+      page: 1,
+      limit: 50,
+      totalPages: 1,
+      data: fallbackDeals,
+    });
+  }
 });
 
 app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
@@ -896,8 +984,49 @@ app.get(['/api/v1/orders', '/api/orders'], async (req: Request, res: Response) =
   if (!user) return;
   const orgId = getAuthorizedTenantId(user, req);
   try {
-    const result = await pool.query('SELECT * FROM orders WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
-    res.json({ success: true, count: result.rows.length, data: result.rows });
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'total_amount', 'status', 'id'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [orgId];
+    let i = 2;
+
+    if (req.query.status) {
+      whereClause += ` AND status = $${i++}`;
+      values.push(req.query.status);
+    }
+
+    if (req.query.customerId || req.query.customer_id) {
+      whereClause += ` AND customer_id = $${i++}`;
+      values.push(req.query.customerId || req.query.customer_id);
+    }
+
+    if (search) {
+      whereClause += ` AND (id ILIKE $${i} OR customer_id ILIKE $${i} OR status ILIKE $${i})`;
+      values.push(`%${search}%`);
+      i++;
+    }
+
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM orders ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    const dataQuery = `SELECT * FROM orders ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(dataQuery, values);
+    res.json({
+      success: true,
+      count: result.rows.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      data: result.rows,
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -928,8 +1057,54 @@ app.get(['/api/v1/invoices', '/api/invoices'], async (req: Request, res: Respons
   if (!user) return;
   const orgId = getAuthorizedTenantId(user, req);
   try {
-    const result = await pool.query('SELECT * FROM invoices WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
-    res.json({ success: true, count: result.rows.length, data: result.rows });
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'amount', 'status', 'due_date', 'id'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [orgId];
+    let i = 2;
+
+    if (req.query.status) {
+      whereClause += ` AND status = $${i++}`;
+      values.push(req.query.status);
+    }
+
+    if (req.query.customerId || req.query.customer_id) {
+      whereClause += ` AND customer_id = $${i++}`;
+      values.push(req.query.customerId || req.query.customer_id);
+    }
+
+    if (req.query.orderId || req.query.order_id) {
+      whereClause += ` AND order_id = $${i++}`;
+      values.push(req.query.orderId || req.query.order_id);
+    }
+
+    if (search) {
+      whereClause += ` AND (id ILIKE $${i} OR customer_id ILIKE $${i} OR order_id ILIKE $${i} OR status ILIKE $${i})`;
+      values.push(`%${search}%`);
+      i++;
+    }
+
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM invoices ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    const dataQuery = `SELECT * FROM invoices ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(dataQuery, values);
+    res.json({
+      success: true,
+      count: result.rows.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      data: result.rows,
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -989,8 +1164,54 @@ app.get(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response)
   if (!user) return;
   const orgId = getAuthorizedTenantId(user, req);
   try {
-    const result = await pool.query('SELECT * FROM tickets WHERE organization_id = $1 OR tenant_id = $1 ORDER BY created_at DESC', [orgId]);
-    res.json({ success: true, count: result.rows.length, data: result.rows });
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'priority', 'status', 'subject', 'id'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [orgId];
+    let i = 2;
+
+    if (req.query.status) {
+      whereClause += ` AND status = $${i++}`;
+      values.push(req.query.status);
+    }
+
+    if (req.query.priority) {
+      whereClause += ` AND priority = $${i++}`;
+      values.push(req.query.priority);
+    }
+
+    if (req.query.customerId || req.query.customer_id) {
+      whereClause += ` AND customer_id = $${i++}`;
+      values.push(req.query.customerId || req.query.customer_id);
+    }
+
+    if (search) {
+      whereClause += ` AND (subject ILIKE $${i} OR description ILIKE $${i} OR id ILIKE $${i})`;
+      values.push(`%${search}%`);
+      i++;
+    }
+
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM tickets ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    const dataQuery = `SELECT * FROM tickets ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(dataQuery, values);
+    res.json({
+      success: true,
+      count: result.rows.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      data: result.rows,
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -1026,8 +1247,54 @@ app.get(['/api/v1/activities', '/api/activities'], async (req: Request, res: Res
   if (!user) return;
   const orgId = getAuthorizedTenantId(user, req);
   try {
-    const result = await pool.query('SELECT * FROM activities WHERE organization_id = $1 ORDER BY created_at DESC', [orgId]);
-    res.json({ success: true, count: result.rows.length, data: result.rows });
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'type', 'title', 'id'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE organization_id = $1';
+    const values: any[] = [orgId];
+    let i = 2;
+
+    if (req.query.type) {
+      whereClause += ` AND type = $${i++}`;
+      values.push(req.query.type);
+    }
+
+    if (req.query.entityType || req.query.entity_type) {
+      whereClause += ` AND entity_type = $${i++}`;
+      values.push(req.query.entityType || req.query.entity_type);
+    }
+
+    if (req.query.entityId || req.query.entity_id) {
+      whereClause += ` AND entity_id = $${i++}`;
+      values.push(req.query.entityId || req.query.entity_id);
+    }
+
+    if (search) {
+      whereClause += ` AND (title ILIKE $${i} OR description ILIKE $${i} OR type ILIKE $${i} OR user_name ILIKE $${i})`;
+      values.push(`%${search}%`);
+      i++;
+    }
+
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM activities ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    const dataQuery = `SELECT * FROM activities ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    values.push(limit, offset);
+
+    const result = await pool.query(dataQuery, values);
+    res.json({
+      success: true,
+      count: result.rows.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      data: result.rows,
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }

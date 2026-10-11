@@ -4,6 +4,7 @@ import { CustomerService, customerEventEmitter } from './customerService.js';
 export const customerRouter = Router(); const getParam = (req: any, param: string) => req.params[param] || req.query[param];
 
 import { authenticateToken, requireRoles, requireTenantIsolation, UserRole } from '../security/authorizationPolicy.js';
+import { parsePaginationAndSort } from '../core/pagination.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 customerRouter.use(authenticateToken);
@@ -65,48 +66,58 @@ customerRouter.get('/accounts', async (req: Request, res: Response) => {
     // If user is a customer, only return their assigned account
     if ((user.role === 'Customer / Client' || user.role === 'Customer Account') && user.customerId) {
       const result = await import('../db/client.js').then(m => m.pool.query('SELECT * FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)', [user.customerId, tenantId]));
-      return res.json({ success: true, count: result.rows.length, accounts: result.rows });
+      return res.json({
+        success: true,
+        count: result.rows.length,
+        total: result.rows.length,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+        accounts: result.rows,
+        data: result.rows,
+      });
     }
 
-    let query = 'SELECT * FROM customers WHERE (organization_id = $1 OR tenant_id = $1)';
-    const values = [tenantId];
+    const { page, limit, offset, sortBy, sortOrder, search } = parsePaginationAndSort(
+      req.query,
+      ['created_at', 'name', 'tier', 'status', 'arr', 'health_score', 'industry'],
+      'created_at'
+    );
+
+    let whereClause = 'WHERE (organization_id = $1 OR tenant_id = $1)';
+    const values: any[] = [tenantId];
     let i = 2;
 
     if (user.role === 'Sales Executive' && req.query.myOnly === 'true') {
-      query += ` AND owner_id = $${i++}`;
+      whereClause += ` AND owner_id = $${i++}`;
       values.push(user.id);
     }
     
     if (req.query.tier) {
-      query += ` AND tier = $${i++}`;
+      whereClause += ` AND tier = $${i++}`;
       values.push(req.query.tier);
     }
     
     if (req.query.status) {
-      query += ` AND status = $${i++}`;
+      whereClause += ` AND status = $${i++}`;
       values.push(req.query.status);
     }
     
-    if (req.query.search) {
-      query += ` AND (name ILIKE $${i} OR industry ILIKE $${i} OR id ILIKE $${i})`;
-      values.push(`%${req.query.search}%`);
+    if (search) {
+      whereClause += ` AND (name ILIKE $${i} OR industry ILIKE $${i} OR id ILIKE $${i} OR company ILIKE $${i})`;
+      values.push(`%${search}%`);
       i++;
     }
 
-    query += ' ORDER BY created_at DESC';
-
     const { pool } = await import('../db/client.js');
-    const countResult = await pool.query(query, values);
-    const total = countResult.rows.length;
+    const countResult = await pool.query(`SELECT COUNT(*) as count FROM customers ${whereClause}`, values);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
 
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 50));
-    const offset = (page - 1) * limit;
-
-    query += ` LIMIT $${i++} OFFSET $${i++}`;
+    const dataQuery = `SELECT * FROM customers ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
     values.push(limit, offset);
 
-    const result = await pool.query(query, values);
+    const result = await pool.query(dataQuery, values);
 
     res.json({
       success: true,
@@ -114,7 +125,9 @@ customerRouter.get('/accounts', async (req: Request, res: Response) => {
       total,
       page,
       limit,
+      totalPages,
       accounts: result.rows,
+      data: result.rows,
     });
   } catch (error: any) {
     console.error('Customer fetch error:', error);
