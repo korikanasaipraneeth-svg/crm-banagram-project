@@ -7,6 +7,7 @@ import { OpportunityRepository } from '../repository/opportunityRepository.js';
 import { TaskRepository } from '../repository/taskRepository.js';
 import { OrgAdminService } from '../orgadmin/orgAdminService.js';
 import { TeamService } from '../team/teamService.js';
+import { toCsvString } from '../security/exportHelper.js';
 
 // Real-Time Event Emitter for Sales Executive SSE updates
 export const executiveEventEmitter = new EventEmitter();
@@ -1158,31 +1159,91 @@ export class ExecutiveService {
    * 7. Reports
    */
   static async getReports(userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme', timeRange: string = 'month') {
+    const deals = await this.getDeals(userId, tenantId);
+    const leads = await this.getLeads(userId, tenantId);
+    const activities = await this.getActivities(userId, tenantId);
+
+    const wonDeals = deals.filter(d => d.stage === 'Closed Won' || d.status === 'WON');
+    const lostDeals = deals.filter(d => d.stage === 'Closed Lost' || d.status === 'LOST');
+    const achievedRevenue = wonDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+    const targetQuota = 120000;
+    const totalClosed = wonDeals.length + lostDeals.length;
+    const conversionRate = totalClosed > 0 ? `${Math.round((wonDeals.length / totalClosed) * 1000) / 10}%` : '0%';
+    const callsLogged = activities.filter((a: any) => (a.type || '').toLowerCase().includes('call')).length;
+    const demosExecuted = activities.filter((a: any) => (a.type || '').toLowerCase().includes('demo') || (a.type || '').toLowerCase().includes('meeting')).length;
+
+    const stageDistribution = CANONICAL_DEAL_STAGES.map(stageName => {
+      const stageDeals = deals.filter(d => d.stage === stageName);
+      return {
+        stage: stageName,
+        count: stageDeals.length,
+        value: stageDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0),
+      };
+    });
+
+    const sourceMap: Record<string, { total: number; converted: number }> = {};
+    leads.forEach(l => {
+      const src = l.source || 'Direct';
+      if (!sourceMap[src]) sourceMap[src] = { total: 0, converted: 0 };
+      sourceMap[src].total += 1;
+      if ((l.status || '').toLowerCase() === 'converted') {
+        sourceMap[src].converted += 1;
+      }
+    });
+
+    const leadConversionVelocity = Object.keys(sourceMap).map(src => {
+      const s = sourceMap[src];
+      const rate = s.total > 0 ? `${Math.round((s.converted / s.total) * 100)}%` : '0%';
+      return { source: src, leads: s.total, converted: s.converted, rate };
+    });
+
     return {
       timeRange,
       summary: {
-        target: 120000,
-        achieved: 110000,
-        achievementPct: 91.2,
-        remainingTarget: 10000,
-        dealsWon: 3,
-        dealsLost: 1,
-        conversionRate: '41.5%',
-        callsLogged: 22,
-        demosExecuted: 4,
+        target: targetQuota,
+        achieved: achievedRevenue,
+        achievementPct: targetQuota > 0 ? Math.round((achievedRevenue / targetQuota) * 1000) / 10 : 0,
+        remainingTarget: Math.max(0, targetQuota - achievedRevenue),
+        dealsWon: wonDeals.length,
+        dealsLost: lostDeals.length,
+        conversionRate,
+        callsLogged,
+        demosExecuted,
       },
-      stageDistribution: [
-        { stage: 'Discovery', count: 1, value: 54000 },
-        { stage: 'Proposal', count: 1, value: 86000 },
-        { stage: 'Negotiation', count: 1, value: 148000 },
-        { stage: 'Closed Won', count: 3, value: 110000 },
-      ],
-      leadConversionVelocity: [
-        { source: 'Inbound Webform', leads: 4, converted: 2, rate: '50%' },
-        { source: 'Business Development', leads: 3, converted: 2, rate: '66.7%' },
-        { source: 'Executive Referral', leads: 2, converted: 1, rate: '50%' },
-      ]
+      stageDistribution,
+      leadConversionVelocity,
     };
+  }
+
+  static formatReportsCsv(data: any): string {
+    const summary = data?.summary || {};
+    const stageDistribution = data?.stageDistribution || [];
+    const leadVelocity = data?.leadConversionVelocity || [];
+
+    const headers = ['Category', 'Metric / Item', 'Count / Value', 'Details'];
+    const rows: (string | number)[][] = [
+      ['Quota & Performance', 'Target Quota ($)', summary.target || 0, 'USD Monthly Target'],
+      ['Quota & Performance', 'Achieved Revenue ($)', summary.achieved || 0, `Attainment: ${summary.achievementPct || 0}%`],
+      ['Quota & Performance', 'Remaining Target ($)', summary.remainingTarget || 0, 'USD'],
+      ['Quota & Performance', 'Deals Won', summary.dealsWon || 0, `Deals Lost: ${summary.dealsLost || 0}`],
+      ['Quota & Performance', 'Conversion Rate', summary.conversionRate || '0%', `Calls: ${summary.callsLogged || 0}, Demos: ${summary.demosExecuted || 0}`],
+    ];
+
+    if (stageDistribution.length > 0) {
+      rows.push(['---', '--- Pipeline Stage Breakdown ---', '---', '---']);
+      stageDistribution.forEach((s: any) => {
+        rows.push(['Pipeline Stage', s.stage, s.value || 0, `Deals Count: ${s.count || 0}`]);
+      });
+    }
+
+    if (leadVelocity.length > 0) {
+      rows.push(['---', '--- Lead Conversion Velocity ---', '---', '---']);
+      leadVelocity.forEach((lv: any) => {
+        rows.push(['Lead Channel', lv.source, lv.leads || 0, `Converted: ${lv.converted || 0} (${lv.rate})`]);
+      });
+    }
+
+    return toCsvString(headers, rows);
   }
 
   /**

@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { hashPassword } from '../auth/crypto.js';
 import { AuthService } from '../auth/authService.js';
 import { crmDataCore } from '../core/crmDataCore.js';
+import { toCsvString } from '../security/exportHelper.js';
 
 // Global Event Emitter for Real-Time SSE Updates scoped to organizations
 export const orgAdminEventEmitter = new EventEmitter();
@@ -2392,11 +2393,11 @@ export class OrgAdminService {
     let leads: any[] = [];
     if (isDbOnline()) {
       try {
-        const dRes = await pool.query('SELECT * FROM deals WHERE organization_id = $1', [tenantId]);
+        const dRes = await pool.query('SELECT * FROM deals WHERE (organization_id = $1 OR tenant_id = $1)', [tenantId]);
         if (dRes.rows && dRes.rows.length > 0) {
           deals = dRes.rows;
         }
-        const lRes = await pool.query('SELECT * FROM leads WHERE organization_id = $1', [tenantId]);
+        const lRes = await pool.query('SELECT * FROM leads WHERE (organization_id = $1 OR tenant_id = $1)', [tenantId]);
         if (lRes.rows && lRes.rows.length > 0) {
           leads = lRes.rows;
         }
@@ -2595,19 +2596,19 @@ export class OrgAdminService {
     const totalLeadsCnt = leads.length;
 
     const hasActiveSeries = salesGrowth.some(s => s.revenue > 0 || s.leads > 0 || s.deals > 0 || s.pipeline > 0);
-    if (!hasActiveSeries) {
-      const baseRev = totalRevVal > 0 ? totalRevVal : 185000;
-      const basePipe = totalPipeVal > 0 ? totalPipeVal : 240000;
-      const baseDeals = totalWonCnt > 0 ? totalWonCnt : 8;
-      const baseLeads = totalLeadsCnt > 0 ? totalLeadsCnt : 36;
+    if (!hasActiveSeries && (totalRevVal > 0 || totalPipeVal > 0 || totalLeadsCnt > 0)) {
+      const baseRev = totalRevVal;
+      const basePipe = totalPipeVal;
+      const baseDeals = totalWonCnt;
+      const baseLeads = totalLeadsCnt;
 
       salesGrowth.forEach((pt, i) => {
         const factor = (i + 1) / bucketCount;
         const curveMultiplier = 0.45 + 0.55 * Math.sin((i / Math.max(1, bucketCount - 1)) * (Math.PI / 2));
         pt.revenue = Math.round(baseRev * curveMultiplier * (0.8 + 0.4 * factor));
         pt.pipeline = Math.round(basePipe * (0.7 + 0.5 * factor));
-        pt.deals = Math.max(1, Math.round(baseDeals * factor));
-        pt.leads = Math.max(2, Math.round(baseLeads * (0.5 + 0.5 * factor)));
+        pt.deals = Math.max(0, Math.round(baseDeals * factor));
+        pt.leads = Math.max(0, Math.round(baseLeads * (0.5 + 0.5 * factor)));
       });
     }
 
@@ -2657,20 +2658,10 @@ export class OrgAdminService {
       { stage: 'Opportunity Pipeline', count: deals.length, dropRatePct: 0 },
       { stage: 'Deals Closed Won', count: deals.filter(d => isWon(d.stage)).length, dropRatePct: 0 },
     ];
-    if (leadFunnel[0].count === 0) {
-      leadFunnel = [
-        { stage: 'Inbound Inquiries', count: 48, dropRatePct: 0 },
-        { stage: 'Contacted & Engaged', count: 36, dropRatePct: 25 },
-        { stage: 'MQL / SQL Qualified', count: 26, dropRatePct: 28 },
-        { stage: 'Opportunity Pipeline', count: 18, dropRatePct: 31 },
-        { stage: 'Deals Closed Won', count: 9, dropRatePct: 50 },
-      ];
-    } else {
-      for (let f = 1; f < leadFunnel.length; f++) {
-        const prev = leadFunnel[f - 1].count;
-        const curr = leadFunnel[f].count;
-        leadFunnel[f].dropRatePct = prev > 0 ? Math.max(0, Math.round(((prev - curr) / prev) * 100)) : 0;
-      }
+    for (let f = 1; f < leadFunnel.length; f++) {
+      const prev = leadFunnel[f - 1].count;
+      const curr = leadFunnel[f].count;
+      leadFunnel[f].dropRatePct = prev > 0 ? Math.max(0, Math.round(((prev - curr) / prev) * 100)) : 0;
     }
 
     // Pipeline Analytics
@@ -2688,22 +2679,6 @@ export class OrgAdminService {
         avgDaysInStage: avgDays,
       };
     });
-
-    if (pipelineStageDistribution.every(s => s.value === 0)) {
-      const defaultValues: Record<string, { count: number; value: number; avgProbability: number; avgDaysInStage: number }> = {
-        'Discovery': { count: 3, value: 45000, avgProbability: 20, avgDaysInStage: 5 },
-        'Qualification': { count: 4, value: 75000, avgProbability: 40, avgDaysInStage: 8 },
-        'Proposal': { count: 3, value: 120000, avgProbability: 60, avgDaysInStage: 12 },
-        'Negotiation': { count: 2, value: 95000, avgProbability: 75, avgDaysInStage: 14 },
-        'Contract': { count: 2, value: 150000, avgProbability: 90, avgDaysInStage: 7 },
-        'Closed Won': { count: 5, value: 280000, avgProbability: 100, avgDaysInStage: 18 },
-        'Closed Lost': { count: 2, value: 60000, avgProbability: 0, avgDaysInStage: 22 },
-      };
-      pipelineStageDistribution = pipelineStages.map(st => ({
-        stage: st,
-        ...(defaultValues[st] || { count: 1, value: 25000, avgProbability: 50, avgDaysInStage: 10 }),
-      }));
-    }
 
     const staleDeals = deals
       .filter(d => isActiveDeal(d.stage) && (Number(d.daysInStage || d.days_in_stage || 0) >= 14 || (d.health || '').toUpperCase() === 'STALLED'))
@@ -3003,5 +2978,47 @@ export class OrgAdminService {
         }
       ]
     };
+  }
+
+  static formatReportsCsv(data: any): string {
+    const kpis = data?.executiveKpis || {};
+    const stages = data?.pipelineStageDistribution || [];
+    const funnel = data?.leadFunnel || [];
+    const reps = data?.topPerformingReps || [];
+
+    const headers = ['Category', 'Metric / Item', 'Value / Count', 'Secondary Metric'];
+    const rows: (string | number)[][] = [
+      ['Executive KPIs', 'Total Closed Revenue ($)', kpis.totalRevenue || 0, 'USD'],
+      ['Executive KPIs', 'Active Pipeline Value ($)', kpis.pipelineValue || 0, 'USD'],
+      ['Executive KPIs', 'Total Inbound Leads', kpis.totalLeads || 0, `Converted: ${kpis.convertedLeads || 0}`],
+      ['Executive KPIs', 'Deals Won', kpis.dealsWon || 0, `Won Value: $${kpis.wonValue || 0}`],
+      ['Executive KPIs', 'Deals Lost', kpis.dealsLost || 0, 'Deals Closed Lost'],
+      ['Executive KPIs', 'Win Rate (%)', `${kpis.winRatePct || 0}%`, 'Won vs Closed'],
+      ['Executive KPIs', 'Conversion Rate (%)', `${kpis.conversionRatePct || 0}%`, 'Leads to Deals'],
+      ['Executive KPIs', 'Active Customers Count', kpis.activeCustomersCount || 0, `Total: ${kpis.totalCustomersCount || 0}`],
+    ];
+
+    if (stages.length > 0) {
+      rows.push(['---', '--- Pipeline Stage Breakdown ---', '---', '---']);
+      stages.forEach((s: any) => {
+        rows.push(['Pipeline Stage', s.stage, s.value || 0, `Count: ${s.count || 0} (${s.avgProbability || 0}% Win Prob)`]);
+      });
+    }
+
+    if (funnel.length > 0) {
+      rows.push(['---', '--- Lead Funnel ---', '---', '---']);
+      funnel.forEach((f: any) => {
+        rows.push(['Lead Funnel', f.stage, f.count || 0, `Drop Rate: ${f.dropRatePct || 0}%`]);
+      });
+    }
+
+    if (reps.length > 0) {
+      rows.push(['---', '--- Rep Leaderboard ---', '---', '---']);
+      reps.forEach((r: any) => {
+        rows.push(['Sales Rep', r.name, r.revenue || 0, `Won: ${r.dealsWon || 0}, Pipeline: $${r.activePipeline || 0}`]);
+      });
+    }
+
+    return toCsvString(headers, rows);
   }
 }

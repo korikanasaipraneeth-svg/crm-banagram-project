@@ -612,6 +612,30 @@ orgAdminRouter.post('/reports/generate', async (req: Request, res: Response) => 
 orgAdminRouter.get('/reports', async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
+    const { period, startDate, endDate, format } = req.query;
+    const result = await OrgAdminService.getOrgReports(
+      tenantId,
+      period as string,
+      startDate as string,
+      endDate as string
+    );
+    
+    if ((format as string || '').toLowerCase() === 'csv') {
+      const csv = OrgAdminService.formatReportsCsv(result);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="org_reports_${period || '30d'}.csv"`);
+      return res.send(csv);
+    }
+    
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+orgAdminRouter.get('/reports/export', async (req: Request, res: Response) => {
+  try {
+    const tenantId = (req as any).tenantId;
     const { period, startDate, endDate } = req.query;
     const result = await OrgAdminService.getOrgReports(
       tenantId,
@@ -619,7 +643,10 @@ orgAdminRouter.get('/reports', async (req: Request, res: Response) => {
       startDate as string,
       endDate as string
     );
-    res.json(result);
+    const csv = OrgAdminService.formatReportsCsv(result);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="org_reports_${period || '30d'}.csv"`);
+    res.send(csv);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

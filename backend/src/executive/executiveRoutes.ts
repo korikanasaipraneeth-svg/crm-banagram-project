@@ -251,8 +251,32 @@ executiveRouter.post('/tickets', async (req: Request, res: Response) => {
 executiveRouter.get('/reports', async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const reports = await ExecutiveService.getReports(user.id, user.tenantId);
+    const timeRange = (req.query.timeRange as string) || 'month';
+    const format = (req.query.format as string || '').toLowerCase();
+    const reports = await ExecutiveService.getReports(user.id, user.tenantId, timeRange);
+    
+    if (format === 'csv') {
+      const csv = ExecutiveService.formatReportsCsv(reports);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="executive_report_${timeRange}.csv"`);
+      return res.send(csv);
+    }
+    
     res.json({ success: true, data: reports });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+executiveRouter.get('/reports/export', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const timeRange = (req.query.timeRange as string) || 'month';
+    const reports = await ExecutiveService.getReports(user.id, user.tenantId, timeRange);
+    const csv = ExecutiveService.formatReportsCsv(reports);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="executive_report_${timeRange}.csv"`);
+    res.send(csv);
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

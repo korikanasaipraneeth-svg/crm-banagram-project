@@ -1,6 +1,7 @@
 import { pool, isDbOnline } from '../db/client.js';
 import { EventEmitter } from 'events';
 import { crmDataCore } from '../core/crmDataCore.js';
+import { toCsvString } from '../security/exportHelper.js';
 
 // Real-Time Event Emitter for Team Lead SSE updates
 export const teamEventEmitter = new EventEmitter();
@@ -1197,8 +1198,8 @@ export class TeamService {
    */
   static async getLeadsAndOpportunities(tenantId: string = 'tenant-acme') {
     
-    const dealsRes = await pool.query('SELECT * FROM deals WHERE tenant_id = $1 ORDER BY created_at DESC', [tenantId]);
-    const leadsRes = await pool.query('SELECT * FROM leads WHERE tenant_id = $1 ORDER BY created_at DESC', [tenantId]);
+    const dealsRes = await pool.query('SELECT * FROM deals WHERE (organization_id = $1 OR tenant_id = $1) ORDER BY created_at DESC', [tenantId]);
+    const leadsRes = await pool.query('SELECT * FROM leads WHERE (organization_id = $1 OR tenant_id = $1) ORDER BY created_at DESC', [tenantId]);
 
     const squadDeals = dealsRes.rows.map(d => ({
       id: d.id, organizationId: d.organizationId, teamName: 'Alpha Velocity Team',
@@ -1637,15 +1638,40 @@ export class TeamService {
    * 7. Reports & Analytics
    */
   static async getReports(tenantId: string = 'tenant-acme', timeRange: string = 'today') {
+    const { deals, leads } = await this.getLeadsAndOpportunities(tenantId);
+
+    const prospectsCount = leads.length;
+    const qualifiedLeads = leads.filter(l => ['qualified', 'converted'].includes((l.status || '').toLowerCase()));
+    const activeDeals = deals.filter(d => !['Closed Won', 'Closed Lost'].includes(d.stage));
+    const wonDeals = deals.filter(d => d.stage === 'Closed Won');
+
+    const funnel = [
+      { stage: 'Prospects Contacted', count: prospectsCount, conversionPct: 100 },
+      { stage: 'Initial Qualified Response', count: qualifiedLeads.length, conversionPct: prospectsCount > 0 ? Math.round((qualifiedLeads.length / prospectsCount) * 1000) / 10 : 0 },
+      { stage: 'Executive Product Demo', count: activeDeals.length, conversionPct: qualifiedLeads.length > 0 ? Math.round((activeDeals.length / qualifiedLeads.length) * 1000) / 10 : 0 },
+      { stage: 'Proposal & Commercial Terms', count: deals.filter(d => ['Proposal', 'Negotiation', 'Contract'].includes(d.stage)).length, conversionPct: activeDeals.length > 0 ? Math.round((deals.filter(d => ['Proposal', 'Negotiation', 'Contract'].includes(d.stage)).length / activeDeals.length) * 1000) / 10 : 0 },
+      { stage: 'Closed Won Contracts', count: wonDeals.length, conversionPct: deals.length > 0 ? Math.round((wonDeals.length / deals.length) * 1000) / 10 : 0 },
+    ];
+
+    const sourceMap: Record<string, { leads: number; converted: number }> = {};
+    leads.forEach(l => {
+      const src = l.source || 'Direct Outreach';
+      if (!sourceMap[src]) sourceMap[src] = { leads: 0, converted: 0 };
+      sourceMap[src].leads += 1;
+      if (['qualified', 'converted'].includes((l.status || '').toLowerCase())) {
+        sourceMap[src].converted += 1;
+      }
+    });
+
+    const leadSourceEffectiveness = Object.keys(sourceMap).map(src => ({
+      source: src,
+      leads: sourceMap[src].leads,
+      conversionRate: sourceMap[src].leads > 0 ? `${Math.round((sourceMap[src].converted / sourceMap[src].leads) * 100)}%` : '0%',
+    }));
+
     return {
       timeRange,
-      funnel: [
-        { stage: 'Prospects Contacted', count: 50, conversionPct: 100 },
-        { stage: 'Initial Qualified Response', count: 24, conversionPct: 48 },
-        { stage: 'Executive Product Demo', count: 14, conversionPct: 58.3 },
-        { stage: 'Proposal & Commercial Terms', count: 6, conversionPct: 42.8 },
-        { stage: 'Closed Won Contracts', count: 3, conversionPct: 50 },
-      ],
+      funnel,
       hourlyCallActivity: [
         { hour: '09:00 AM', liam: 4, nisha: 5 },
         { hour: '10:00 AM', liam: 6, nisha: 6 },
@@ -1653,13 +1679,31 @@ export class TeamService {
         { hour: '01:00 PM', liam: 3, nisha: 5 },
         { hour: '02:00 PM', liam: 4, nisha: 5 },
       ],
-      leadSourceEffectiveness: [
-        { source: 'Inbound Webform', leads: 18, conversionRate: '44%' },
-        { source: 'Executive Referral', leads: 12, conversionRate: '67%' },
-        { source: 'Outbound Cold Email', leads: 15, conversionRate: '27%' },
-        { source: 'Product Webinar', leads: 5, conversionRate: '35%' },
-      ]
+      leadSourceEffectiveness,
     };
+  }
+
+  static formatReportsCsv(data: any): string {
+    const funnel = data?.funnel || [];
+    const sourceEffectiveness = data?.leadSourceEffectiveness || [];
+
+    const headers = ['Category', 'Stage / Source', 'Count', 'Conversion Rate'];
+    const rows: (string | number)[][] = [];
+
+    if (funnel.length > 0) {
+      funnel.forEach((f: any) => {
+        rows.push(['Sales Funnel', f.stage, f.count, `${f.conversionPct}%`]);
+      });
+    }
+
+    if (sourceEffectiveness.length > 0) {
+      rows.push(['---', '--- Lead Source Effectiveness ---', '---', '---']);
+      sourceEffectiveness.forEach((s: any) => {
+        rows.push(['Lead Source', s.source, s.leads, s.conversionRate]);
+      });
+    }
+
+    return toCsvString(headers, rows);
   }
 
   /**

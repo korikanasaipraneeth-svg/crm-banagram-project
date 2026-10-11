@@ -270,8 +270,31 @@ teamRouter.get('/reports', async (req: Request, res: Response) => {
   try {
     const { tenantId } = (req as any).user;
     const timeRange = (req.query.timeRange as string) || 'today';
+    const format = (req.query.format as string || '').toLowerCase();
     const data = await TeamService.getReports(tenantId, timeRange);
+    
+    if (format === 'csv') {
+      const csv = TeamService.formatReportsCsv(data);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="team_report_${timeRange}.csv"`);
+      return res.send(csv);
+    }
+    
     res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+teamRouter.get('/reports/export', async (req: Request, res: Response) => {
+  try {
+    const { tenantId } = (req as any).user;
+    const timeRange = (req.query.timeRange as string) || 'today';
+    const data = await TeamService.getReports(tenantId, timeRange);
+    const csv = TeamService.formatReportsCsv(data);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="team_report_${timeRange}.csv"`);
+    res.send(csv);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

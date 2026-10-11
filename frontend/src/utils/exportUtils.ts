@@ -13,12 +13,20 @@ export interface ExportColumn {
  */
 function sanitizeCell(value: any): string {
   if (value === null || value === undefined) return '';
+  let str: string;
   if (typeof value === 'object') {
-    if (value.name) return value.name;
-    if (value.title) return value.title;
-    return JSON.stringify(value);
+    if (value.name) str = String(value.name);
+    else if (value.title) str = String(value.title);
+    else str = JSON.stringify(value);
+  } else {
+    str = String(value);
   }
-  return String(value).trim();
+  // CWE-1236: Prevent CSV / Spreadsheet Formula Injection
+  const trimmed = str.trim();
+  if (/^[=\+\-@\t\r]/.test(str) || /^[=\+\-@\t\r]/.test(trimmed)) {
+    return `'${str}`;
+  }
+  return str;
 }
 
 /**

@@ -429,13 +429,36 @@ salesRouter.patch('/followups/:id/reschedule', async (req: Request, res: Respons
   }
 });
 
-// 13. Reports
+// 13. Reports & Exports
 salesRouter.get('/reports', async (req: Request, res: Response) => {
   try {
     const { tenantId, department } = req as any;
     const period = (req.query.period as string) || '30d';
+    const format = (req.query.format as string || '').toLowerCase();
     const data = await SalesService.getReports(tenantId, department, period);
+    
+    if (format === 'csv') {
+      const csv = SalesService.formatReportsCsv(data.data);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="sales_report_${period}.csv"`);
+      return res.send(csv);
+    }
+    
     res.json(data);
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+salesRouter.get('/reports/export', async (req: Request, res: Response) => {
+  try {
+    const { tenantId, department } = req as any;
+    const period = (req.query.period as string) || '30d';
+    const data = await SalesService.getReports(tenantId, department, period);
+    const csv = SalesService.formatReportsCsv(data.data);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="sales_report_${period}.csv"`);
+    res.send(csv);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

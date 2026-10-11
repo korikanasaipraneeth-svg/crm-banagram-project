@@ -1,6 +1,7 @@
 import { pool, isDbOnline } from '../db/client.js';
 import { EventEmitter } from 'events';
 import { crmDataCore } from '../core/crmDataCore.js';
+import { toCsvString } from '../security/exportHelper.js';
 
 // Real-Time Event Emitter for Sales SSE updates
 export const salesEventEmitter = new EventEmitter();
@@ -2265,30 +2266,79 @@ export class SalesService {
 
     if (isDbOnline()) {
       try {
-        const pipelineRes = await pool.query(`SELECT COALESCE(SUM(value), 0) as total FROM deals WHERE (organization_id = $1 OR tenant_id = $1) AND status = 'ACTIVE'`, [tenantId]);
-        const revenueRes = await pool.query(`SELECT COALESCE(SUM(value), 0) as total FROM deals WHERE (organization_id = $1 OR tenant_id = $1) AND stage = 'Closed Won'`, [tenantId]);
+        const pipelineRes = await pool.query(
+          `SELECT COALESCE(SUM(value), 0) as total FROM deals WHERE (organization_id = $1 OR tenant_id = $1) AND stage NOT IN ('Closed Won', 'Closed Lost')`,
+          [tenantId]
+        );
+        const revenueRes = await pool.query(
+          `SELECT COALESCE(SUM(value), 0) as total FROM deals WHERE (organization_id = $1 OR tenant_id = $1) AND stage = 'Closed Won'`,
+          [tenantId]
+        );
+        const winLossRes = await pool.query(
+          `SELECT 
+            COUNT(CASE WHEN stage = 'Closed Won' THEN 1 END) as won_count,
+            COUNT(CASE WHEN stage = 'Closed Lost' THEN 1 END) as lost_count,
+            COUNT(*) as total_count
+           FROM deals 
+           WHERE (organization_id = $1 OR tenant_id = $1)`,
+          [tenantId]
+        );
+        const leadRes = await pool.query(
+          `SELECT 
+            COUNT(*) as total_leads,
+            COUNT(CASE WHEN LOWER(status) = 'converted' THEN 1 END) as converted_leads
+           FROM leads 
+           WHERE (organization_id = $1 OR tenant_id = $1)`,
+          [tenantId]
+        );
         
-        summary.totalPipelineGenerated = parseFloat(pipelineRes.rows[0].total) || 0;
-        summary.totalRevenueClosed = parseFloat(revenueRes.rows[0].total) || 0;
+        summary.totalPipelineGenerated = parseFloat(pipelineRes.rows[0]?.total) || 0;
+        summary.totalRevenueClosed = parseFloat(revenueRes.rows[0]?.total) || 0;
+        const wonCount = parseInt(winLossRes.rows[0]?.won_count, 10) || 0;
+        const lostCount = parseInt(winLossRes.rows[0]?.lost_count, 10) || 0;
+        const totalClosed = wonCount + lostCount;
+        summary.winRatePct = totalClosed > 0 ? Math.round((wonCount / totalClosed) * 1000) / 10 : 0;
+        const totalLeads = parseInt(leadRes.rows[0]?.total_leads, 10) || 0;
+        const convertedLeads = parseInt(leadRes.rows[0]?.converted_leads, 10) || 0;
+        summary.leadToOpportunityConversionPct = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 1000) / 10 : 0;
 
         const timeSeriesRes = await pool.query(`
-          SELECT DATE(created_at) as date, COALESCE(SUM(value), 0) as pipeline
+          SELECT 
+            DATE(COALESCE(actual_close, updated_at, created_at)) as date,
+            COALESCE(SUM(CASE WHEN stage = 'Closed Won' THEN value ELSE 0 END), 0) as revenue,
+            COALESCE(SUM(CASE WHEN stage NOT IN ('Closed Won', 'Closed Lost') THEN value ELSE 0 END), 0) as pipeline
           FROM deals
           WHERE (organization_id = $1 OR tenant_id = $1)
-          GROUP BY DATE(created_at)
+          GROUP BY DATE(COALESCE(actual_close, updated_at, created_at))
           ORDER BY date ASC
           LIMIT 30
         `, [tenantId]);
         
-        timeSeries = timeSeriesRes.rows.map(r => ({ date: r.date, revenue: 0, pipeline: parseFloat(r.pipeline) || 0 }));
+        timeSeries = timeSeriesRes.rows.map(r => ({
+          date: r.date instanceof Date ? r.date.toISOString().split('T')[0] : String(r.date),
+          revenue: parseFloat(r.revenue) || 0,
+          pipeline: parseFloat(r.pipeline) || 0
+        }));
         
         const repRes = await pool.query(`
-          SELECT owner_name as name, COALESCE(SUM(value), 0) as pipeline, 0 as revenue, 0 as "quotaPct"
+          SELECT 
+            COALESCE(owner_name, 'Unassigned') as name,
+            COALESCE(SUM(CASE WHEN stage NOT IN ('Closed Won', 'Closed Lost') THEN value ELSE 0 END), 0) as pipeline,
+            COALESCE(SUM(CASE WHEN stage = 'Closed Won' THEN value ELSE 0 END), 0) as revenue
           FROM deals
           WHERE (organization_id = $1 OR tenant_id = $1)
-          GROUP BY owner_name
+          GROUP BY COALESCE(owner_name, 'Unassigned')
         `, [tenantId]);
-        repPerformance = repRes.rows;
+        repPerformance = repRes.rows.map(r => {
+          const rev = parseFloat(r.revenue) || 0;
+          const quota = 120000;
+          return {
+            name: r.name,
+            pipeline: parseFloat(r.pipeline) || 0,
+            revenue: rev,
+            quotaPct: Math.round((rev / quota) * 100)
+          };
+        });
       } catch (err: any) {
         console.warn('[SalesService] DB getReports error:', err.message);
       }
@@ -2303,6 +2353,36 @@ export class SalesService {
         repPerformance
       }
     };
+  }
+
+  static formatReportsCsv(data: any): string {
+    const summary = data?.summary || {};
+    const timeSeries = data?.timeSeries || [];
+    const repPerformance = data?.repPerformance || [];
+
+    const headers = ['Category', 'Metric / Item', 'Value / Revenue', 'Secondary Metric'];
+    const rows: (string | number)[][] = [
+      ['Summary', 'Total Revenue Closed ($)', summary.totalRevenueClosed || 0, 'USD'],
+      ['Summary', 'Active Pipeline Generated ($)', summary.totalPipelineGenerated || 0, 'USD'],
+      ['Summary', 'Win Rate (%)', `${summary.winRatePct || 0}%`, 'Won vs Closed'],
+      ['Summary', 'Lead-to-Opp Conversion (%)', `${summary.leadToOpportunityConversionPct || 0}%`, 'Converted vs Inbound'],
+    ];
+
+    if (timeSeries.length > 0) {
+      rows.push(['---', '--- Time Series ---', '---', '---']);
+      timeSeries.forEach((pt: any) => {
+        rows.push(['Time Series', pt.date, pt.revenue, `Pipeline: $${pt.pipeline}`]);
+      });
+    }
+
+    if (repPerformance.length > 0) {
+      rows.push(['---', '--- Rep Performance ---', '---', '---']);
+      repPerformance.forEach((rep: any) => {
+        rows.push(['Sales Rep', rep.name, rep.revenue, `Quota Attainment: ${rep.quotaPct}% (Pipeline: $${rep.pipeline})`]);
+      });
+    }
+
+    return toCsvString(headers, rows);
   }
 
   // 14. Forecasting & Variance
