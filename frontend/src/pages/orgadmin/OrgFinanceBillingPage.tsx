@@ -74,13 +74,16 @@ export const OrgFinanceBillingPage: React.FC = () => {
     try {
       const res = await orgAdminApi.getBillingAndFinance(tenantId);
       if (res && res.invoices && res.invoices.length > 0) {
-        setInvoices(res.invoices);
+        setInvoices(res.invoices.map((inv: any) => ({
+          ...inv,
+          amount: Number(inv.amount ?? inv.totalAmount ?? 0),
+        })));
       } else {
         const localInvoices = crmStorage.getInvoices(tenantId, isPlatformAdmin);
         const mapped: InvoiceItem[] = localInvoices.map(i => ({
           id: i.id,
           customerName: i.customerName || i.customerId,
-          amount: i.totalAmount,
+          amount: Number(i.totalAmount ?? (i as any).amount ?? 0),
           dueDate: i.dueDate,
           status: i.status,
           invoiceNumber: i.invoiceNumber
@@ -93,7 +96,7 @@ export const OrgFinanceBillingPage: React.FC = () => {
       const mapped: InvoiceItem[] = localInvoices.map(i => ({
         id: i.id,
         customerName: i.customerName || i.customerId,
-        amount: i.totalAmount,
+        amount: Number(i.totalAmount ?? (i as any).amount ?? 0),
         dueDate: i.dueDate,
         status: i.status,
         invoiceNumber: i.invoiceNumber
@@ -111,8 +114,8 @@ export const OrgFinanceBillingPage: React.FC = () => {
   }, [tenantId, isPlatformAdmin]);
 
   // Dynamically calculate KPIs
-  const totalRevenue = invoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + (i.amount || 0), 248000);
-  const pendingDues = invoices.filter(i => i.status !== 'PAID').reduce((sum, i) => sum + (i.amount || 0), 18500);
+  const totalRevenue = invoices.filter(i => i.status === 'PAID').reduce((sum, i) => sum + Number(i.amount || 0), 248000);
+  const pendingDues = invoices.filter(i => i.status !== 'PAID').reduce((sum, i) => sum + Number(i.amount || 0), 18500);
   const mrrValue = 34200;
   const opexValue = 142000;
 

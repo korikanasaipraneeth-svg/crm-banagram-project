@@ -98,12 +98,10 @@ app.use('/api/auth', authRouter);
 // Platform Administration Routes
 import { webhookRouter } from './providers/omnichannel/webhookRoutes.js';
 app.use('/api/v1/webhooks/omnichannel', webhookRouter);
-app.use('/api/v1/platform-admin', platformRouter);
-app.use('/api/platform-admin', platformRouter);
+app.use(['/api/v1/platform-admin', '/api/platform-admin', '/api/v1/platform', '/api/platform'], platformRouter);
 
 // Organization Administration Routes
-app.use('/api/v1/organization-admin', orgAdminRouter);
-app.use('/api/organization-admin', orgAdminRouter);
+app.use(['/api/v1/organization-admin', '/api/organization-admin', '/api/v1/orgadmin', '/api/orgadmin', '/api/v1/org', '/api/org'], orgAdminRouter);
 
 // Department Administration Routes
 app.use('/api/v1/department', departmentRouter);

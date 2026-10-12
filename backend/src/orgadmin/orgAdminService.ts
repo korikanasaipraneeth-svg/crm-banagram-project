@@ -1961,7 +1961,7 @@ export class OrgAdminService {
     return {
       success: true,
       count: list.length,
-      totalLifetimeValue: list.reduce((acc, c) => acc + (c.lifetimeValue || c.annualRevenue || 0), 0),
+      totalLifetimeValue: list.reduce((acc, c) => acc + Number(c.lifetimeValue || c.annualRevenue || 0), 0),
       customers: list,
     };
   }
@@ -2048,8 +2048,8 @@ export class OrgAdminService {
     const coreLeads = await crmDataCore.getLeads({ organizationId: tenantId });
     const activeDeals = coreDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost');
     const wonDeals = coreDeals.filter(d => d.stage === 'Closed Won');
-    const pipelineVal = activeDeals.reduce((sum, d) => sum + d.value, 0) || 320000;
-    const wonVal = wonDeals.reduce((sum, d) => sum + d.value, 0) || 245000;
+    const pipelineVal = activeDeals.reduce((sum, d) => sum + Number(d.value || 0), 0) || 320000;
+    const wonVal = wonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0) || 245000;
 
     return {
       success: true,
@@ -2226,7 +2226,7 @@ export class OrgAdminService {
       id: o.id,
       customerName: o.customerName || 'Customer Account',
       productName: (o.items && o.items[0]?.name) || o.productsSummary || 'Enterprise CRM Package',
-      amount: o.amount || o.totalAmount,
+      amount: Number(o.amount || o.totalAmount || 0),
       status: o.fulfillmentStatus || o.status,
       paymentStatus: (o.paymentStatus || 'PAID').toUpperCase(),
       orderedAt: o.createdAt || o.orderDate,
@@ -2266,8 +2266,8 @@ export class OrgAdminService {
     return {
       success: true,
       orders,
-      totalOrderValue: orders.reduce((sum, o) => sum + o.amount, 0),
-      paidOrderValue: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + o.amount, 0),
+      totalOrderValue: orders.reduce((sum, o) => sum + Number(o.amount || 0), 0),
+      paidOrderValue: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + Number(o.amount || 0), 0),
     };
   }
 

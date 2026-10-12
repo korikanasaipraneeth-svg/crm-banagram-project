@@ -72,14 +72,17 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
     try {
       const res = await orgAdminApi.getOrdersAndPurchases(tenantId);
       if (res && res.orders && res.orders.length > 0) {
-        setOrders(res.orders);
+        setOrders(res.orders.map((o: any) => ({
+          ...o,
+          amount: Number(o.amount ?? o.finalAmount ?? 0),
+        })));
       } else {
         const localOrders = crmStorage.getOrders(tenantId, isPlatformAdmin);
         const mapped: OrderItem[] = localOrders.map(o => ({
           id: o.id,
           customerName: o.customerName,
           productName: o.productName,
-          amount: o.finalAmount,
+          amount: Number(o.finalAmount ?? (o as any).amount ?? 0),
           status: o.orderStatus,
           paymentStatus: o.paymentStatus,
           createdAt: o.createdAt,
@@ -94,7 +97,7 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
         id: o.id,
         customerName: o.customerName,
         productName: o.productName,
-        amount: o.finalAmount,
+        amount: Number(o.finalAmount ?? (o as any).amount ?? 0),
         status: o.orderStatus,
         paymentStatus: o.paymentStatus,
         createdAt: o.createdAt,
@@ -112,9 +115,9 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
     loadOrders();
   }, [tenantId, isPlatformAdmin]);
 
-  const totalOrderValue = orders.reduce((sum, o) => sum + (o.amount || 0), 0);
-  const paidOrderValue = orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + (o.amount || 0), 0);
-  const pendingFulfillmentValue = totalOrderValue - paidOrderValue;
+  const totalOrderValue = orders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+  const paidOrderValue = orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + Number(o.amount || 0), 0);
+  const pendingFulfillmentValue = Math.max(0, totalOrderValue - paidOrderValue);
 
   const handleRecordOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,26 +256,26 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
+        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2 overflow-hidden">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Total Order Value</span>
-          <div className="text-2xl font-black text-brand-blue dark:text-cyan-400 font-mono">
-            ${totalOrderValue.toLocaleString()}
+          <div className="text-2xl font-black text-brand-blue dark:text-cyan-400 font-mono truncate">
+            ${Number(totalOrderValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <p className="text-[11px] text-slate-400 font-mono">{orders.length} Total Orders</p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
+        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2 overflow-hidden">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Settled Payments</span>
-          <div className="text-2xl font-black text-emerald-500 font-mono">
-            ${paidOrderValue.toLocaleString()}
+          <div className="text-2xl font-black text-emerald-500 font-mono truncate">
+            ${Number(paidOrderValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <p className="text-[11px] text-emerald-500 font-semibold">Immediate ledger clearance</p>
         </div>
 
-        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
+        <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2 overflow-hidden">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Pending Fulfillment</span>
-          <div className="text-2xl font-black text-amber-500 font-mono">
-            ${pendingFulfillmentValue.toLocaleString()}
+          <div className="text-2xl font-black text-amber-500 font-mono truncate">
+            ${Number(pendingFulfillmentValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <p className="text-[11px] text-slate-400">Processing &amp; delivery stage</p>
         </div>

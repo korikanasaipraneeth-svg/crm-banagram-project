@@ -94,8 +94,8 @@ export const DeptLeadsSalesPage: React.FC = () => {
     loadLeadsSales();
   }, [deptName, tenantId]);
 
-  const activePipelineValue = stages.reduce((sum, s) => sum + s.value, 0);
-  const activeOpportunitiesCount = stages.reduce((sum, s) => sum + s.count, 0);
+  const activePipelineValue = stages.reduce((sum, s) => sum + Number(s.value || 0), 0);
+  const activeOpportunitiesCount = stages.reduce((sum, s) => sum + Number(s.count || 0), 0);
   const conversionRate = totalLeads > 0 ? ((qualifiedLeads / totalLeads) * 100).toFixed(1) : '60.7';
 
   const handleCreateDeal = (e: React.FormEvent) => {

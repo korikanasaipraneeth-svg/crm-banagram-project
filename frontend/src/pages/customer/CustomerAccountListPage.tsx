@@ -165,10 +165,10 @@ export const CustomerAccountListPage: React.FC = () => {
     });
 
   // Calculate aggregates for Bento KPI cards
-  const totalARR = accounts.reduce((acc, curr) => acc + (curr.annualRevenue || 0), 0);
+  const totalARR = accounts.reduce((acc, curr) => acc + Number(curr.annualRevenue || 0), 0);
   const tier1Count = accounts.filter(a => a.tier === 'Tier 1').length;
   const atRiskCount = accounts.filter(a => a.healthStatus === 'CRITICAL' || a.healthStatus === 'NEEDS_ATTENTION' || a.status === 'At Risk').length;
-  const avgHealth = accounts.length > 0 ? Math.round(accounts.reduce((sum, a) => sum + (a.healthScore || 0), 0) / accounts.length) : 0;
+  const avgHealth = accounts.length > 0 ? Math.round(accounts.reduce((sum, a) => sum + Number(a.healthScore || 0), 0) / accounts.length) : 0;
 
   const handleExportExcel = () => {
     const headers = ['Account ID', 'Account Name', 'Legal Name', 'Type', 'Tier', 'Status', 'Health Score', 'ARR ($)', 'Industry', 'Region', 'City', 'Country'];

@@ -116,14 +116,16 @@ export const SalesExecutiveDashboard: React.FC = () => {
       ]);
 
       setOverview(ovData);
-      setLeads(lds);
-      setDeals(dls);
-      setOpportunities(opps);
-      setCustomers(custs);
-      setTasks(tskObj.tasks);
-      setTickets(tkts);
-      setReports(rpt);
-      setNotifications(notifObj.notifications);
+      setLeads(Array.isArray(lds) ? lds : []);
+      setDeals(Array.isArray(dls) ? dls : []);
+      setOpportunities(Array.isArray(opps) ? opps : []);
+      setCustomers(Array.isArray(custs) ? custs : []);
+      const rawTasks = Array.isArray(tskObj) ? tskObj : (tskObj?.tasks || []);
+      setTasks(rawTasks);
+      setTickets(Array.isArray(tkts) ? tkts : []);
+      setReports(rpt || null);
+      const rawNotifs = Array.isArray(notifObj) ? notifObj : (notifObj?.notifications || []);
+      setNotifications(rawNotifs);
     } catch (err) {
       console.error('Failed to load Sales Executive data', err);
     } finally {
@@ -296,14 +298,14 @@ export const SalesExecutiveDashboard: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="gold" size="sm">Sales Desk</Badge>
-            <span className="text-xs text-slate-300">&bull; {overview?.salesExecutive.team || currentUser?.teamName || 'Assigned Squad'}</span>
+            <span className="text-xs text-slate-300">&bull; {overview?.salesExecutive?.team || currentUser?.teamName || 'Assigned Squad'}</span>
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               LIVE SYNC
             </span>
           </div>
           <h1 className="text-2xl font-extrabold font-heading text-white">
-            Today's Operational Priorities — {currentUser?.name || overview?.salesExecutive.name || 'Sales Executive'}
+            Today's Operational Priorities — {currentUser?.name || overview?.salesExecutive?.name || 'Sales Executive'}
           </h1>
           <p className="text-xs text-slate-300 mt-1 max-w-2xl">
             Review assigned leads, conduct customer discovery, advance opportunities to proposals and negotiations, and monitor deals nearing closure.
@@ -345,35 +347,35 @@ export const SalesExecutiveDashboard: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           title="Assigned Opportunities"
-          value={overview?.kpis.assignedOpportunities.value || opportunities.length}
-          change={overview?.kpis.assignedOpportunities.change || "+2 This Week"}
+          value={overview?.kpis?.assignedOpportunities?.value ?? opportunities.length}
+          change={overview?.kpis?.assignedOpportunities?.change || "+2 This Week"}
           changeType="positive"
           icon={<Briefcase className="w-5 h-5 text-brand-blue" />}
-          subtitle={overview?.kpis.assignedOpportunities.subtitle || "Enterprise accounts in qualification"}
+          subtitle={overview?.kpis?.assignedOpportunities?.subtitle || "Enterprise accounts in qualification"}
         />
 
         <KPICard
           title="Active Pipeline Value"
-          value={overview?.kpis.activePipelineValue.value || "$110.4k"}
-          change={overview?.kpis.activePipelineValue.change || "85% Win Prob"}
+          value={overview?.kpis?.activePipelineValue?.value || "$110.4k"}
+          change={overview?.kpis?.activePipelineValue?.change || "85% Win Prob"}
           changeType="positive"
           icon={<DollarSign className="w-5 h-5 text-emerald-500" />}
-          subtitle={overview?.kpis.activePipelineValue.subtitle || "Deals in proposal & negotiation"}
+          subtitle={overview?.kpis?.activePipelineValue?.subtitle || "Deals in proposal & negotiation"}
         />
 
         <KPICard
           title="Leads In Qualification"
-          value={overview?.kpis.leadsInQualification.value || assignedLeads.length}
-          change={overview?.kpis.leadsInQualification.change || "3 Need Follow-up"}
+          value={overview?.kpis?.leadsInQualification?.value ?? leads.length}
+          change={overview?.kpis?.leadsInQualification?.change || "3 Need Follow-up"}
           changeType="neutral"
           icon={<Target className="w-5 h-5 text-purple-500" />}
-          subtitle={overview?.kpis.leadsInQualification.subtitle || "Forwarded from BDE Nisha"}
+          subtitle={overview?.kpis?.leadsInQualification?.subtitle || "Forwarded from BDE Nisha"}
         />
 
         <PremiumKPICard
           title="Month-to-Date Quota"
-          value={overview?.kpis.salesQuotaTarget.percentage || "91.2%"}
-          subtitle={overview?.kpis.salesQuotaTarget.subtitle || "$110k Closed / $120k Target"}
+          value={overview?.kpis?.salesQuotaTarget?.percentage || "91.2%"}
+          subtitle={overview?.kpis?.salesQuotaTarget?.subtitle || "$110k Closed / $120k Target"}
           icon={<TrendingUp className="w-5 h-5 text-brand-gold" />}
           badgeText="Sales Quota Target"
         />
@@ -383,14 +385,14 @@ export const SalesExecutiveDashboard: React.FC = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-slate-200 dark:border-border-dark scrollbar-none">
         {[
           { id: 'overview', label: '1. My Sales Overview', icon: Briefcase },
-          { id: 'leads', label: `2. My Leads (${leads.length})`, icon: Target },
-          { id: 'deals', label: `3. Deals & Pipeline (${deals.length})`, icon: DollarSign },
-          { id: 'customers', label: `4. My Customers (${customers.length})`, icon: Users },
-          { id: 'tasks', label: `5. Follow-ups & Tasks (${tasks.length})`, icon: CheckSquare },
-          { id: 'tickets', label: `6. Support Tickets (${tickets.length})`, icon: LifeBuoy },
+          { id: 'leads', label: `2. My Leads (${leads?.length || 0})`, icon: Target },
+          { id: 'deals', label: `3. Deals & Pipeline (${deals?.length || 0})`, icon: DollarSign },
+          { id: 'customers', label: `4. My Customers (${customers?.length || 0})`, icon: Users },
+          { id: 'tasks', label: `5. Follow-ups & Tasks (${tasks?.length || 0})`, icon: CheckSquare },
+          { id: 'tickets', label: `6. Support Tickets (${tickets?.length || 0})`, icon: LifeBuoy },
           { id: 'reports', label: '7. Reports & Pacing', icon: BarChart3 },
           { id: 'ai', label: '8. AI Sales Assistant', icon: Bot },
-          { id: 'notifications', label: `9. Notifications (${notifications.filter(n => !n.read).length})`, icon: Bell },
+          { id: 'notifications', label: `9. Notifications (${(notifications || []).filter(n => !n.read).length})`, icon: Bell },
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -590,7 +592,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
                         </td>
 
                         <td className="py-3.5 font-bold font-heading text-slate-900 dark:text-white">
-                          ${deal.value.toLocaleString()}
+                          ${Number(deal.value || 0).toLocaleString()}
                         </td>
 
                         <td className="py-3.5">
@@ -625,10 +627,10 @@ export const SalesExecutiveDashboard: React.FC = () => {
           <div className="lg:col-span-4 space-y-5">
             {/* AI Deal Risk Alert Card */}
             <AIInsightCard
-              title={overview?.aiInsight.title || "Deal Risk Alert: Vance Refrigeration"}
+              title={overview?.aiInsight?.title || "Deal Risk Alert: Vance Refrigeration"}
               confidenceScore={89}
-              recommendation={overview?.aiInsight.explanation || "Stagnant stage duration (18 days) without response. Negative sentiment detected regarding migration timeline."}
-              supportingData={overview?.aiInsight.signal || "SIGNAL: Deal: $24,000 | Missing VP Eng Stakeholder"}
+              recommendation={overview?.aiInsight?.explanation || "Stagnant stage duration (18 days) without response. Negative sentiment detected regarding migration timeline."}
+              supportingData={overview?.aiInsight?.signal || "SIGNAL: Deal: $24,000 | Missing VP Eng Stakeholder"}
               actionLabel="Engage VP Engineering"
               onAction={() => {
                 setActiveTab('ai');
@@ -814,7 +816,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
                   <p className="text-xs text-slate-500 dark:text-slate-400">{deal.customer}</p>
                 </div>
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-border-dark">
-                  <span className="font-bold font-heading text-sm text-slate-900 dark:text-white">${deal.value.toLocaleString()}</span>
+                  <span className="font-bold font-heading text-sm text-slate-900 dark:text-white">${Number(deal.value || 0).toLocaleString()}</span>
                   <span className="text-slate-500">Target: {deal.expectedClose}</span>
                 </div>
                 {deal.products && (
@@ -1010,21 +1012,21 @@ export const SalesExecutiveDashboard: React.FC = () => {
               </div>
               <div className="text-right text-xs">
                 <div className="font-bold text-emerald-600 dark:text-emerald-400">
-                  ${reports.summary.achieved.toLocaleString()} Closed
+                  ${Number(reports.summary.achieved || 0).toLocaleString()} Closed
                 </div>
                 <div className="text-slate-400">
-                  Target: ${reports.summary.target.toLocaleString()}
+                  Target: ${Number(reports.summary.target || 0).toLocaleString()}
                 </div>
               </div>
             </div>
             <div className="w-full bg-slate-200 dark:bg-border-dark h-3 rounded-full overflow-hidden">
               <div
                 className="bg-gradient-to-r from-brand-blue to-emerald-500 h-full rounded-full transition-all duration-1000"
-                style={{ width: `${Math.min(reports.summary.achievementPct, 100)}%` }}
+                style={{ width: `${Math.min(Number(reports.summary.achievementPct || 0), 100)}%` }}
               />
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
-              <span>Remaining to Goal: ${reports.summary.remainingTarget.toLocaleString()}</span>
+              <span>Remaining to Goal: ${Number(reports.summary.remainingTarget || 0).toLocaleString()}</span>
               <span className="text-emerald-600 font-semibold">Status: ON_TRACK</span>
             </div>
           </div>

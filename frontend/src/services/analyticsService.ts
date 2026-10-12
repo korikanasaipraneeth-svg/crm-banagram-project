@@ -368,7 +368,8 @@ class AnalyticsService {
         return this.getEmptyReports(period);
       }
 
-      const data: OrgReportsResponse = await res.json();
+      const json = await res.json();
+      const data: OrgReportsResponse = (json && json.data) ? json.data : json;
       this.cache.set(key, { timestamp: now, data });
       return data;
     } catch (_) {

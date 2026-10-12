@@ -164,7 +164,7 @@ export const PipelinePage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {stages.map(({ stage, label }) => {
             const stageDeals = deals.filter(d => d.stage === stage);
-            const stageTotal = stageDeals.reduce((sum, d) => sum + d.value, 0);
+            const stageTotal = stageDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
 
             return (
               <div

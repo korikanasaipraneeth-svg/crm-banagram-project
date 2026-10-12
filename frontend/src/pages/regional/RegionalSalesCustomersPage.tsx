@@ -155,7 +155,9 @@ export const RegionalSalesCustomersPage: React.FC = () => {
     try {
       const res = await regionalApi.getSalesAndCustomers(regionName, tenantId);
       if (res && res.data) {
-        if (res.data.deals && res.data.deals.length > 0) setDealsList(res.data.deals);
+        if (res.data.deals && res.data.deals.length > 0) {
+          setDealsList(res.data.deals.map((d: any) => ({ ...d, value: Number(d.value || 0) })));
+        }
         if (res.data.leads && res.data.leads.length > 0) setLeadsList(res.data.leads);
         if (res.data.customers && res.data.customers.length > 0) setCustomersList(res.data.customers);
       }
@@ -172,8 +174,8 @@ export const RegionalSalesCustomersPage: React.FC = () => {
     loadData();
   }, [regionName, tenantId]);
 
-  const totalPipeline = dealsList.reduce((sum, d) => sum + (d.value || 0), 0);
-  const totalRevenue = dealsList.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + (d.value || 0), 0);
+  const totalPipeline = dealsList.reduce((sum, d) => sum + Number(d.value || 0), 0);
+  const totalRevenue = dealsList.filter(d => d.stage === 'Closed Won').reduce((sum, d) => sum + Number(d.value || 0), 0);
   const leadCount = leadsList.length;
   const activeDealsCount = dealsList.length;
   const wonDealsCount = dealsList.filter(d => d.stage === 'Closed Won').length;

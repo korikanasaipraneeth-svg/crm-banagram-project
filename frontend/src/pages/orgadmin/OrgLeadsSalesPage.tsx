@@ -50,10 +50,11 @@ export const OrgLeadsSalesPage: React.FC = () => {
     try {
       const res = await orgAdminApi.getLeadsAndSales(tenantId);
       setData(res);
-      setDealsList(res.deals || defaultDeals);
+      const rawDeals = res.deals || defaultDeals;
+      setDealsList(rawDeals.map((d: any) => ({ ...d, value: Number(d.value || 0) })));
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load leads and sales.');
-      setDealsList(defaultDeals);
+      setDealsList(defaultDeals.map((d: any) => ({ ...d, value: Number(d.value || 0) })));
     } finally {
       setIsLoading(false);
     }
@@ -77,11 +78,11 @@ export const OrgLeadsSalesPage: React.FC = () => {
 
   const calculateStageMetrics = (stageId: string) => {
     const stageDeals = dealsList.filter(d => d.stage === stageId);
-    const totalVal = stageDeals.reduce((sum, d) => sum + (d.value || 0), 0);
+    const totalVal = stageDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
     return { count: stageDeals.length, totalVal };
   };
 
-  const totalPipelineVal = dealsList.reduce((s, d) => s + (d.value || 0), 0);
+  const totalPipelineVal = dealsList.reduce((s, d) => s + Number(d.value || 0), 0);
 
   const handleAdvanceStage = (dealId: string, currentStage: string) => {
     const stageSequence = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSED_WON'];
@@ -174,7 +175,7 @@ export const OrgLeadsSalesPage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Won Revenue</span>
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
-            ${dealsList.filter(d => d.stage === 'CLOSED_WON').reduce((s, d) => s + d.value, 0).toLocaleString()}
+            ${dealsList.filter(d => d.stage === 'CLOSED_WON').reduce((s, d) => s + Number(d.value || 0), 0).toLocaleString()}
           </div>
           <p className="text-[11px] text-emerald-500 font-semibold">
             {dealsList.filter(d => d.stage === 'CLOSED_WON').length} Closed Deals

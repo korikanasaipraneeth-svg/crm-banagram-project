@@ -805,11 +805,12 @@ export class ExecutiveService {
     const coreDeals = await crmDataCore.getDeals({ ownerId: userId });
     const coreWonDeals = coreDeals.filter(d => d.status === 'WON' || d.stage === 'Closed Won');
     const coreActiveDeals = coreDeals.filter(d => d.status === 'ACTIVE');
-    const coreWonValue = coreWonDeals.reduce((sum, d) => sum + d.value, 0);
-    const coreActiveValue = coreActiveDeals.reduce((sum, d) => sum + d.value, 0);
+    const coreWonValue = coreWonDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+    const coreActiveValue = coreActiveDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+    const memPipeline = deals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
-    const totalPipelineValue = Math.max(coreActiveValue, deals.reduce((sum, d) => sum + d.value, 0));
-    const closedAmountNum = Math.max(110000, coreWonValue);
+    const totalPipelineValue = (coreActiveValue > 0) ? coreActiveValue : (memPipeline > 0 ? memPipeline : 110400);
+    const closedAmountNum = (coreWonValue > 0) ? coreWonValue : 110000;
     const quotaTarget = 120000;
     const quotaPct = Math.round((closedAmountNum / quotaTarget) * 1000) / 10;
 
@@ -1378,13 +1379,13 @@ export class ExecutiveService {
         name: d.title,
         customer: d.customer,
         customerId: d.customerId,
-        value: d.value,
+        value: Number(d.value || 0),
         stage: d.stage as CanonicalStage,
-        probability: d.winProbability || 50,
+        probability: Number(d.winProbability || 50),
         expectedClose: d.expectedClose,
         ownerId: userId,
         ownerName: 'Liam Cooper',
-        health: (d.value > 100000 ? 'HEALTHY' : 'NEEDS_ATTENTION') as any,
+        health: (Number(d.value || 0) > 100000 ? 'HEALTHY' : 'NEEDS_ATTENTION') as any,
         daysInStage: 4,
         lastActivity: d.lastActivity || 'Today',
       }));
@@ -1392,13 +1393,13 @@ export class ExecutiveService {
       return {
         name: stageName,
         opportunities: opps,
-        totalValue: opps.reduce((sum: number, o: any) => sum + (o.value || 0), 0),
+        totalValue: opps.reduce((sum: number, o: any) => sum + Number(o.value || 0), 0),
       };
     });
 
     return {
       stages,
-      totalActiveValue: deals.filter((d: any) => d.status === 'ACTIVE').reduce((sum: number, d: any) => sum + (d.value || 0), 0),
+      totalActiveValue: deals.filter((d: any) => d.status === 'ACTIVE' || (d.stage !== 'Closed Won' && d.stage !== 'Closed Lost')).reduce((sum: number, d: any) => sum + Number(d.value || 0), 0),
     };
   }
 
@@ -1522,16 +1523,16 @@ export class ExecutiveService {
 
   static async generateReport(filterCriteria: any, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     const deals = await this.getDeals(userId, tenantId);
-    const totalActive = deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + (d.value || 0), 0);
+    const totalActive = deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + Number(d.value || 0), 0);
     const wonDeals = deals.filter(d => d.status === 'WON' || d.stage === 'Closed Won');
-    const totalWon = wonDeals.reduce((sum, d) => sum + (d.value || 0), 0);
+    const totalWon = wonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
 
     const stageCounts = CANONICAL_DEAL_STAGES.map(stageName => {
       const matching = deals.filter(d => d.stage === stageName);
       return {
         stage: stageName,
         count: matching.length,
-        value: matching.reduce((sum, d) => sum + (d.value || 0), 0),
+        value: matching.reduce((sum, d) => sum + Number(d.value || 0), 0),
       };
     });
 

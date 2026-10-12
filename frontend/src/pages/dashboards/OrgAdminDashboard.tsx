@@ -458,7 +458,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
     maxSeats: profile?.maxUsers || 0,
     seatUtilizationPct: profile?.maxUsers ? Math.round((usersList.filter(u => u.status === 'Active').length / profile.maxUsers) * 100) : 0,
     departmentCount: departmentsList.length,
-    totalDepartmentBudget: departmentsList.reduce((acc, d) => acc + (d.budget || 0), 0),
+    totalDepartmentBudget: departmentsList.reduce((acc, d) => acc + Number(d.budget || 0), 0),
     pipelineValue: 0,
     activeDealsCount: 0,
     winRatePct: 0,

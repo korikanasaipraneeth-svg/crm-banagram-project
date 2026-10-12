@@ -160,7 +160,7 @@ platformRouter.post('/users/:id/unblock', async (req: Request, res: Response) =>
 // ==============================================================================
 // 4. Security Center
 // ==============================================================================
-platformRouter.get('/security', async (req: Request, res: Response) => {
+platformRouter.get(['/security', '/security/events'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getSecurityEvents();
     res.json(result);
@@ -207,10 +207,12 @@ platformRouter.get('/configuration', async (req: Request, res: Response) => {
   }
 });
 
-platformRouter.patch('/configuration', async (req: Request, res: Response) => {
+platformRouter.patch(['/configuration', '/configuration/:key'], async (req: Request, res: Response) => {
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
-    const { key, value } = req.body;
+    const rawKey = req.params.key || req.body.key;
+    const key = Array.isArray(rawKey) ? rawKey[0] : rawKey;
+    const value = req.body.value !== undefined ? req.body.value : req.body;
     if (!key || value === undefined) {
       return res.status(400).json({ success: false, message: 'Configuration key and value are required.' });
     }
@@ -236,7 +238,7 @@ platformRouter.get('/monitoring', async (req: Request, res: Response) => {
 // ==============================================================================
 // 8. Cross-Tenant CRM Summary
 // ==============================================================================
-platformRouter.get('/crm', async (req: Request, res: Response) => {
+platformRouter.get(['/crm', '/crm/summary'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getCRMPlatformSummary();
     res.json(result);
@@ -273,7 +275,7 @@ platformRouter.patch('/application-functionality/:id', async (req: Request, res:
 // ==============================================================================
 // 11. Application Creator (App / Module Builder)
 // ==============================================================================
-platformRouter.get('/application-creator', async (req: Request, res: Response) => {
+platformRouter.get(['/application-creator', '/applications'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getCustomApplications();
     res.json(result);
@@ -282,10 +284,12 @@ platformRouter.get('/application-creator', async (req: Request, res: Response) =
   }
 });
 
-platformRouter.post('/application-creator/module', async (req: Request, res: Response) => {
+platformRouter.post(['/application-creator/module', '/applications/:id/modules', '/applications/:appId/modules'], async (req: Request, res: Response) => {
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
-    const { appId, moduleData } = req.body;
+    const rawAppId = req.params.appId || req.params.id || req.body.appId;
+    const appId = Array.isArray(rawAppId) ? rawAppId[0] : rawAppId;
+    const moduleData = req.body.moduleData || req.body;
     const result = await PlatformService.createCustomModule(appId, moduleData, actor);
     res.status(201).json(result);
   } catch (err: any) {
@@ -296,7 +300,7 @@ platformRouter.post('/application-creator/module', async (req: Request, res: Res
 // ==============================================================================
 // 12. Tickets Raised (Platform Support & SLAs)
 // ==============================================================================
-platformRouter.get('/tickets', async (req: Request, res: Response) => {
+platformRouter.get(['/tickets', '/support/tickets'], async (req: Request, res: Response) => {
   try {
     const { status, priority, search } = req.query;
     const result = await PlatformService.getPlatformTickets({
@@ -310,10 +314,11 @@ platformRouter.get('/tickets', async (req: Request, res: Response) => {
   }
 });
 
-platformRouter.patch('/tickets/:id', async (req: Request, res: Response) => {
+platformRouter.patch(['/tickets/:id', '/support/tickets/:id'], async (req: Request, res: Response) => {
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
-    const ticketId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const rawTicketId = req.params.id;
+    const ticketId = Array.isArray(rawTicketId) ? rawTicketId[0] : rawTicketId;
     const result = await PlatformService.updatePlatformTicket(ticketId, req.body, actor);
     res.json(result);
   } catch (err: any) {
@@ -347,7 +352,7 @@ platformRouter.patch('/permissions', async (req: Request, res: Response) => {
 // ==============================================================================
 // 14. Backend Connection & Telemetry
 // ==============================================================================
-platformRouter.get('/backend/health', async (req: Request, res: Response) => {
+platformRouter.get(['/backend/health', '/health/connection', '/backend/connection'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getBackendConnectionHealth();
     res.json(result);
@@ -381,7 +386,7 @@ platformRouter.patch('/ai/config', async (req: Request, res: Response) => {
 // ==============================================================================
 // 16. Real-Time Telemetry
 // ==============================================================================
-platformRouter.get('/realtime', async (req: Request, res: Response) => {
+platformRouter.get(['/realtime', '/telemetry/realtime', '/telemetry'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getRealtimeTelemetry();
     res.json(result);

@@ -149,7 +149,7 @@ export const Customer360Page: React.FC = () => {
         <KPICard
           title="Active Commercial Deals"
           value={deals.length}
-          change={`$${(deals.reduce((s, d) => s + d.value, 0) / 1000).toFixed(1)}k Pipeline`}
+          change={`$${(deals.reduce((s, d) => s + Number(d.value || 0), 0) / 1000).toFixed(1)}k Pipeline`}
           changeType="positive"
           icon={<Briefcase className="w-5 h-5 text-brand-blue" />}
           subtitle="Deals in active progression"

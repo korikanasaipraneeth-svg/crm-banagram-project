@@ -500,7 +500,11 @@ export const executiveApi = {
     const res = await fetch('/api/v1/executive/tasks', { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to load tasks');
     const json = await res.json();
-    return json.data;
+    const data = json.data;
+    if (Array.isArray(data)) {
+      return { tasks: data, metrics: { today: data.length, upcoming: 0, overdue: 0, completedToday: 0 } };
+    }
+    return data || { tasks: [], metrics: { today: 0, upcoming: 0, overdue: 0, completedToday: 0 } };
   },
 
   async createTask(taskData: Partial<ExecTask>): Promise<ExecTask> {
@@ -625,7 +629,39 @@ export const executiveApi = {
     const res = await fetch('/api/v1/executive/pipeline', { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to load pipeline stages');
     const json = await res.json();
-    return json.data;
+    const data = json.data || json;
+
+    const rawStages = Array.isArray(data?.stages) ? data.stages : [];
+    const stages: ExecPipelineStage[] = rawStages.map((st: any) => {
+      const opps: ExecOpportunity[] = (st.opportunities || []).map((o: any) => ({
+        ...o,
+        value: Number(o.value || 0),
+        probability: Number(o.probability || 50),
+        daysInStage: Number(o.daysInStage || 0),
+      }));
+      const stageTotal = opps.reduce((acc: number, o: any) => acc + Number(o.value || 0), 0);
+      return {
+        ...st,
+        opportunities: opps,
+        totalValue: stageTotal,
+      };
+    });
+
+    const activeSum = stages
+      .filter((s: any) => s.name !== 'Closed Won' && s.name !== 'Closed Lost')
+      .reduce((sum: number, s: any) => sum + (s.totalValue || 0), 0);
+
+    const rawActive = data?.totalActiveValue;
+    const totalActiveValue = (typeof rawActive === 'number' && !isNaN(rawActive))
+      ? rawActive
+      : (typeof rawActive === 'string' && !isNaN(Number(rawActive))
+          ? Number(rawActive)
+          : activeSum);
+
+    return {
+      stages,
+      totalActiveValue: Number(totalActiveValue || activeSum || 0),
+    };
   },
 
   // 12. Contact Management

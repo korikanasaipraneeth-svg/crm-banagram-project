@@ -131,7 +131,7 @@ export const DeptPerformancePage: React.FC = () => {
     loadPerformance();
   }, [deptName, tenantId]);
 
-  const totalClosedActual = employees.reduce((sum, e) => sum + e.actual, 0);
+  const totalClosedActual = employees.reduce((sum, e) => sum + Number(e.actual || 0), 0);
   const overallAttainmentPct = departmentTarget > 0 ? ((totalClosedActual / departmentTarget) * 100).toFixed(1) : '71.2';
   const pacingStatus = Number(overallAttainmentPct) >= 85 ? 'ON_TRACK' : 'AT_RISK';
 

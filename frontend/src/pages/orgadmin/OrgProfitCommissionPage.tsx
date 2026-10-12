@@ -106,11 +106,15 @@ export const OrgProfitCommissionPage: React.FC = () => {
     try {
       const res = await orgAdminApi.getProfitAndCommission(tenantId);
       if (res && res.success) {
-        if (res.grossProfit) setGrossProfit(res.grossProfit);
-        if (res.cogsCost) setCogsCost(res.cogsCost);
-        if (res.totalCommissionsPaid) setCommissionsPaid(res.totalCommissionsPaid);
+        if (res.grossProfit !== undefined) setGrossProfit(Number(res.grossProfit || 0));
+        if (res.cogsCost !== undefined) setCogsCost(Number(res.cogsCost || 0));
+        if (res.totalCommissionsPaid !== undefined) setCommissionsPaid(Number(res.totalCommissionsPaid || 0));
         if (res.departmentProfits && res.departmentProfits.length > 0) {
-          setDepartmentProfits(res.departmentProfits);
+          setDepartmentProfits(res.departmentProfits.map((d: any) => ({
+            ...d,
+            revenue: Number(d.revenue || 0),
+            profit: Number(d.profit || 0),
+          })));
         }
       }
     } catch (err: any) {
@@ -126,7 +130,7 @@ export const OrgProfitCommissionPage: React.FC = () => {
     loadProfit();
   }, [tenantId]);
 
-  const totalRevenue = departmentProfits.reduce((sum, d) => sum + d.revenue, 0); // $642,000
+  const totalRevenue = departmentProfits.reduce((sum, d) => sum + Number(d.revenue || 0), 0); // $642,000
   const netProfit = grossProfit - opexCost - commissionsPaid; // $4,05,200
   const grossMarginPercent = totalRevenue > 0 ? ((grossProfit / totalRevenue) * 100).toFixed(1) : '76.9';
   const netMarginPercent = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : '63.1';

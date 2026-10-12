@@ -46,15 +46,15 @@ export const OrdersBillingPage: React.FC = () => {
       [[
         `Invoice #${inv.invoiceNumber}`,
         inv.status,
-        `$${inv.paidAmount.toLocaleString()}`,
-        `$${(inv.pendingAmount || 0).toLocaleString()}`,
-        `$${inv.totalAmount.toLocaleString()}`
+        `$${Number(inv.paidAmount || 0).toLocaleString()}`,
+        `$${Number(inv.pendingAmount || 0).toLocaleString()}`,
+        `$${Number(inv.totalAmount || 0).toLocaleString()}`
       ]],
       `invoice_${inv.invoiceNumber}.pdf`
     );
   };
 
-  const totalRevenue = invoices.reduce((sum, i) => sum + i.paidAmount, 0);
+  const totalRevenue = invoices.reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
 
   const invoiceExportHeaders = ['Invoice Number', 'Customer Name', 'Invoice Date', 'Due Date', 'Total Amount ($)', 'Paid Amount ($)', 'Pending Amount ($)', 'Status'];
   const invoiceExportRows = invoices.map(inv => [
@@ -133,7 +133,7 @@ export const OrdersBillingPage: React.FC = () => {
                     {order.productName}
                   </td>
                   <td className="py-3.5 px-4 font-bold font-heading text-slate-900 dark:text-white">
-                    ${order.finalAmount.toLocaleString()}
+                    ${Number(order.finalAmount || 0).toLocaleString()}
                   </td>
                   <td className="py-3.5 px-4">
                     <Badge variant="success" size="sm">

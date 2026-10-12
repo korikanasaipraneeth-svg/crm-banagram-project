@@ -346,7 +346,7 @@ export const SalesDealsPage: React.FC = () => {
           <div>
             <div className="text-[11px] text-slate-400 uppercase font-semibold">Total Pipeline Value</div>
             <div className="text-lg font-extrabold text-slate-900 dark:text-white">
-              ${filtered.reduce((acc, cur) => acc + (cur.value || 0), 0).toLocaleString()}
+              ${filtered.reduce((acc, cur) => acc + Number(cur.value || 0), 0).toLocaleString()}
             </div>
           </div>
         </div>
@@ -368,7 +368,7 @@ export const SalesDealsPage: React.FC = () => {
           <div>
             <div className="text-[11px] text-slate-400 uppercase font-semibold">Closed Won Revenue</div>
             <div className="text-lg font-extrabold text-emerald-600">
-              ${filtered.filter(d => d.status === 'WON' || d.stage === 'Closed Won').reduce((acc, cur) => acc + (cur.value || 0), 0).toLocaleString()}
+              ${filtered.filter(d => d.status === 'WON' || d.stage === 'Closed Won').reduce((acc, cur) => acc + Number(cur.value || 0), 0).toLocaleString()}
             </div>
           </div>
         </div>

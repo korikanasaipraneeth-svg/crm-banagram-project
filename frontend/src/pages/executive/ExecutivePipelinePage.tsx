@@ -19,7 +19,31 @@ export const ExecutivePipelinePage: React.FC = () => {
     try {
       setLoading(true);
       const data = await executiveApi.getPipeline();
-      setPipeline(data);
+      if (data) {
+        const rawStages = Array.isArray(data.stages) ? data.stages : [];
+        const sanitizedStages = rawStages.map((st: any) => {
+          const opps = (st.opportunities || []).map((o: any) => ({
+            ...o,
+            value: Number(o.value || 0),
+            probability: Number(o.probability || 50),
+          }));
+          return {
+            ...st,
+            opportunities: opps,
+            totalValue: opps.reduce((sum: number, o: any) => sum + Number(o.value || 0), 0),
+          };
+        });
+        const computedActive = sanitizedStages
+          .filter((s: any) => s.name !== 'Closed Won' && s.name !== 'Closed Lost')
+          .reduce((sum: number, s: any) => sum + (s.totalValue || 0), 0);
+        const finalActive = typeof data.totalActiveValue === 'number' && !isNaN(data.totalActiveValue)
+          ? data.totalActiveValue
+          : computedActive;
+        setPipeline({
+          stages: sanitizedStages,
+          totalActiveValue: Number(finalActive || computedActive || 0),
+        });
+      }
     } catch (err) {
       console.error('Failed to load pipeline', err);
     } finally {
@@ -145,8 +169,8 @@ export const ExecutivePipelinePage: React.FC = () => {
         <div className="flex items-center gap-4 relative z-10">
           <div className="text-right mr-4 bg-slate-800/50 p-3 rounded-2xl border border-slate-700/50 backdrop-blur-md">
             <div className="text-xs uppercase text-slate-400 font-bold tracking-wider mb-0.5">Active Pipeline Value</div>
-            <div className="text-3xl font-black font-heading text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">
-              ${pipeline ? (pipeline.totalActiveValue || 0).toLocaleString() : '---'}
+            <div className="text-3xl font-black font-heading text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)] truncate max-w-xs">
+              ${pipeline ? Number(pipeline.totalActiveValue || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '---'}
             </div>
           </div>
           <div className="flex flex-col gap-2">

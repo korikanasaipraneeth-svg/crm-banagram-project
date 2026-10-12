@@ -133,8 +133,8 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
     showToast('Exported targets to PDF');
   };
 
-  const totalTarget = targets.reduce((sum, t) => sum + t.targetAmount, 0);
-  const totalAchieved = targets.reduce((sum, t) => sum + t.achievedAmount, 0);
+  const totalTarget = targets.reduce((sum, t) => sum + Number(t.targetAmount || 0), 0);
+  const totalAchieved = targets.reduce((sum, t) => sum + Number(t.achievedAmount || 0), 0);
   const overallPct = totalTarget > 0 ? Math.round((totalAchieved / totalTarget) * 100) : 0;
 
   return (

@@ -2388,9 +2388,9 @@ export class SalesService {
   // 14. Forecasting & Variance
   static async getForecasting(tenantId: string, department: string) {
     const deals = memoryDeals.filter(d => d.organizationId === tenantId && d.department === department);
-    const totalPipeline = deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + d.value, 0);
-    const committedRevenue = deals.filter(d => d.stage === 'Negotiation').reduce((sum, d) => sum + (d.value * 0.85), 0);
-    const actualRevenue = deals.filter(d => d.status === 'WON').reduce((sum, d) => sum + d.value, 0);
+    const totalPipeline = deals.filter(d => d.status === 'ACTIVE').reduce((sum, d) => sum + Number(d.value || 0), 0);
+    const committedRevenue = deals.filter(d => d.stage === 'Negotiation').reduce((sum, d) => sum + (Number(d.value || 0) * 0.85), 0);
+    const actualRevenue = deals.filter(d => d.status === 'WON').reduce((sum, d) => sum + Number(d.value || 0), 0);
 
     return {
       success: true,

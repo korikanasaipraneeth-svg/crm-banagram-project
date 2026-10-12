@@ -51,8 +51,8 @@ export const ThreeDPieChart: React.FC<ThreeDPieChartProps> = ({
 
   // Compute total and slice angles
   const { total, slices } = useMemo(() => {
-    const validItems = (data || []).filter((d) => d && typeof d.value === 'number' && d.value > 0);
-    const sum = validItems.reduce((acc, curr) => acc + curr.value, 0);
+    const validItems = (data || []).map((d) => ({ ...d, value: Number(d?.value || 0) })).filter((d) => d && !isNaN(d.value) && d.value > 0);
+    const sum = validItems.reduce((acc, curr) => acc + Number(curr.value || 0), 0);
 
     let cumulativeAngle = 0;
     const computed = validItems.map((item, index) => {

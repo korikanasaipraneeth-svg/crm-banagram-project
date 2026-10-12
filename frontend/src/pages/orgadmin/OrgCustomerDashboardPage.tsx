@@ -92,7 +92,7 @@ export const OrgCustomerDashboardPage: React.FC = () => {
       const res = await orgAdminApi.getCustomers({ search, status: statusFilter }, tenantId);
       const custs = res.customers || [];
       setCustomers(custs);
-      const sumLtv = custs.reduce((s: number, c: any) => s + (c.lifetimeValue || 0), 0);
+      const sumLtv = custs.reduce((s: number, c: any) => s + Number(c.lifetimeValue || 0), 0);
       setTotalLtv(sumLtv);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load customers.');
@@ -106,7 +106,7 @@ export const OrgCustomerDashboardPage: React.FC = () => {
   }, [tenantId, statusFilter]);
 
   const recalculateKpis = (updatedCustomers: any[]) => {
-    const sumLtv = updatedCustomers.reduce((s: number, c: any) => s + (c.lifetimeValue || 0), 0);
+    const sumLtv = updatedCustomers.reduce((s: number, c: any) => s + Number(c.lifetimeValue || 0), 0);
     setTotalLtv(sumLtv);
   };
 

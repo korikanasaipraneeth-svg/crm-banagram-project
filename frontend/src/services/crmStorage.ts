@@ -566,7 +566,7 @@ class CRMStorageService {
       customerName: raw.customerName || 'Enterprise Account',
       productName: raw.productName || raw.items?.[0]?.productName || 'ARSP Omnichannel Enterprise',
       quantity: raw.quantity || raw.items?.[0]?.quantity || 1,
-      finalAmount: raw.finalAmount || raw.totalAmount || 50000,
+      finalAmount: Number(raw.finalAmount ?? raw.totalAmount ?? raw.amount ?? 50000),
       orderStatus: raw.orderStatus || raw.status || 'CONFIRMED',
       paymentStatus: raw.paymentStatus || 'PAID',
       createdAt: raw.createdAt || raw.orderDate || new Date().toISOString(),

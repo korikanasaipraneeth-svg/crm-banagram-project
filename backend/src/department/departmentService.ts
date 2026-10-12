@@ -201,12 +201,12 @@ export class DepartmentService {
 
       // Real department pipeline metrics from crmDataCore
       const activeDeals = allDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost');
-      const totalPipelineValue = activeDeals.reduce((acc, d) => acc + (d.value || 0), 0) || leadsSales?.pipelineValue || 320000;
+      const totalPipelineValue = activeDeals.reduce((acc, d) => acc + Number(d.value || 0), 0) || leadsSales?.pipelineValue || 320000;
       const wonDealsCount = allDeals.filter(d => d.stage === 'Closed Won').length;
       const activeLeadsCount = allLeads.length || leadsSales?.totalLeads || 18;
       const customerCount = allCustomers.length || customersData?.count || 3;
       const ordersCount = allOrders.length || (ordersData?.orders ? ordersData.orders.length : 3);
-      const revenueAttributed = allDeals.filter(d => d.stage === 'Closed Won').reduce((acc, d) => acc + (d.value || 0), 0) || 140640;
+      const revenueAttributed = allDeals.filter(d => d.stage === 'Closed Won').reduce((acc, d) => acc + Number(d.value || 0), 0) || 140640;
       const targetRevenue = currDept?.budget ? currDept.budget * 1.2 : 1500000;
       const targetAchievementPct = Math.round((revenueAttributed / targetRevenue) * 100);
 

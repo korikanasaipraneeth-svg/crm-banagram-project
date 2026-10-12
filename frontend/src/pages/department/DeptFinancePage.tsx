@@ -124,7 +124,7 @@ export const DeptFinancePage: React.FC = () => {
     loadFinance();
   }, [deptName, tenantId]);
 
-  const totalSpent = costCenters.reduce((sum, c) => sum + c.spent, 0) + expenses.filter(e => e.status === 'APPROVED').reduce((sum, e) => sum + e.amount, 0) - 18600; // normalized
+  const totalSpent = costCenters.reduce((sum, c) => sum + Number(c.spent || 0), 0) + expenses.filter(e => e.status === 'APPROVED').reduce((sum, e) => sum + Number(e.amount || 0), 0) - 18600; // normalized
   const remainingBuffer = allocatedBudget - totalSpent;
   const utilizationRate = Math.round((totalSpent / allocatedBudget) * 100);
 

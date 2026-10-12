@@ -1327,7 +1327,7 @@ export class TeamService {
         industry: targetCustomerName.includes('FinTech') ? 'Financial Services' : targetCustomerName.includes('Bio') ? 'Healthcare & Life Sciences' : 'Cloud Enterprise & Logistics',
         tier: targetCustomerName.includes('FinTech') ? 'Tier 1 Strategic' : 'Enterprise Growth',
         healthScore: '94/100 (Optimal)',
-        arr: deals.reduce((acc, d) => acc + d.value, 0) || 120000,
+        arr: deals.reduce((acc, d) => acc + Number(d.value || 0), 0) || 120000,
         primaryContact: followups[0]?.contactPerson || 'Elena Rostova',
         assignedRep: followups[0]?.assignedRep || 'Unassigned',
         assignedTeam: 'Direct Sales Team',
@@ -1553,10 +1553,10 @@ export class TeamService {
     const demosAchievementPct = Math.round((demosActual / demosTarget) * 100);
 
     const monthlyQuotaTarget = member.role.includes('BDE') ? 100000 : 250000;
-    const pipelineRevenue = repDeals.reduce((sum, d) => sum + (d.value || 0), 0);
-    const weightedPipeline = repDeals.reduce((sum, d) => sum + Math.round((d.value || 0) * ((d.probability || 50) / 100)), 0);
+    const pipelineRevenue = repDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+    const weightedPipeline = repDeals.reduce((sum, d) => sum + Math.round(Number(d.value || 0) * (Number(d.probability || 50) / 100)), 0);
     const closedWonDeals = repDeals.filter(d => d.stage === 'Closed Won');
-    const closedWonRevenue = closedWonDeals.reduce((sum, d) => sum + (d.value || 0), 0);
+    const closedWonRevenue = closedWonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
     const quotaAchievementPct = monthlyQuotaTarget > 0 
       ? Math.round((pipelineRevenue / monthlyQuotaTarget) * 100) 
       : 0;

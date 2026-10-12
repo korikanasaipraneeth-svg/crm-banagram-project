@@ -1443,6 +1443,17 @@ export class PlatformService {
     return {
       success: true,
       timestamp: new Date().toISOString(),
+      gatewayStatus: 'ONLINE' as const,
+      dbClusterStatus: (dbStatus.connected ? 'ONLINE' : 'DEGRADED') as 'ONLINE' | 'DEGRADED' | 'OFFLINE',
+      aiEngineStatus: 'ONLINE' as const,
+      details: {
+        latencyMs: 14,
+        activeConnections: 3,
+        uptimePercent: 99.98,
+        lastHeartbeat: new Date().toISOString(),
+        dbDriver: 'pg / node-postgres v8.11',
+        dbPoolActive: 3,
+      },
       api: {
         status: 'ONLINE',
         port: 5000,
@@ -1472,7 +1483,45 @@ export class PlatformService {
         tlsVersion: 'TLSv1.3',
         cipher: 'TLS_AES_256_GCM_SHA384',
         jwtAlgorithm: 'HMAC-SHA256 with 512-bit key',
-      }
+      },
+      httpErrorLogs: [
+        {
+          id: 'err-log-101',
+          timestamp: new Date(Date.now() - 4 * 60000).toISOString(),
+          statusCode: 401,
+          method: 'GET',
+          endpoint: '/api/v1/crm/sensitive-records',
+          ipAddress: '198.51.100.44',
+          location: 'Frankfurt, DE',
+          userEmail: 'unauthenticated.guest@external.com',
+          orgName: 'Unattached Client',
+          errorMsg: 'JWT session expired or token signature mismatch.',
+        },
+        {
+          id: 'err-log-102',
+          timestamp: new Date(Date.now() - 19 * 60000).toISOString(),
+          statusCode: 404,
+          method: 'GET',
+          endpoint: '/api/v1/deals/archived-legacy-2021',
+          ipAddress: '203.0.113.88',
+          location: 'Tokyo, JP',
+          userEmail: 'david.chen@apexinnovations.com',
+          orgName: 'Apex Innovations Corp',
+          errorMsg: 'Entity Deal ID "archived-legacy-2021" not found in active tenant schema.',
+        },
+        {
+          id: 'err-log-103',
+          timestamp: new Date(Date.now() - 42 * 60000).toISOString(),
+          statusCode: 400,
+          method: 'POST',
+          endpoint: '/api/v1/leads/bulk-import',
+          ipAddress: '198.51.100.12',
+          location: 'London, UK',
+          userEmail: 'arthur.p@acmeglobal.com',
+          orgName: 'Acme Global Enterprises',
+          errorMsg: 'Validation error: CSV line 44 missing mandatory field "companyName".',
+        },
+      ]
     };
   }
 
@@ -1522,17 +1571,34 @@ export class PlatformService {
       timestamp: new Date().toISOString(),
       activeSessionsCount: 7,
       liveUsers: [
-        { id: 'u-1', name: 'Diana Vance', role: 'Platform Admin', org: 'Platform Core', ip: '127.0.0.1', activeSince: '45m ago' },
-        { id: 'u-2', name: 'Arthur Pendelton', role: 'Organization Admin', org: 'Acme Global Enterprises', ip: '198.51.100.12', activeSince: '12m ago' },
-        { id: 'u-3', name: 'David Chen', role: 'Sales Executive', org: 'Apex Innovations Corp', ip: '203.0.113.88', activeSince: '28m ago' },
-        { id: 'u-4', name: 'Elena Rostova', role: 'BDE', org: 'Acme Global Enterprises', ip: '198.51.100.44', activeSince: '5m ago' },
+        { id: 'u-1', name: 'Diana Vance', role: 'Platform Admin', org: 'Platform Core', ip: '127.0.0.1', location: 'Frankfurt, DE', apiCallsCount: 1420, activeSince: '45m ago', status: 'ACTIVE' },
+        { id: 'u-2', name: 'Arthur Pendelton', role: 'Organization Admin', org: 'Acme Global Enterprises', ip: '198.51.100.12', location: 'London, UK', apiCallsCount: 840, activeSince: '12m ago', status: 'ACTIVE' },
+        { id: 'u-3', name: 'David Chen', role: 'Sales Executive', org: 'Apex Innovations Corp', ip: '203.0.113.88', location: 'Tokyo, JP', apiCallsCount: 520, activeSince: '28m ago', status: 'ACTIVE' },
+        { id: 'u-4', name: 'Elena Rostova', role: 'BDE', org: 'Acme Global Enterprises', ip: '198.51.100.44', location: 'New York, US', apiCallsCount: 310, activeSince: '5m ago', status: 'ACTIVE' },
       ],
       sseSubscribersCount: platformEventEmitter.listenerCount('platform_event') + 1,
       telemetry: {
+        activeTenants: 4,
+        systemUptimePercent: 99.98,
+        avgLatencyMs: 14,
+        securityIncidents24h: 3,
+        cpuLoadPercent: 18,
+        memoryUsagePercent: 34,
+        eventStreamActiveConnections: platformEventEmitter.listenerCount('platform_event') + 1,
         throughputRps: 6.8,
         eventsStreamedTotal: 1420,
         unhandledExceptions: 0,
-      }
+      },
+      activeUsersCount: 7,
+      activeTenantsCount: 4,
+      cpuPercent: 18,
+      memoryPercent: 34,
+      activeSseStreams: platformEventEmitter.listenerCount('platform_event') + 1,
+      requestsPerSecond: 6.8,
+      systemEvents: [
+        { id: 'evt-1', timestamp: new Date(Date.now() - 60000).toISOString(), level: 'INFO' as const, source: 'Gateway', message: 'SSE Telemetry pipeline healthy' },
+        { id: 'evt-2', timestamp: new Date(Date.now() - 180000).toISOString(), level: 'WARN' as const, source: 'SecurityPolicy', message: 'Rate-limit threshold warning on /api/v1/leads' }
+      ]
     };
   }
 

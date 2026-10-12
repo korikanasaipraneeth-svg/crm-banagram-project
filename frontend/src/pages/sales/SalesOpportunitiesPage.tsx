@@ -114,7 +114,7 @@ export const SalesOpportunitiesPage: React.FC = () => {
       o.customer,
       o.owner,
       o.stage,
-      `$${o.value?.toLocaleString()}`,
+      `$${Number(o.value || 0).toLocaleString()}`,
       `${o.probability}%`,
       o.expectedClosingDate
     ]);
@@ -134,7 +134,7 @@ export const SalesOpportunitiesPage: React.FC = () => {
     return matchesSearch && matchesStage;
   });
 
-  const totalValue = filtered.reduce((acc, cur) => acc + (cur.value || cur.amount || 0), 0);
+  const totalValue = filtered.reduce((acc, cur) => acc + Number(cur.value || cur.amount || 0), 0);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto text-left">

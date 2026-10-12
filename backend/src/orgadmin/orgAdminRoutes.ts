@@ -550,7 +550,7 @@ orgAdminRouter.get('/products', async (req: Request, res: Response) => {
 // ==============================================================================
 // 21. Orders & Purchases
 // ==============================================================================
-orgAdminRouter.get('/orders', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/orders', '/orders-and-purchases', '/purchases'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const result = await OrgAdminService.getOrdersAndPurchases(tenantId);
@@ -563,7 +563,7 @@ orgAdminRouter.get('/orders', async (req: Request, res: Response) => {
 // ==============================================================================
 // 22. Billing & Finance
 // ==============================================================================
-orgAdminRouter.get('/finance', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/finance', '/billing', '/billing-and-finance'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const result = await OrgAdminService.getBillingAndFinance(tenantId);

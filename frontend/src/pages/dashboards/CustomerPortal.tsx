@@ -178,7 +178,7 @@ export const CustomerPortal: React.FC = () => {
     setTicketDesc('');
   };
 
-  const totalSpent = orders.reduce((sum, o) => sum + o.finalAmount, 0);
+  const totalSpent = orders.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
 
   return (
     <div className="space-y-6 text-left pb-16">
