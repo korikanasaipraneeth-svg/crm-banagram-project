@@ -173,7 +173,7 @@ export const RegionalAdministrationPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {users.map((u: any) => (
+                {(users || []).map((u: any) => (
                   <tr key={u.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                     <td className="py-3.5 font-bold text-slate-900 dark:text-white">
                       {u.name}

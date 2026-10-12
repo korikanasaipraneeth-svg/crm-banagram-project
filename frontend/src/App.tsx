@@ -782,6 +782,81 @@ export const App: React.FC = () => {
         <Route path=":accountId/:tab" element={<Customer360WorkspacePage />} />
       </Route>
 
+      {/* Direct /executive Routes for Sales Executive */}
+      <Route
+        path="/executive"
+        element={
+          <ProtectedRoute>
+            <RequireRole allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead', 'Team Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive', 'BDE']} moduleName="Sales Execution Desk">
+              <AppLayout />
+            </RequireRole>
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<SalesExecutiveDashboard />} />
+        <Route path="overview" element={<SalesExecutiveDashboard />} />
+        <Route path="calendar" element={<ExecutiveCalendarPage />} />
+        <Route path="pipeline" element={<ExecutivePipelinePage />} />
+        <Route path="contacts" element={<ExecutiveContactsPage />} />
+        <Route path="quotations" element={<ExecutiveQuotationsPage />} />
+        <Route path="activities" element={<ExecutiveActivitiesPage />} />
+        <Route path="communication" element={<ExecutiveCommunicationPage />} />
+        <Route path="documents" element={<ExecutiveDocumentsPage />} />
+        <Route path="performance" element={<ExecutivePerformancePage />} />
+        <Route path="history" element={<ExecutiveHistoryPage />} />
+        <Route path="profile" element={<ExecutiveProfilePage />} />
+        <Route path="permissions" element={<ExecutivePermissionsPage />} />
+        <Route path="leads" element={<ExecutiveLeadsPage />} />
+        <Route path="deals" element={<ExecutiveDealsPage />} />
+        <Route path="customers" element={<ExecutiveCustomersPage />} />
+        <Route path="tasks" element={<ExecutiveTasksPage />} />
+        <Route path="tickets" element={<ExecutiveTicketsPage />} />
+        <Route path="reports" element={<ExecutiveReportsPage />} />
+        <Route path="ai-assistant" element={<ExecutiveAIAssistantPage />} />
+        <Route path="notifications" element={<ExecutiveNotificationsPage />} />
+        <Route path="*" element={<SalesExecutiveDashboard />} />
+      </Route>
+
+      {/* Top-Level Direct CRM Module Shortcuts & Redirections */}
+      <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/profile" element={<Navigate to="/app/profile" replace />} />
+      <Route path="/leads" element={<Navigate to="/app/leads" replace />} />
+      <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
+      <Route path="/customers/:accountId" element={<Navigate to="/app/customers/:accountId" replace />} />
+      <Route path="/customers/:accountId/:tab" element={<Navigate to="/app/customers/:accountId/:tab" replace />} />
+      <Route path="/pipeline" element={<Navigate to="/app/pipeline" replace />} />
+      <Route path="/products" element={<Navigate to="/app/products" replace />} />
+      <Route path="/orders" element={<Navigate to="/app/orders" replace />} />
+      <Route path="/quotations" element={<Navigate to="/app/quotations" replace />} />
+      <Route path="/support" element={<Navigate to="/app/support" replace />} />
+      <Route path="/documents" element={<Navigate to="/app/documents" replace />} />
+      <Route path="/communications" element={<Navigate to="/app/communications" replace />} />
+      <Route path="/performance" element={<Navigate to="/app/performance" replace />} />
+      <Route path="/workflows" element={<Navigate to="/app/workflows" replace />} />
+      <Route path="/audit-logs" element={<Navigate to="/app/audit-logs" replace />} />
+      <Route path="/ai-command-center" element={<Navigate to="/app/ai-command-center" replace />} />
+      <Route path="/ai-agents" element={<Navigate to="/app/ai-agents" replace />} />
+      <Route path="/rag-knowledge" element={<Navigate to="/app/rag-knowledge" replace />} />
+      <Route path="/portal" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/client-portal" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/customer-portal" element={<Navigate to="/app/dashboard" replace />} />
+
+      {/* Role Navigation Aliases & Backward Compatibility */}
+      <Route path="/super-admin" element={<Navigate to="/platform-admin" replace />} />
+      <Route path="/super-admin/*" element={<Navigate to="/platform-admin" replace />} />
+      <Route path="/agency-admin" element={<Navigate to="/org" replace />} />
+      <Route path="/agency-admin/*" element={<Navigate to="/org" replace />} />
+      <Route path="/agent" element={<Navigate to="/executive" replace />} />
+      <Route path="/agent/*" element={<Navigate to="/executive" replace />} />
+      <Route path="/team-lead" element={<Navigate to="/team" replace />} />
+      <Route path="/team-lead/*" element={<Navigate to="/team" replace />} />
+      <Route path="/sales-manager" element={<Navigate to="/sales" replace />} />
+      <Route path="/sales-manager/*" element={<Navigate to="/sales" replace />} />
+      <Route path="/dept" element={<Navigate to="/department" replace />} />
+      <Route path="/dept/*" element={<Navigate to="/department" replace />} />
+      <Route path="/department-head" element={<Navigate to="/department" replace />} />
+      <Route path="/department-head/*" element={<Navigate to="/department" replace />} />
+
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

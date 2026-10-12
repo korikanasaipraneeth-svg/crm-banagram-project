@@ -272,7 +272,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
       exportToPdf('Sales Executive Assigned Leads', 'Lead Qualification & Conversion Pipeline', headers, rows, 'SalesExec_Leads.pdf');
     } else if (activeTab === 'deals') {
       const headers = ['Deal Title', 'Customer', 'Value', 'Stage', 'Win Prob'];
-      const rows = deals.map(d => [d.title, d.customer, `$${d.value.toLocaleString()}`, d.stage, `${d.winProbability}%`]);
+      const rows = (deals || []).map(d => [d.title, d.customer, `$${Number(d.value || 0).toLocaleString()}`, d.stage, `${d.winProbability || 0}%`]);
       exportToPdf('Sales Executive Active Deals', 'Pipeline Opportunity Breakdown & Stage Velocity', headers, rows, 'SalesExec_Deals.pdf');
     } else {
       const headers = ['Metric', 'Value', 'Target / Status'];
@@ -1240,15 +1240,19 @@ export const SalesExecutiveDashboard: React.FC = () => {
             <div>
               <h4 className="font-bold text-slate-900 dark:text-white mb-2">Active Commercial Deals</h4>
               <div className="space-y-2">
-                {selectedCustomer360.deals.map(d => (
-                  <div key={d.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle flex justify-between">
-                    <div>
-                      <div className="font-semibold text-slate-800 dark:text-white">{d.title}</div>
-                      <div className="text-[11px] text-slate-500">Stage: {d.stage} &bull; Close: {d.expectedClose}</div>
+                {(selectedCustomer360.deals || []).length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2">No active commercial deals for this account.</p>
+                ) : (
+                  (selectedCustomer360.deals || []).map(d => (
+                    <div key={d.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle flex justify-between">
+                      <div>
+                        <div className="font-semibold text-slate-800 dark:text-white">{d.title}</div>
+                        <div className="text-[11px] text-slate-500">Stage: {d.stage} &bull; Close: {d.expectedClose}</div>
+                      </div>
+                      <div className="font-bold font-heading text-slate-900 dark:text-white">${Number(d.value || 0).toLocaleString()}</div>
                     </div>
-                    <div className="font-bold font-heading text-slate-900 dark:text-white">${d.value.toLocaleString()}</div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 

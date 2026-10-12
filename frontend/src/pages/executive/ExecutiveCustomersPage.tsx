@@ -229,30 +229,34 @@ export const ExecutiveCustomersPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">ARR Value</div>
-                <div className="text-base font-bold text-emerald-600">${selected360.customer.arr.toLocaleString()}</div>
+                <div className="text-base font-bold text-emerald-600">${Number(selected360.customer?.arr || 0).toLocaleString()}</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">Active Deals</div>
-                <div className="text-base font-bold text-brand-blue">{selected360.deals.length} Deals</div>
+                <div className="text-base font-bold text-brand-blue">{selected360.deals?.length || 0} Deals</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">Open Tickets</div>
-                <div className="text-base font-bold text-purple-600">{selected360.tickets.length}</div>
+                <div className="text-base font-bold text-purple-600">{selected360.tickets?.length || 0}</div>
               </div>
             </div>
 
             <div>
               <h4 className="font-bold text-slate-900 dark:text-white mb-2">Active Commercial Deals</h4>
               <div className="space-y-2">
-                {selected360.deals.map(d => (
-                  <div key={d.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle flex justify-between">
-                    <div>
-                      <div className="font-semibold text-slate-800 dark:text-white">{d.title}</div>
-                      <div className="text-[11px] text-slate-500">Stage: {d.stage} &bull; Close: {d.expectedClose}</div>
+                {(selected360.deals || []).length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2">No active commercial deals for this account.</p>
+                ) : (
+                  (selected360.deals || []).map(d => (
+                    <div key={d.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle flex justify-between">
+                      <div>
+                        <div className="font-semibold text-slate-800 dark:text-white">{d.title}</div>
+                        <div className="text-[11px] text-slate-500">Stage: {d.stage} &bull; Close: {d.expectedClose}</div>
+                      </div>
+                      <div className="font-bold font-heading text-slate-900 dark:text-white">${Number(d.value || 0).toLocaleString()}</div>
                     </div>
-                    <div className="font-bold font-heading text-slate-900 dark:text-white">${d.value.toLocaleString()}</div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 

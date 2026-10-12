@@ -320,14 +320,14 @@ export const CustomerPortal: React.FC = () => {
 
                     {/* Line Items */}
                     <div className="divide-y divide-slate-200 dark:divide-border-dark text-xs">
-                      {quote.items.map((item, idx) => (
+                      {(quote.items || []).map((item, idx) => (
                         <div key={idx} className="py-2 flex items-center justify-between">
                           <div>
                             <span className="font-semibold text-slate-800 dark:text-slate-200">{item.productName}</span>
                             <span className="text-slate-500 ml-2">Qty: {item.quantity} &bull; Disc: {item.discount}% &bull; Tax: {item.tax}%</span>
                           </div>
                           <span className="font-bold font-heading text-slate-900 dark:text-white">
-                            ${item.total.toLocaleString()}
+                            ${(item.total || 0).toLocaleString()}
                           </span>
                         </div>
                       ))}
@@ -443,7 +443,7 @@ export const CustomerPortal: React.FC = () => {
             </div>
 
             <div className="space-y-2.5">
-              {tickets.map(tkt => (
+              {(tickets || []).map(tkt => (
                 <div key={tkt.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-100 dark:border-border-dark text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 dark:text-white">{tkt.ticketNumber}</span>
@@ -645,7 +645,7 @@ export const CustomerPortal: React.FC = () => {
                   <p className="text-slate-500 dark:text-slate-400 max-w-sm">When you request to negotiate or initiate a contract buy from the catalog, it will appear here.</p>
                 </div>
               ) : (
-                deals.map(deal => (
+                (deals || []).map(deal => (
                   <div key={deal.id} className="group relative p-8 bg-white dark:bg-slate-900/80 backdrop-blur-sm rounded-[2rem] border border-slate-200/60 dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col md:flex-row justify-between gap-6 items-start md:items-center">
                     
                     <div className="flex items-center gap-6 relative z-10 w-full md:w-auto">
@@ -1240,7 +1240,7 @@ export const CustomerPortal: React.FC = () => {
                   <p className="text-slate-500 dark:text-slate-400 max-w-sm">Need help? Open a new support ticket and our team will assist you.</p>
                 </div>
               ) : (
-                tickets.map(t => (
+                (tickets || []).map(t => (
                   <div key={t.id} className="p-6 bg-white dark:bg-slate-900/80 backdrop-blur-sm rounded-[2rem] border border-slate-200/60 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:shadow-md transition-all">
                     <div>
                       <div className="flex items-center gap-3 mb-2">

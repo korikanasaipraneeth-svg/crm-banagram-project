@@ -290,7 +290,7 @@ export const Customer360Page: React.FC = () => {
                 compact
               />
             ) : (
-              deals.map((deal) => (
+              (deals || []).map((deal) => (
                 <div
                   key={deal.id}
                   onClick={() => handleOpenDealDrawer(deal)}
@@ -303,7 +303,7 @@ export const Customer360Page: React.FC = () => {
                     <div className="text-slate-500 mt-0.5">
                       Value:{' '}
                       <strong className="text-slate-800 dark:text-slate-200">
-                        ${deal.value.toLocaleString()}
+                        ${Number(deal.value || 0).toLocaleString()}
                       </strong>{' '}
                       &bull; Stage: {deal.stage}
                     </div>
@@ -369,7 +369,7 @@ export const Customer360Page: React.FC = () => {
                 compact
               />
             ) : (
-              tickets.map((tkt) => (
+              (tickets || []).map((tkt) => (
                 <div
                   key={tkt.id}
                   className="p-4 rounded-xl border border-slate-200 dark:border-border-dark space-y-1.5"

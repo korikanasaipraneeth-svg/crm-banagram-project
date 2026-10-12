@@ -46,7 +46,7 @@ export const ExecutiveDealsPage: React.FC = () => {
 
   const handleExportPdf = () => {
     const headers = ['Deal Title', 'Customer', 'Value', 'Stage', 'Win Prob'];
-    const rows = deals.map(d => [d.title, d.customer, `$${d.value.toLocaleString()}`, d.stage, `${d.winProbability}%`]);
+    const rows = (deals || []).map(d => [d.title, d.customer, `$${Number(d.value || 0).toLocaleString()}`, d.stage, `${d.winProbability || 0}%`]);
     exportToPdf('Executive Commercial Deals & Negotiation', 'Active Account Opportunities Pipeline', headers, rows, 'Executive_Deals.pdf');
   };
 
@@ -147,7 +147,7 @@ export const ExecutiveDealsPage: React.FC = () => {
         </h3>
 
         <div className="space-y-4">
-          {deals.map(deal => (
+          {(deals || []).map(deal => (
             <div
               key={deal.id}
               className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/40 space-y-3.5 text-xs hover:border-brand-blue/40 transition-all"

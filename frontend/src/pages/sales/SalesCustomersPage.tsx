@@ -463,11 +463,11 @@ export const SalesCustomersPage: React.FC = () => {
               {activeTab === 'SALES' && (
                 <div className="space-y-4">
                   <h4 className="font-bold text-slate-900 dark:text-white">Connected Opportunities & Deals</h4>
-                  {selected360.sales.deals.length === 0 ? (
+                  {(selected360?.sales?.deals || []).length === 0 ? (
                     <p className="text-slate-400">No deals associated with this account.</p>
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-border-dark/60 rounded-2xl border border-slate-200 dark:border-border-dark overflow-hidden">
-                      {selected360.sales.deals.map((d: any) => (
+                      {(selected360?.sales?.deals || []).map((d: any) => (
                         <div key={d.id} className="p-3.5 flex justify-between items-center bg-white dark:bg-surface-dark">
                           <div>
                             <div className="font-bold text-slate-900 dark:text-white">{d.title}</div>
@@ -521,10 +521,10 @@ export const SalesCustomersPage: React.FC = () => {
               {activeTab === 'TICKETS' && (
                 <div className="space-y-3">
                   <h4 className="font-bold text-slate-900 dark:text-white">Support & SLA Records</h4>
-                  {selected360.tickets.length === 0 ? (
+                  {(selected360?.tickets || []).length === 0 ? (
                     <p className="text-slate-400">No support tickets recorded for this account.</p>
                   ) : (
-                    selected360.tickets.map((t: any) => (
+                    (selected360?.tickets || []).map((t: any) => (
                       <div key={t.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark flex justify-between items-center">
                         <div>
                           <div className="font-bold text-slate-900 dark:text-white">{t.title}</div>

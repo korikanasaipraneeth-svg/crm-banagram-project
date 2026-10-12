@@ -37,7 +37,7 @@ export const SupportPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const headers = ['Ticket Number', 'Customer Name', 'Issue', 'Category', 'Priority', 'Status', 'Assigned Agent', 'Created Date', 'Resolved Date'];
-    const rows = tickets.map(t => [
+    const rows = (tickets || []).map(t => [
       t.ticketNumber,
       t.customerName,
       t.issue,
@@ -45,7 +45,7 @@ export const SupportPage: React.FC = () => {
       t.priority,
       t.status,
       t.assignedTo || 'Unassigned',
-      new Date(t.createdAt).toLocaleDateString(),
+      t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A',
       t.resolvedAt ? new Date(t.resolvedAt).toLocaleDateString() : 'N/A'
     ]);
     exportToExcel('Customer_Support_Tickets', headers, rows);
@@ -53,14 +53,14 @@ export const SupportPage: React.FC = () => {
 
   const handleExportPdf = () => {
     const headers = ['Ticket Number', 'Customer Name', 'Issue', 'Category', 'Priority', 'Status', 'Created Date'];
-    const rows = tickets.map(t => [
+    const rows = (tickets || []).map(t => [
       t.ticketNumber,
       t.customerName,
       t.issue,
       t.category,
       t.priority,
       t.status,
-      new Date(t.createdAt).toLocaleDateString()
+      t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A'
     ]);
     exportToPdf('Customer Support & SLA Resolution Report', 'Omnichannel support cases and AI-assisted resolution tracking', headers, rows, 'Customer_Support_Tickets');
   };
@@ -103,7 +103,7 @@ export const SupportPage: React.FC = () => {
         </h3>
 
         <div className="space-y-3">
-          {tickets.map(ticket => (
+          {(tickets || []).map(ticket => (
             <div
               key={ticket.id}
               className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/50 space-y-3 text-xs"

@@ -36,7 +36,7 @@ export const SalesActivitiesPage: React.FC = () => {
 
   const exportExcel = () => {
     const headers = ['Actor Rep', 'Action Event', 'Record Type', 'Record Title', 'Team', 'Branch', 'Timestamp'];
-    const rows = activities.map((act) => [
+    const rows = (activities || []).map((act) => [
       act.actor,
       act.action,
       act.recordType,
@@ -50,13 +50,13 @@ export const SalesActivitiesPage: React.FC = () => {
 
   const exportPdf = () => {
     const headers = ['Actor', 'Action', 'Record Type', 'Record Title', 'Team', 'Timestamp'];
-    const rows = activities.map((act) => [
+    const rows = (activities || []).map((act) => [
       act.actor,
       act.action,
       act.recordType,
       act.recordTitle,
       act.team,
-      new Date(act.timestamp).toLocaleString()
+      act.timestamp ? new Date(act.timestamp).toLocaleString() : 'N/A'
     ]);
     exportToPdf('Live Activity Monitoring & Stream Report', 'Real-time sales rep activity stream audit', headers, rows, 'Sales_Activities_Report.pdf');
   };
@@ -97,7 +97,7 @@ export const SalesActivitiesPage: React.FC = () => {
         ) : activities.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-400">No activity recorded yet.</div>
         ) : (
-          activities.map((act) => (
+          (activities || []).map((act) => (
             <div
               key={act.id}
               className="p-4 rounded-2xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark flex items-center justify-between text-xs hover:shadow-sm transition-all shadow-sm"

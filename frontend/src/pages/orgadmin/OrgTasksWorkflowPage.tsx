@@ -75,7 +75,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
     setErrorMsg('');
     try {
       const res = await orgAdminApi.getTasksAndWorkflows(tenantId);
-      if (res && res.tasks) {
+      if (res && Array.isArray(res.tasks)) {
         const mapped: TaskItem[] = res.tasks.map((t: any) => ({
           id: t.id,
           title: t.title,

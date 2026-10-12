@@ -65,7 +65,7 @@ export const TicketsRaisedPage: React.FC = () => {
 
   const handleExportExcel = () => {
     const headers = ['Ticket ID', 'Title', 'Organization / Tenant', 'Raised By', 'Priority', 'Status', 'Category', 'Assigned Engineer', 'Created At'];
-    const rows = tickets.map(t => [
+    const rows = (tickets || []).map(t => [
       t.id,
       t.title || t.issue,
       t.tenantName || t.tenantId || 'Platform',
@@ -74,20 +74,20 @@ export const TicketsRaisedPage: React.FC = () => {
       t.status,
       t.category || 'General',
       t.assignedTo || 'Unassigned',
-      new Date(t.createdAt).toLocaleDateString()
+      t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A'
     ]);
     exportToExcel('Platform_Tickets_Raised', headers, rows);
   };
 
   const handleExportPdf = () => {
     const headers = ['Ticket ID', 'Title', 'Tenant', 'Priority', 'Status', 'Created At'];
-    const rows = tickets.map(t => [
+    const rows = (tickets || []).map(t => [
       t.id,
       t.title || t.issue,
       t.tenantName || t.tenantId || 'Platform',
       t.priority,
       t.status,
-      new Date(t.createdAt).toLocaleDateString()
+      t.createdAt ? new Date(t.createdAt).toLocaleDateString() : 'N/A'
     ]);
     exportToPdf('Platform Admin Tickets & SLA Incident Log', 'Cross-Tenant Technical Incidents and Support Resolution SLA Tracking', headers, rows, 'Platform_Tickets_Raised');
   };
@@ -220,8 +220,8 @@ export const TicketsRaisedPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-            {tickets.length > 0 ? (
-              tickets.map(t => (
+            {(tickets || []).length > 0 ? (
+              (tickets || []).map(t => (
                 <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
                   <td className="py-3.5 font-bold font-mono text-brand-blue dark:text-cyan-400">
                     {t.id}

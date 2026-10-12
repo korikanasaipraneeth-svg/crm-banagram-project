@@ -117,7 +117,7 @@ export const TeamTasksPage: React.FC = () => {
 
   const exportExcel = () => {
     const headers = ['Task Title', 'Category', 'Priority', 'Assigned Rep', 'Status', 'Due Date', 'Deal Related', 'Description'];
-    const rows = tasks.map((t) => [
+    const rows = (tasks || []).map((t) => [
       t.title,
       t.category,
       t.priority,
@@ -132,7 +132,7 @@ export const TeamTasksPage: React.FC = () => {
 
   const exportPdf = () => {
     const headers = ['Title', 'Category', 'Priority', 'Assigned Rep', 'Status', 'Due Date'];
-    const rows = tasks.map((t) => [
+    const rows = (tasks || []).map((t) => [
       t.title,
       t.category,
       t.priority,
@@ -254,7 +254,7 @@ export const TeamTasksPage: React.FC = () => {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {tasks.map((task) => (
+          {(tasks || []).map((task) => (
             <div
               key={task.id}
               className={`p-5 rounded-2xl border bg-gradient-to-br from-white to-slate-50 dark:from-surface-dark dark:to-surface-dark/80 shadow-md hover:shadow-lg transition-all flex flex-col justify-between relative overflow-hidden ${

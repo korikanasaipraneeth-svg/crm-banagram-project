@@ -369,7 +369,7 @@ export const TeamOverviewPage: React.FC = () => {
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-border-dark/60 text-xs">
-              {members.map((member, idx) => (
+              {(members || []).map((member, idx) => (
                 <div key={idx} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">

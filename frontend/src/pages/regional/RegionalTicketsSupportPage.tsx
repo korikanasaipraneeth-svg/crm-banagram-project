@@ -197,7 +197,7 @@ export const RegionalTicketsSupportPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {tickets.map((t: any) => (
+              {(tickets || []).map((t: any) => (
                 <tr key={t.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                   <td className="py-3.5 font-bold text-slate-900 dark:text-white">
                     {t.subject}

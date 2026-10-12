@@ -206,14 +206,14 @@ export const QuotationsProposalsPage: React.FC = () => {
 
               {/* Items */}
               <div className="divide-y divide-slate-200 dark:divide-border-dark">
-                {quote.items.map((item, i) => (
+                {(quote.items || []).map((item, i) => (
                   <div key={i} className="py-2 flex items-center justify-between">
                     <div>
                       <span className="font-semibold text-slate-800 dark:text-slate-200">{item.productName}</span>
-                      <span className="text-slate-500 ml-2">Qty: {item.quantity} &bull; Unit: ${item.unitPrice.toLocaleString()} &bull; Disc: {item.discount}% &bull; Tax: {item.tax}%</span>
+                      <span className="text-slate-500 ml-2">Qty: {item.quantity} &bull; Unit: ${Number(item.unitPrice || 0).toLocaleString()} &bull; Disc: {item.discount}% &bull; Tax: {item.tax}%</span>
                     </div>
                     <span className="font-bold font-heading text-slate-900 dark:text-white">
-                      ${item.total.toLocaleString()}
+                      ${Number(item.total || 0).toLocaleString()}
                     </span>
                   </div>
                 ))}
@@ -271,7 +271,7 @@ export const QuotationsProposalsPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
                 >
                   <option value="">-- Choose Customer --</option>
-                  {customers.map(c => (
+                  {(customers || []).map(c => (
                     <option key={c.id} value={c.id}>{c.company} ({c.name})</option>
                   ))}
                 </select>

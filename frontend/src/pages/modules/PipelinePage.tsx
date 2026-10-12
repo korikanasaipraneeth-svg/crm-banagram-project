@@ -68,15 +68,15 @@ export const PipelinePage: React.FC = () => {
     { stage: 'LOST', label: '5. Closed / Lost' },
   ];
 
-  const totalValue = deals.reduce((sum, d) => sum + d.value, 0);
+  const totalValue = (deals || []).reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
   const dealExportHeaders = ['Deal Name', 'Customer / Account', 'Value ($)', 'Stage', 'Win Probability (%)', 'Risk Level', 'Risk Score', 'Owner'];
-  const dealExportRows = deals.map(d => [
+  const dealExportRows = (deals || []).map(d => [
     d.name,
     d.customerName,
-    d.value,
+    Number(d.value || 0),
     d.stage,
-    `${d.probability}%`,
+    `${d.probability || 0}%`,
     d.riskLevel,
     d.riskScore,
     d.assignedSalesName,
@@ -279,11 +279,11 @@ export const PipelinePage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-border-dark/60">
-                {deals.map(deal => (
+                {(deals || []).map(deal => (
                   <tr key={deal.id} className="hover:bg-slate-50 dark:hover:bg-surface-dark-subtle/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">{deal.name}</td>
                     <td className="py-3.5 px-4">{deal.customerName}</td>
-                    <td className="py-3.5 px-4 font-bold font-heading">${deal.value.toLocaleString()}</td>
+                    <td className="py-3.5 px-4 font-bold font-heading">${Number(deal.value || 0).toLocaleString()}</td>
                     <td className="py-3.5 px-4">
                       <div className="space-y-1">
                         <Badge variant="info" size="sm">{deal.stage}</Badge>

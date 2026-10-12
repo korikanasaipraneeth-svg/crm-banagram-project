@@ -75,11 +75,11 @@ export const TeamLeadsOppsPage: React.FC = () => {
     if (!data) return;
     if (activeTab === 'leads') {
       const headers = ['Company', 'Contact Person', 'Email', 'Assigned Rep', 'Status', 'Score', 'Est Value', 'Next Action'];
-      const rows = data.leads.map(l => [l.company || 'Unknown', l.contactPerson || 'Unknown', l.email || 'N/A', l.assignedRep || 'Unassigned', l.status || 'New', l.score || 0, l.estimatedValue || 0, l.nextAction || 'None']);
+      const rows = (data.leads || []).map(l => [l.company || 'Unknown', l.contactPerson || 'Unknown', l.email || 'N/A', l.assignedRep || 'Unassigned', l.status || 'New', l.score || 0, l.estimatedValue || 0, l.nextAction || 'None']);
       exportToExcel('Squad_Leads_Report.xlsx', headers, rows);
     } else {
       const headers = ['Title', 'Customer', 'Stage', 'Value', 'Probability (%)', 'Assigned Rep', 'Health', 'Expected Close'];
-      const rows = data.deals.map(d => [d.title || 'Untitled', d.customer || 'Unknown', d.stage || 'Prospecting', d.value || 0, d.probability || 0, d.assignedRep || 'Unassigned', d.health || 'Unknown', d.expectedClose || 'N/A']);
+      const rows = (data.deals || []).map(d => [d.title || 'Untitled', d.customer || 'Unknown', d.stage || 'Prospecting', d.value || 0, d.probability || 0, d.assignedRep || 'Unassigned', d.health || 'Unknown', d.expectedClose || 'N/A']);
       exportToExcel('Squad_Deals_Pipeline_Report.xlsx', headers, rows);
     }
   };
@@ -88,11 +88,11 @@ export const TeamLeadsOppsPage: React.FC = () => {
     if (!data) return;
     if (activeTab === 'leads') {
       const headers = ['Company', 'Contact', 'Rep', 'Status', 'Score', 'Est Value'];
-      const rows = data.leads.map(l => [l.company || 'Unknown', l.contactPerson || 'Unknown', l.assignedRep || 'Unassigned', l.status || 'New', `${l.score || 0}/100`, `$${(l.estimatedValue || 0).toLocaleString()}`]);
+      const rows = (data.leads || []).map(l => [l.company || 'Unknown', l.contactPerson || 'Unknown', l.assignedRep || 'Unassigned', l.status || 'New', `${l.score || 0}/100`, `$${Number(l.estimatedValue || 0).toLocaleString()}`]);
       exportToPdf('Squad Leads & Opportunities', 'Lead Qualification & Squad Allocation Summary', headers, rows, 'Squad_Leads.pdf');
     } else {
       const headers = ['Deal Title', 'Customer', 'Stage', 'Value', 'Prob.', 'Rep'];
-      const rows = data.deals.map(d => [d.title || 'Untitled', d.customer || 'Unknown', d.stage || 'Prospecting', `$${(d.value || 0).toLocaleString()}`, `${d.probability || 0}%`, d.assignedRep || 'Unassigned']);
+      const rows = (data.deals || []).map(d => [d.title || 'Untitled', d.customer || 'Unknown', d.stage || 'Prospecting', `$${Number(d.value || 0).toLocaleString()}`, `${d.probability || 0}%`, d.assignedRep || 'Unassigned']);
       exportToPdf('Squad Active Deals Pipeline', 'Deal Stage & Health Metrics', headers, rows, 'Squad_Deals.pdf');
     }
   };

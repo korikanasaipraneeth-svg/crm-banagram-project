@@ -160,7 +160,7 @@ export const CommunicationsPage: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
                 >
                   <option value="">-- Select Customer --</option>
-                  {customers.map(c => (
+                  {(customers || []).map(c => (
                     <option key={c.id} value={c.id}>{c.company} ({c.name})</option>
                   ))}
                 </select>
