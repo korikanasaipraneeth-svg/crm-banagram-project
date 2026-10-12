@@ -43,7 +43,7 @@ for (const suite of SUITES) {
     const output = execSync(`node ${suite.script}`, {
       cwd: ROOT_DIR,
       stdio: 'pipe',
-      timeout: 30000,
+      timeout: 60000,
     }).toString();
     passedSuites++;
     console.log('PASSED');

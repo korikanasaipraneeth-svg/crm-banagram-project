@@ -224,7 +224,7 @@ export const LoginPage: React.FC = () => {
         )}
 
         {/* Continue with Google Button */}
-        <div className="mb-6">
+        <div className="mb-4">
           <button
             type="button"
             onClick={() => {
@@ -241,6 +241,68 @@ export const LoginPage: React.FC = () => {
             </svg>
             <span>Continue with Google</span>
           </button>
+        </div>
+
+        {/* Quick Demo Role Selector */}
+        <div className="mb-6 p-3.5 rounded-2xl bg-black/25 border border-purple-400/30 backdrop-blur-md">
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[11px] font-bold text-purple-200 uppercase tracking-wider">Demo Quick Access</span>
+            <span className="text-[11px] text-white/80">Pass: <code className="bg-purple-950/80 px-1.5 py-0.5 rounded text-amber-300 font-mono font-bold">Password123!</code></span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('diana.vance@arsp.internal');
+                setPassword('Password123!');
+                setErrorMsg('');
+              }}
+              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
+              title="Platform Admin / Super Admin (diana.vance@arsp.internal)"
+            >
+              <span>Platform Admin</span>
+              <span className="text-[10px] text-purple-300">Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('arthur.p@acme.com');
+                setPassword('Password123!');
+                setErrorMsg('');
+              }}
+              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
+              title="Agency / Org Admin (arthur.p@acme.com)"
+            >
+              <span>Agency Admin</span>
+              <span className="text-[10px] text-purple-300">Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('team.lead@acme.com');
+                setPassword('Password123!');
+                setErrorMsg('');
+              }}
+              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
+              title="Team Lead (team.lead@acme.com)"
+            >
+              <span>Team Lead</span>
+              <span className="text-[10px] text-purple-300">Lead</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('sales.exec@acme.com');
+                setPassword('Password123!');
+                setErrorMsg('');
+              }}
+              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
+              title="Sales Executive / Agent (sales.exec@acme.com)"
+            >
+              <span>Sales Agent</span>
+              <span className="text-[10px] text-purple-300">Agent</span>
+            </button>
+          </div>
         </div>
 
         {/* Divider */}
@@ -286,6 +348,9 @@ export const LoginPage: React.FC = () => {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
             </button>
           </div>
+          <p className="text-[11px] text-purple-200/90 px-3 -mt-2">
+            Demo account password: <span className="font-mono text-amber-300 font-bold">Password123!</span>
+          </p>
 
           {/* Options */}
           <div className="flex items-center justify-between px-1 text-sm text-white/90">

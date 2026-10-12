@@ -115,9 +115,11 @@ class CRMStorageService {
     if (this.currentTenantId !== tenantId) {
       this.currentTenantId = tenantId;
       this.notifyListeners({ type: 'TENANT_CHANGED', tenantId });
-      this.syncWithBackend(tenantId).catch(err => {
-        console.debug('[CRMStorage] Background sync on tenant switch deferred:', err);
-      });
+      if (authApi.getToken()) {
+        this.syncWithBackend(tenantId).catch(err => {
+          console.debug('[CRMStorage] Background sync on tenant switch deferred:', err);
+        });
+      }
     }
   }
 
@@ -176,11 +178,13 @@ class CRMStorageService {
         this.handleRealtimeEvent(event);
       });
 
-      // Perform initial background sync with authoritative backend
+      // Perform initial background sync with authoritative backend only if authenticated
       setTimeout(() => {
-        this.syncWithBackend().catch(err => {
-          console.debug('[CRMStorage] Initial background sync deferred:', err);
-        });
+        if (authApi.getToken()) {
+          this.syncWithBackend().catch(err => {
+            console.debug('[CRMStorage] Initial background sync deferred:', err);
+          });
+        }
       }, 500);
     }
   }
@@ -588,6 +592,12 @@ class CRMStorageService {
 
   // Full synchronization with Authoritative Backend API endpoints
   public async syncWithBackend(tenantId?: string): Promise<{ success: boolean; errors?: string[] }> {
+    const token = authApi.getToken();
+    if (!token) {
+      // User is unauthenticated. Do not issue unauthenticated fetch calls to protected endpoints.
+      return { success: false, errors: ['Authentication token not present. Background sync deferred.'] };
+    }
+
     const effectiveTenant = tenantId || this.getActiveTenantId();
     const headers = getAuthHeaders(effectiveTenant);
     const errors: string[] = [];
