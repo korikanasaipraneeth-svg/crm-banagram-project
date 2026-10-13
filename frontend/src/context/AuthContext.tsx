@@ -145,6 +145,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  // Listen for global 401 unauthorized / session expired events
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      console.warn('[AUTH] Received 401 Unauthorized event. Session expired, clearing credentials.');
+      authApi.clearSession();
+      crmStorage.invalidateCache();
+      setCurrentUser(null);
+    };
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    };
+  }, []);
+
   useEffect(() => {
     if (currentUser) {
       const token = authApi.getToken() || '';

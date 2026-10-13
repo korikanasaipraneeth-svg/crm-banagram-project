@@ -320,6 +320,7 @@ export interface SecurityUserContext {
   department?: string;
   region?: string;
   team?: string;
+  customerId?: string;
 }
 
 export interface AuthorizationContext {
@@ -332,6 +333,7 @@ export interface AuthorizationContext {
   regionId?: string;
   branchId?: string;
   teamId?: string;
+  customerId?: string;
   roleId: string;
   roleName: string;
   permissions: Set<string>;
@@ -400,7 +402,7 @@ const DEMO_SECURITY_CONTEXTS: Record<string, SecurityUserContext> = {
     name: 'Marcus Sterling',
     email: 'dept.head@acme.com',
     role: UserRole.DEPARTMENT_HEAD,
-    tenantId: 'tenant-nexus',
+    tenantId: 'tenant-acme',
     department: 'Enterprise Sales & Revenue',
     region: 'North America',
   },
@@ -457,6 +459,7 @@ const DEMO_SECURITY_CONTEXTS: Record<string, SecurityUserContext> = {
     email: 'rachel.green@vertextech.com',
     role: UserRole.CUSTOMER,
     tenantId: 'tenant-acme',
+    customerId: 'cust-acme-1',
     department: 'Client Procurement',
     region: 'North America',
   },
@@ -528,6 +531,7 @@ export function buildAuthorizationContext(user: SecurityUserContext, authMethod:
     departmentId: user.department,
     regionId: user.region,
     teamId: user.team,
+    customerId: user.customerId,
     roleId: roleName,
     roleName,
     permissions: new Set(permList),
@@ -572,9 +576,21 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
     // Development/demo mode fallback with explicit individual demo tokens
     const isDemoAllowed = process.env.ENABLE_DEMO_AUTH === 'true' && process.env.NODE_ENV !== 'production';
     if (isDemoAllowed && DEMO_SECURITY_CONTEXTS[rawToken]) {
-      return DEMO_SECURITY_CONTEXTS[rawToken];
+      const demoCtx = DEMO_SECURITY_CONTEXTS[rawToken];
+      return {
+        ...demoCtx,
+        tenantId: reqTenant || demoCtx.tenantId,
+      };
     }
     if (isDemoAllowed && (rawToken.startsWith('demo-') || rawToken.startsWith('offline-'))) {
+      if (clientRole) {
+        const matched = Object.values(DEMO_SECURITY_CONTEXTS).find(
+          c => c.role.toLowerCase() === clientRole.toLowerCase()
+        );
+        if (matched) {
+          return { ...matched, tenantId: reqTenant || matched.tenantId, role: clientRole as UserRole };
+        }
+      }
       return DEMO_SECURITY_CONTEXTS['demo-sales-exec-token'] || null;
     }
     return null;
@@ -589,6 +605,7 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
     department: payload.department || reqDept,
     region: payload.region || reqRegion,
     team: payload.team,
+    customerId: payload.customerId || (payload as any).customer_id || (payload as any).accountId || (payload.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined),
   };
 }
 
@@ -596,8 +613,8 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
  * Express Middleware: Requires a valid authenticated user session & attaches AuthorizationContext.
  */
 export async function authenticateToken(req: Request, res: Response, next: NextFunction): Promise<void> {
-  // Allow realtime SSE stream with ticket parameter to pass through to dedicated ticket validator
-  if (req.originalUrl?.includes('/realtime/stream') && req.query?.ticket) {
+  // Allow realtime SSE stream to pass through to dedicated ticket validator and stream handler
+  if (req.originalUrl?.includes('/realtime/stream')) {
     return next();
   }
 

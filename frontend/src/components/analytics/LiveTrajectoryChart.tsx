@@ -152,18 +152,18 @@ export const LiveTrajectoryChart: React.FC<LiveTrajectoryChartProps> = ({
 
   if (coords.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] text-center min-h-[300px]">
-        <TrendingUp className="w-10 h-10 text-slate-300 dark:text-slate-700 mb-2" />
-        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No data available for this range</p>
-        <p className="text-xs text-slate-400 mt-1">Try switching to a longer date range like 90D or 1Y.</p>
+      <div className="flex flex-col items-center justify-center p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] text-center min-h-[180px] sm:min-h-[220px]">
+        <TrendingUp className="w-8 h-8 text-slate-300 dark:text-slate-700 mb-2" />
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No trajectory records for this range</p>
+        <p className="text-xs text-slate-400 mt-0.5">Switch date range or refresh live pipeline data.</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-5 shadow-xs space-y-4 text-left">
+    <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-4 sm:p-5 shadow-xs space-y-3.5 sm:space-y-4 text-left">
       {/* Header and Metric Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
@@ -178,7 +178,7 @@ export const LiveTrajectoryChart: React.FC<LiveTrajectoryChartProps> = ({
         </div>
 
         {/* Metric Switcher Pills */}
-        <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs">
+        <div className="flex items-center overflow-x-auto max-w-full bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs scrollbar-none shrink-0">
           {METRICS.map((metric) => {
             const isActive = activeMetric === metric.key;
             return (
@@ -188,7 +188,7 @@ export const LiveTrajectoryChart: React.FC<LiveTrajectoryChartProps> = ({
                   setActiveMetric(metric.key);
                   setHoveredIdx(null);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition-all whitespace-nowrap text-xs ${
                   isActive
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

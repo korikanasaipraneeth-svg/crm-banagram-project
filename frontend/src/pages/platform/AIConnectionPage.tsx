@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 
 export const AIConnectionPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -24,7 +25,11 @@ export const AIConnectionPage: React.FC = () => {
   const [temperature, setTemperature] = useState<number>(0.2);
   const [defaultModel, setDefaultModel] = useState<string>('gpt-4o');
   const [toastMessage, setToastMessage] = useState<string>('');
-  const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  // Two-Step Verification States
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
+  const [isSaveParamsModalOpen, setIsSaveParamsModalOpen] = useState<boolean>(false);
+  const [isExecutingAction, setIsExecutingAction] = useState<boolean>(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -32,11 +37,21 @@ export const AIConnectionPage: React.FC = () => {
   };
 
   const handleSyncModels = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      showToast('AI Models synchronized successfully from external providers.');
-      setIsLoading(false);
-    }, 1200);
+    setIsSyncModalOpen(true);
+  };
+
+  const handleConfirmSyncModels = async () => {
+    setIsExecutingAction(true);
+    try {
+      const res = await platformAdminApi.syncAIModels();
+      showToast(res.message || 'AI Models synchronized successfully from external providers.');
+      setIsSyncModalOpen(false);
+      loadAIStatus();
+    } catch (err: any) {
+      showToast(`Sync Error: ${err.message}`);
+    } finally {
+      setIsExecutingAction(false);
+    }
   };
 
   const loadAIStatus = async () => {
@@ -58,19 +73,35 @@ export const AIConnectionPage: React.FC = () => {
 
   useEffect(() => {
     loadAIStatus();
+
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event.type === 'AI_CONFIG_UPDATED' || event.type === 'AI_MODELS_SYNCED') {
+        showToast(`Real-Time AI Sync: ${event.type.replace(/_/g, ' ')}`);
+        loadAIStatus();
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
-  const handleSaveConfig = async (e: React.FormEvent) => {
+  const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
+    setIsSaveParamsModalOpen(true);
+  };
+
+  const handleConfirmSaveParams = async () => {
+    setIsExecutingAction(true);
     try {
       await platformAdminApi.updateAIConfig({ temperature, defaultModel });
       showToast('AI parameter configurations successfully updated and synchronized.');
+      setIsSaveParamsModalOpen(false);
       loadAIStatus();
     } catch (err: any) {
       showToast(`Error: ${err.message}`);
     } finally {
-      setIsSaving(false);
+      setIsExecutingAction(false);
     }
   };
 
@@ -240,14 +271,71 @@ export const AIConnectionPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isExecutingAction}
               className="w-full py-2.5 rounded-xl font-bold text-white bg-brand-blue hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
             >
-              {isSaving ? 'Synchronizing...' : 'Save Parameters'}
+              Save Parameters
             </button>
           </form>
         </div>
       </div>
+
+      {/* Two-Step Verification Modal: Commit AI Engine Parameters */}
+      {isSaveParamsModalOpen && (
+        <TwoStepVerificationModal
+          isOpen={isSaveParamsModalOpen}
+          title="Commit Global AI Engine Parameters"
+          subtitle="Two-Step Verification Protocol - Agent Swarm Inference & Model Tuning"
+          targetName={`Model: ${defaultModel} (Temp: ${temperature})`}
+          targetType="AI Engine Config"
+          actionType="config"
+          variant="primary"
+          confirmButtonText="Apply AI Parameters"
+          isLoading={isExecutingAction}
+          impactDescription="Applies runtime temperature and model changes to all autonomous background swarms, customer support bots, and RAG retrieval pipelines system-wide."
+          details={[
+            { label: 'Default LLM Model', value: defaultModel, highlight: true },
+            { label: 'Sampling Temperature', value: `${temperature} (${temperature <= 0.3 ? 'Strict / Factual' : 'Creative'})` },
+            { label: 'Vector Index', value: 'pgvector v0.7.0 (1536-dim embeddings)' },
+            { label: 'Monthly Quota', value: '1,000,000 tokens' },
+          ]}
+          consequences={[
+            'All newly initiated AI inference requests will immediately execute under this configuration.',
+            'Vector knowledge citations and RAG accuracy will reflect the new temperature settings.',
+            'Broadcasts live AI_CONFIG_UPDATED telemetry event to connected admin dashboards.',
+          ]}
+          onConfirm={handleConfirmSaveParams}
+          onCancel={() => setIsSaveParamsModalOpen(false)}
+        />
+      )}
+
+      {/* Two-Step Verification Modal: Sync AI Models */}
+      {isSyncModalOpen && (
+        <TwoStepVerificationModal
+          isOpen={isSyncModalOpen}
+          title="Synchronize AI Model Registry & External Providers"
+          subtitle="Two-Step Verification Protocol - Provider Health & Latency Probe"
+          targetName="AI Models Registry"
+          targetType="Provider Catalog"
+          actionType="deploy"
+          variant="primary"
+          confirmButtonText="Sync External Providers"
+          isLoading={isExecutingAction}
+          impactDescription="Queries external AI endpoint gateways (OpenAI, Anthropic) to re-index available models, refresh token quotas, and calibrate latency diagnostics."
+          details={[
+            { label: 'Providers', value: 'OpenAI GPT-4o, Anthropic Claude 3.5, pgvector Embeddings' },
+            { label: 'Operational Status', value: 'OPERATIONAL', highlight: true },
+            { label: 'Target Action', value: 'Live Provider Handshake & Model Sync' },
+          ]}
+          consequences={[
+            'Refreshes provider capability tokens, fallback routings, and context window limits.',
+            'Updates monthly token consumption metrics in PostgreSQL.',
+            'Emits real-time AI_MODELS_SYNCED event across the Platform SSE stream.',
+          ]}
+          onConfirm={handleConfirmSyncModels}
+          onCancel={() => setIsSyncModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

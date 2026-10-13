@@ -66,7 +66,17 @@ export async function genericInsert(tableName: string, data: any) {
   const values = Object.values(dbData);
   if (keys.length === 0) return null;
   const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-  const query = `INSERT INTO ${tableName} (${keys.join(', ')}) VALUES (${placeholders}) RETURNING *`;
+  let query = `INSERT INTO ${tableName} (${keys.join(', ')}) VALUES (${placeholders})`;
+  if (keys.includes('id')) {
+    const updateCols = keys.filter(k => k !== 'id');
+    if (updateCols.length > 0) {
+      const updateSet = updateCols.map(k => `${k} = EXCLUDED.${k}`).join(', ');
+      query += ` ON CONFLICT (id) DO UPDATE SET ${updateSet}`;
+    } else {
+      query += ` ON CONFLICT (id) DO NOTHING`;
+    }
+  }
+  query += ` RETURNING *`;
   try {
     const res = await pool.query(query, values);
     return mapFromDb(res.rows[0]);

@@ -29,6 +29,7 @@ departmentRouter.get('/events', (req: any, res: any) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
@@ -37,7 +38,20 @@ departmentRouter.get('/events', (req: any, res: any) => {
     try { res.write(': heartbeat\n\n'); } catch (_) {}
   }, 25000);
 
-  req.on('close', () => clearInterval(heartbeat));
+  const eventListener = (event: any) => {
+    try {
+      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (event.department && department && event.department !== department) return;
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  departmentEventEmitter.on('department-update', eventListener);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    departmentEventEmitter.off('department-update', eventListener);
+  });
 });
 
 
@@ -204,8 +218,7 @@ const handleOrdersProducts = async (req: Request, res: Response) => {
   }
 };
 
-departmentRouter.get('/orders-products', handleOrdersProducts);
-departmentRouter.get('/commerce', handleOrdersProducts);
+departmentRouter.get(['/orders', '/orders-products', '/commerce'], handleOrdersProducts);
 
 // 10. Performance & Targets
 departmentRouter.get('/performance', async (req: Request, res: Response) => {

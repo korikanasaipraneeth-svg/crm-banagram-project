@@ -19,10 +19,29 @@ export const ExecutiveCustomersPage: React.FC = () => {
   const loadCustomers = async () => {
     try {
       setLoading(true);
-      const data = await executiveApi.getCustomers();
-      setCustomers(data);
-    } catch (err) {
+      const resData = await executiveApi.getCustomers();
+      const rawList = Array.isArray(resData) ? resData : (Array.isArray((resData as any)?.data) ? (resData as any).data : []);
+      const mappedList: ExecCustomer[] = rawList.map((c: any) => ({
+        id: c.id || `cust-${Date.now()}`,
+        organizationId: c.organizationId || c.tenant_id || 'tenant-acme',
+        companyName: c.companyName || c.company || c.name || 'Enterprise Account',
+        contactPerson: c.contactPerson || c.name || 'Primary Contact',
+        email: c.email || 'client@enterprise.com',
+        phone: c.phone || '+1 (555) 000-0000',
+        industry: c.industry || 'Technology',
+        tier: c.tier || 'Enterprise',
+        ownerId: c.ownerId || c.owner_id || '',
+        status: c.status || 'Active',
+        arr: Number(c.arr || 0),
+        openDealsCount: c.openDealsCount || c.open_deals_count || 0,
+        lastTouchpoint: c.lastTouchpoint || c.last_touchpoint || 'Recent interaction',
+        nextFollowup: c.nextFollowup || c.next_followup || 'Next week',
+        createdAt: c.createdAt || c.created_at || new Date().toISOString(),
+      }));
+      setCustomers(mappedList);
+    } catch (err: any) {
       console.error('Failed to load customers', err);
+      appToast.error(err.message || 'Failed to load customers');
     } finally {
       setLoading(false);
     }
@@ -40,14 +59,16 @@ export const ExecutiveCustomersPage: React.FC = () => {
   }, []);
 
   const handleExportExcel = () => {
+    const list = Array.isArray(customers) ? customers : [];
     const headers = ['Company Name', 'Contact Person', 'Email', 'Phone', 'Industry', 'Tier', 'Status', 'ARR ($)', 'Open Deals Count', 'Last Touchpoint'];
-    const rows = customers.map(c => [c.companyName || 'Unknown', c.contactPerson || 'Unknown', c.email || 'N/A', c.phone || 'N/A', c.industry || 'Unknown', c.tier || 'N/A', c.status || 'N/A', c.arr || 0, c.openDealsCount || 0, c.lastTouchpoint || 'N/A']);
+    const rows = list.map(c => [c.companyName || 'Unknown', c.contactPerson || 'Unknown', c.email || 'N/A', c.phone || 'N/A', c.industry || 'Unknown', c.tier || 'N/A', c.status || 'N/A', c.arr || 0, c.openDealsCount || 0, c.lastTouchpoint || 'N/A']);
     exportToExcel('Executive_Customer_Accounts.xlsx', headers, rows);
   };
 
   const handleExportPdf = () => {
+    const list = Array.isArray(customers) ? customers : [];
     const headers = ['Company', 'Contact', 'Tier', 'Status', 'ARR Value'];
-    const rows = customers.map(c => [c.companyName || 'Unknown', c.contactPerson || 'Unknown', c.tier || 'N/A', c.status || 'N/A', `$${(c.arr || 0).toLocaleString()}`]);
+    const rows = list.map(c => [c.companyName || 'Unknown', c.contactPerson || 'Unknown', c.tier || 'N/A', c.status || 'N/A', `$${Number(c.arr || 0).toLocaleString()}`]);
     exportToPdf('Executive Customer Accounts Portfolio', 'Assigned Active & Expansion Client Accounts', headers, rows, 'Executive_Customers.pdf');
   };
 
@@ -160,12 +181,18 @@ export const ExecutiveCustomersPage: React.FC = () => {
       </div>
 
       {/* Customer Accounts Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {customers.map(c => (
-          <div
-            key={c.id}
-            className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm space-y-4 text-xs hover:border-brand-blue/40 transition-all flex flex-col justify-between hover:shadow-lg"
-          >
+      {(Array.isArray(customers) ? customers : []).length === 0 ? (
+        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark space-y-2">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No active assigned accounts found</p>
+          <p className="text-xs text-slate-400">Newly assigned accounts or converted leads will appear in your executive desk.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {(Array.isArray(customers) ? customers : []).map(c => (
+            <div
+              key={c.id}
+              className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm space-y-4 text-xs hover:border-brand-blue/40 transition-all flex flex-col justify-between hover:shadow-lg"
+            >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Badge variant={c.status === 'Active' ? 'success' : 'warning'} size="xs">
@@ -207,10 +234,11 @@ export const ExecutiveCustomersPage: React.FC = () => {
               >
                 Inspect 360° Profile &rarr;
               </Button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* 360 Modal */}
       {selected360 && (

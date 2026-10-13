@@ -38,7 +38,7 @@ export const RegionalDashboardPage: React.FC = () => {
 
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isLiveConnected, setIsLiveConnected] = useState<boolean>(true);
+  const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string>('');
 
@@ -70,6 +70,10 @@ export const RegionalDashboardPage: React.FC = () => {
     const unsubscribe = regionalApi.subscribeToRegionalEvents(regionName, (event) => {
       if (event.type === 'CONNECTED') {
         setIsLiveConnected(true);
+      } else if (event.type === 'DISCONNECTED') {
+        setIsLiveConnected(false);
+      } else if (event.type === 'heartbeat' || event.type === 'ping' || event.type === 'handshake') {
+        return;
       } else {
         showToast(`Regional Event: ${event.type.replace(/_/g, ' ')}`);
         loadOverview();
@@ -80,6 +84,30 @@ export const RegionalDashboardPage: React.FC = () => {
       unsubscribe();
     };
   }, [regionName, tenantId]);
+
+  if (isLoading && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <div className="w-9 h-9 border-3 border-brand-blue border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs text-slate-500 font-medium">Loading {regionName} Regional Command State...</p>
+      </div>
+    );
+  }
+
+  if (!data && errorMsg && !isLoading) {
+    return (
+      <div className="p-12 text-center max-w-lg mx-auto space-y-4 my-12">
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h3 className="text-lg font-bold text-slate-900 dark:text-white">Unable to Load Regional Operations</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{errorMsg}</p>
+        <Button variant="primary" onClick={loadOverview} icon={<RefreshCw className="w-4 h-4" />}>
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
 
   const metrics: RegionalMetrics = data?.metrics || {
     totalUsers: 0,
@@ -120,9 +148,13 @@ export const RegionalDashboardPage: React.FC = () => {
             <span className="text-xs text-slate-300 font-mono flex items-center gap-1">
               &bull; Region: <strong className="text-white">{regionName} Commercial</strong>
             </span>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {isLiveConnected ? 'Live Real-Time Active' : 'Connecting...'}
+            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+              isLiveConnected
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isLiveConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+              {isLiveConnected ? 'Live Real-Time Active' : 'Connecting to Live Engine...'}
             </div>
           </div>
           <h1 className="text-2xl lg:text-3xl font-extrabold font-heading text-white tracking-tight">
@@ -154,9 +186,14 @@ export const RegionalDashboardPage: React.FC = () => {
 
       {/* Error state */}
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 shrink-0" />
-          <p className="text-xs font-semibold">{errorMsg}</p>
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <p className="text-xs font-semibold">{errorMsg}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={loadOverview}>
+            Retry
+          </Button>
         </div>
       )}
 
@@ -164,7 +201,7 @@ export const RegionalDashboardPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           title="Regional Territory Pipeline"
-          value={isLoading ? '...' : `$${(metrics.regionalPipeline / 1000).toFixed(1)}k`}
+          value={isLoading ? '...' : `$${((Number(metrics.regionalPipeline) || 0) / 1000).toFixed(1)}k`}
           change="+18% YoY"
           changeType="positive"
           icon={<Globe className="w-5 h-5 text-brand-blue" />}

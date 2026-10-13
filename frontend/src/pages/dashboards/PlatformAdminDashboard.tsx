@@ -8,7 +8,6 @@ import {
   SecurityEvent,
   AuditLog,
   PlatformConfigSetting,
-  DEFAULT_DASHBOARD_OVERVIEW,
 } from '../../services/platformAdminApi';
 import {
   Building2,
@@ -51,6 +50,8 @@ import { LiveTrajectoryChart } from '../../components/analytics/LiveTrajectoryCh
 import { ThreeDPieChart } from '../../components/analytics/ThreeDPieChart';
 import { LeadFunnelChart } from '../../components/analytics/LeadFunnelChart';
 import { ThreeDBarChart } from '../../components/analytics/ThreeDBarChart';
+import { DashboardTabBar, TabItem } from '../../components/common/DashboardTabBar';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 
 type ActiveTab = 'overview' | 'organizations' | 'users' | 'security' | 'monitoring' | 'config' | 'audit' | 'crm';
 
@@ -74,6 +75,8 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
   const [overview, setOverview] = useState<DashboardOverviewResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [tabError, setTabError] = useState<string>('');
+  const [isStaleData, setIsStaleData] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isRealTimeConnected, setIsRealTimeConnected] = useState<boolean>(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string>(new Date().toLocaleTimeString());
@@ -111,6 +114,14 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
   const [configurations, setConfigurations] = useState<PlatformConfigSetting[]>([]);
   const [editingConfigKey, setEditingConfigKey] = useState<string | null>(null);
   const [editingConfigVal, setEditingConfigVal] = useState<string>('');
+
+  // Two-Step Action Verification States
+  const [orgVerifyTarget, setOrgVerifyTarget] = useState<{ org: PlatformOrganization; nextStatus: 'ACTIVE' | 'SUSPENDED' } | null>(null);
+  const [isUpdatingOrgStatus, setIsUpdatingOrgStatus] = useState<boolean>(false);
+  const [configVerifyTarget, setConfigVerifyTarget] = useState<{ key: string; oldValue: string; newValue: string; category?: string } | null>(null);
+  const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
+  const [userSecurityVerifyTarget, setUserSecurityVerifyTarget] = useState<{ user: PlatformUser; action: 'block' | 'unblock' } | null>(null);
+  const [isExecutingSecurityAction, setIsExecutingSecurityAction] = useState<boolean>(false);
 
   // Monitoring View State
   const [monitoringData, setMonitoringData] = useState<any>(null);
@@ -247,19 +258,33 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
     try {
       const data = await platformAdminApi.getDashboardOverview();
       setOverview(data);
-      setOrgsList(data.organizations?.list || DEFAULT_DASHBOARD_OVERVIEW.organizations.list);
-      setSecurityEvents(data.security?.recentEvents || DEFAULT_DASHBOARD_OVERVIEW.security.recentEvents);
-      setAuditLogs(data.audit || DEFAULT_DASHBOARD_OVERVIEW.audit);
+      setOrgsList(Array.isArray(data.organizations?.list) ? data.organizations.list : []);
+      setSecurityEvents(Array.isArray(data.security?.recentEvents) ? data.security.recentEvents : []);
+      setAuditLogs(Array.isArray(data.audit) ? data.audit : []);
       setLastRefreshedAt(new Date().toLocaleTimeString());
       setErrorMsg('');
+      setIsStaleData(false);
     } catch (err: any) {
-      console.warn('[PlatformAdminDashboard] Using local fallback overview:', err);
-      setOverview(prev => prev || DEFAULT_DASHBOARD_OVERVIEW);
-      setOrgsList(DEFAULT_DASHBOARD_OVERVIEW.organizations.list);
-      setSecurityEvents(DEFAULT_DASHBOARD_OVERVIEW.security.recentEvents);
-      setAuditLogs(DEFAULT_DASHBOARD_OVERVIEW.audit);
-      setLastRefreshedAt(new Date().toLocaleTimeString());
-      setErrorMsg('');
+      const msg = err?.message || 'Failed to connect to Platform Administration API. Please verify backend service and session credentials.';
+      console.warn('[PlatformAdminDashboard] API error loading overview:', err);
+      setErrorMsg(msg);
+      setOverview(prev => {
+        if (prev) {
+          setIsStaleData(true);
+          return prev;
+        }
+        const fallback = platformAdminApi.getFallbackOverview();
+        setOrgsList(Array.isArray(fallback.organizations?.list) ? fallback.organizations.list : []);
+        setSecurityEvents(Array.isArray(fallback.security?.recentEvents) ? fallback.security.recentEvents : []);
+        setAuditLogs(Array.isArray(fallback.audit) ? fallback.audit : []);
+        setIsStaleData(true);
+        return fallback;
+      });
+
+      // Auto-retry live sync quietly once backend service is ready
+      setTimeout(() => {
+        loadDashboardData(true);
+      }, 3500);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -273,6 +298,8 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
     // Subscribe to Server-Sent Events (SSE)
     const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
       setIsRealTimeConnected(true);
+      setIsStaleData(false);
+      setErrorMsg('');
       if (event.type === 'ORGANIZATION_CREATED' || event.type === 'ORGANIZATION_STATUS_CHANGED') {
         showToast(`Real-Time Event: ${event.type.replace(/_/g, ' ')}`);
         loadDashboardData(true);
@@ -282,9 +309,16 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
       } else if (event.type === 'CONFIGURATION_UPDATED') {
         showToast(`Config Updated: ${event.data.key}`);
         loadDashboardData(true);
-      } else if (event.type === 'USER_STATUS_CHANGED') {
-        showToast(`User Status Updated: ${event.data.id}`);
+      } else if (
+        event.type === 'USER_STATUS_CHANGED' ||
+        event.type === 'USER_BLOCKED_SECURITY_ENFORCEMENT' ||
+        event.type === 'USER_UNBLOCKED_RESTORED'
+      ) {
+        showToast(`Security Event: ${event.type.replace(/_/g, ' ')} (${event.data?.name || event.data?.id})`);
         loadDashboardData(true);
+        platformAdminApi.getUsers().then(res => {
+          if (res?.users) setUsersList(res.users);
+        }).catch(() => {});
       }
     });
 
@@ -301,37 +335,38 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
 
   // Lazy loaders for specialized sub-views
   useEffect(() => {
+    setTabError('');
     if (activeTab === 'organizations') {
       platformAdminApi.getOrganizations({ search: orgSearch, status: orgStatusFilter, tier: orgTierFilter })
-        .then(res => setOrgsList(res.organizations))
-        .catch(console.error);
+        .then(res => setOrgsList(Array.isArray(res.organizations) ? res.organizations : []))
+        .catch(err => setTabError(err?.message || 'Failed to load organization records from backend API.'));
     } else if (activeTab === 'users') {
       platformAdminApi.getUsers({ search: userSearch, role: userRoleFilter })
-        .then(res => setUsersList(res.users))
-        .catch(console.error);
+        .then(res => setUsersList(Array.isArray(res.users) ? res.users : []))
+        .catch(err => setTabError(err?.message || 'Failed to load user directory from backend API.'));
     } else if (activeTab === 'security') {
       platformAdminApi.getSecurityEvents()
-        .then(res => setSecurityEvents(res.events))
-        .catch(console.error);
+        .then(res => setSecurityEvents(Array.isArray(res.events) ? res.events : []))
+        .catch(err => setTabError(err?.message || 'Failed to load security event logs from backend API.'));
       platformAdminApi.getUsers()
-        .then(res => setUsersList(res.users))
-        .catch(console.error);
+        .then(res => setUsersList(Array.isArray(res.users) ? res.users : []))
+        .catch(() => {});
     } else if (activeTab === 'audit') {
       platformAdminApi.getAuditLogs({ search: auditSearch })
-        .then(res => setAuditLogs(res.logs))
-        .catch(console.error);
+        .then(res => setAuditLogs(Array.isArray(res.logs) ? res.logs : []))
+        .catch(err => setTabError(err?.message || 'Failed to load audit logs from backend API.'));
     } else if (activeTab === 'config') {
       platformAdminApi.getConfiguration()
-        .then(res => setConfigurations(res.configurations))
-        .catch(console.error);
+        .then(res => setConfigurations(Array.isArray(res.configurations) ? res.configurations : []))
+        .catch(err => setTabError(err?.message || 'Failed to load platform configuration from backend API.'));
     } else if (activeTab === 'monitoring') {
       platformAdminApi.getMonitoringTelemetry()
         .then(res => setMonitoringData(res))
-        .catch(console.error);
+        .catch(err => setTabError(err?.message || 'Failed to load system diagnostics from backend API.'));
     } else if (activeTab === 'crm') {
       platformAdminApi.getCRMPlatformSummary()
         .then(res => setCrmSummary(res.metrics))
-        .catch(console.error);
+        .catch(err => setTabError(err?.message || 'Failed to load CRM platform summary from backend API.'));
     }
   }, [activeTab, orgSearch, orgStatusFilter, orgTierFilter, userSearch, userRoleFilter, auditSearch]);
 
@@ -453,9 +488,55 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
       showToast(`Setting ${key} updated.`);
       setEditingConfigKey(null);
       platformAdminApi.getConfiguration().then(res => setConfigurations(res.configurations));
-      loadDashboardData(true);
     } catch (err: any) {
       showToast(`Error: ${err.message}`);
+    }
+  };
+
+  const handleConfirmOrgStatus = async () => {
+    if (!orgVerifyTarget) return;
+    setIsUpdatingOrgStatus(true);
+    try {
+      await handleToggleOrgStatus(orgVerifyTarget.org.id, orgVerifyTarget.org.status);
+      setOrgVerifyTarget(null);
+    } catch (err: any) {
+      showToast(`Error: ${err.message}`);
+    } finally {
+      setIsUpdatingOrgStatus(false);
+    }
+  };
+
+  const handleConfirmSecurityAction = async () => {
+    if (!userSecurityVerifyTarget) return;
+    setIsExecutingSecurityAction(true);
+    try {
+      await handleBlockUserInSecurity(
+        userSecurityVerifyTarget.user.id,
+        userSecurityVerifyTarget.action === 'block' ? 'Active' : 'Suspended'
+      );
+      setUserSecurityVerifyTarget(null);
+    } catch (err: any) {
+      showToast(`Security Action Error: ${err.message}`);
+    } finally {
+      setIsExecutingSecurityAction(false);
+    }
+  };
+
+  const handleConfirmConfigSave = async () => {
+    if (!configVerifyTarget) return;
+    setIsSavingConfig(true);
+    try {
+      await platformAdminApi.updateConfiguration(configVerifyTarget.key, configVerifyTarget.newValue);
+      showToast(`Global Platform Setting ${configVerifyTarget.key} successfully updated!`);
+      setEditingConfigKey(null);
+      setConfigVerifyTarget(null);
+      const res = await platformAdminApi.getConfiguration();
+      setConfigurations(res.configurations);
+      loadDashboardData(true);
+    } catch (err: any) {
+      showToast(`Configuration Error: ${err.message}`);
+    } finally {
+      setIsSavingConfig(false);
     }
   };
 
@@ -528,18 +609,55 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
         </div>
       </div>
 
-      {/* Error Alert Banner */}
-      {errorMsg && (
+      {/* Error & Stale Data Alert Banners */}
+      {errorMsg && isStaleData && (
         <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-500/30 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200 shadow-xs">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-            <span className="font-semibold">{errorMsg}</span>
+            <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>
+              <strong>Cached Snapshot:</strong> Real-time telemetry sync failed ({errorMsg}). Displaying verified cached data from {lastRefreshedAt}.
+            </span>
           </div>
           <button
             onClick={() => loadDashboardData()}
-            className="px-2.5 py-1 rounded-lg bg-amber-500/20 font-bold hover:bg-amber-500/30 transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-amber-500/20 font-bold hover:bg-amber-500/30 transition-colors shrink-0"
           >
             Retry Live Sync
+          </button>
+        </div>
+      )}
+
+      {errorMsg && !isStaleData && !overview && (
+        <div className="p-4 rounded-2xl bg-red-500/10 dark:bg-red-950/30 border border-red-500/30 flex items-center justify-between text-xs text-red-900 dark:text-red-200 shadow-xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+            <span>
+              <strong>API Error:</strong> {errorMsg}
+            </span>
+          </div>
+          <button
+            onClick={() => loadDashboardData()}
+            className="px-2.5 py-1 rounded-lg bg-red-500/20 font-bold hover:bg-red-500/30 transition-colors shrink-0"
+          >
+            Retry Live Sync
+          </button>
+        </div>
+      )}
+
+      {tabError && (
+        <div className="p-4 rounded-2xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-500/30 flex items-center justify-between text-xs text-rose-900 dark:text-rose-200 shadow-xs">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+            <span>{tabError}</span>
+          </div>
+          <button
+            onClick={() => {
+              setTabError('');
+              loadDashboardData(true);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-rose-500/20 font-bold hover:bg-rose-500/30 transition-colors shrink-0"
+          >
+            Retry
           </button>
         </div>
       )}
@@ -547,40 +665,43 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
       {/* ==============================================================================
           2. PLATFORM ADMIN NAVIGATION TABS (All 12 Responsibilities)
           ============================================================================== */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-none gap-2 text-xs font-semibold">
-        {[
-          { key: 'overview', label: 'Platform Overview', icon: Activity },
-          { key: 'organizations', label: `Organizations (${overview?.organizations.total ?? 0})`, icon: Building2 },
-          { key: 'users', label: `Users & Access (${overview?.users.total ?? 0})`, icon: Users },
-          { key: 'security', label: `Security Center (${overview?.security.alertsCount ?? 0})`, icon: ShieldAlert },
-          { key: 'monitoring', label: 'Health & Diagnostics', icon: Server },
-          { key: 'config', label: 'Platform Configuration', icon: Sliders },
-          { key: 'audit', label: 'Audit Trail', icon: FileText },
-          { key: 'crm', label: 'Cross-Tenant CRM', icon: TrendingUp },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key as ActiveTab)}
-              className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-                isActive
-                  ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-                  : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <DashboardTabBar
+        className="overflow-x-auto scrollbar-none whitespace-nowrap"
+        tabs={[
+          { id: 'overview', label: 'Platform Overview', icon: Activity },
+          { id: 'organizations', label: 'Organizations', icon: Building2, badge: overview?.organizations.total ?? 0 },
+          { id: 'users', label: 'Users & Access', icon: Users, badge: overview?.users.total ?? 0 },
+          { id: 'security', label: 'Security Center', icon: ShieldAlert, badge: overview?.security.alertsCount ?? 0 },
+          { id: 'monitoring', label: 'Health & Diagnostics', icon: Server },
+          { id: 'config', label: 'Platform Configuration', icon: Sliders },
+          { id: 'audit', label: 'Audit Trail', icon: FileText },
+          { id: 'crm', label: 'Cross-Tenant CRM', icon: TrendingUp },
+        ]}
+        activeTab={activeTab}
+        onChangeTab={(id) => setActiveTab(id as ActiveTab)}
+      />
 
       {/* ==============================================================================
           TAB 1: PLATFORM OVERVIEW (Bento-Grid Command Center)
           ============================================================================== */}
-      {activeTab === 'overview' && (
+      {activeTab === 'overview' && !overview && !isLoading && errorMsg && (
+        <div className="p-10 rounded-3xl border border-red-500/30 bg-red-500/5 dark:bg-red-950/20 text-center space-y-4 my-6 animate-in fade-in">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Platform Telemetry Unavailable</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">{errorMsg}</p>
+          </div>
+          <div className="pt-2">
+            <Button variant="primary" size="sm" onClick={() => loadDashboardData()} icon={<RefreshCw className="w-3.5 h-3.5" />}>
+              Retry Live Telemetry
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'overview' && overview && (
         <div className="space-y-6 animate-in fade-in duration-150">
           
           {/* Top Real KPI Cards */}
@@ -1078,7 +1199,10 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                         </td>
                         <td className="py-3.5 text-right">
                           <button
-                            onClick={() => handleToggleOrgStatus(org.id, org.status)}
+                            onClick={() => setOrgVerifyTarget({
+                              org,
+                              nextStatus: org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
+                            })}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                               org.status === 'ACTIVE'
                                 ? 'border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
@@ -1313,7 +1437,10 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                           </td>
                           <td className="py-3.5 text-right">
                             <button
-                              onClick={() => handleBlockUserInSecurity(u.id, !isBlocked ? 'Active' : 'Suspended')}
+                              onClick={() => setUserSecurityVerifyTarget({
+                                user: u,
+                                action: !isBlocked ? 'block' : 'unblock',
+                              })}
                               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border shadow-xs transition-all flex items-center gap-1.5 ml-auto ${
                                 !isBlocked
                                   ? 'border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500'
@@ -1497,8 +1624,15 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                           className="px-2.5 py-1.5 rounded-lg border border-brand-blue bg-white dark:bg-slate-900 text-xs font-mono"
                         />
                         <button
-                          onClick={() => handleSaveConfig(cfg.key)}
-                          className="px-2.5 py-1.5 rounded-lg bg-brand-blue text-white font-bold"
+                          onClick={() => {
+                            setConfigVerifyTarget({
+                              key: cfg.key,
+                              oldValue: cfg.value,
+                              newValue: editingConfigVal,
+                              category: cfg.category,
+                            });
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-brand-blue text-white font-bold hover:bg-blue-700 transition-colors"
                         >
                           Save
                         </button>
@@ -1811,6 +1945,122 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
         </div>
       )}
 
+      {/* Two-Step Verification Modal: Organization Suspend/Activate */}
+      {orgVerifyTarget && (
+        <TwoStepVerificationModal
+          isOpen={!!orgVerifyTarget}
+          title={
+            orgVerifyTarget.nextStatus === 'SUSPENDED'
+              ? `Suspend Organization: ${orgVerifyTarget.org.name}`
+              : `Activate Organization: ${orgVerifyTarget.org.name}`
+          }
+          targetName={`${orgVerifyTarget.org.name} (${orgVerifyTarget.org.id})`}
+          targetType="Organization Tenant"
+          actionType="suspend"
+          variant={orgVerifyTarget.nextStatus === 'SUSPENDED' ? 'danger' : 'success'}
+          requireTextConfirmation={orgVerifyTarget.nextStatus === 'SUSPENDED'}
+          confirmationKeyword="SUSPEND"
+          confirmButtonText={
+            orgVerifyTarget.nextStatus === 'SUSPENDED'
+              ? 'Confirm & Suspend Organization'
+              : 'Confirm & Activate Organization'
+          }
+          isLoading={isUpdatingOrgStatus}
+          impactDescription={
+            orgVerifyTarget.nextStatus === 'SUSPENDED'
+              ? `Suspending this enterprise organization immediately revokes active user sessions, freezes tenant APIs, and halts automated cron tasks across tenant domain "${orgVerifyTarget.org.domain}".`
+              : `Activating this enterprise organization restores active user sessions, enables APIs, and unblocks all tenant workflows across tenant domain "${orgVerifyTarget.org.domain}".`
+          }
+          details={[
+            { label: 'Organization ID', value: orgVerifyTarget.org.id },
+            { label: 'Domain', value: orgVerifyTarget.org.domain },
+            { label: 'Subscription Tier', value: orgVerifyTarget.org.tier },
+            { label: 'Active State', value: `${orgVerifyTarget.org.status} -> ${orgVerifyTarget.nextStatus}`, highlight: true },
+          ]}
+          consequences={
+            orgVerifyTarget.nextStatus === 'SUSPENDED'
+              ? [
+                  'Immediately revokes JWT authentication for all users under this tenant.',
+                  'Commits the SUSPENDED status to the authoritative PostgreSQL database.',
+                  'Broadcasts real-time SSE security telemetry across all active admin sessions.',
+                ]
+              : [
+                  'Restores login capabilities and API token validation for tenant users.',
+                  'Updates the authoritative status to ACTIVE in PostgreSQL.',
+                  'Broadcasts real-time activation event via platform SSE stream.',
+                ]
+          }
+          onConfirm={handleConfirmOrgStatus}
+          onCancel={() => setOrgVerifyTarget(null)}
+        />
+      )}
+
+      {/* Two-Step Verification Modal: Global Platform Configuration Update */}
+      {configVerifyTarget && (
+        <TwoStepVerificationModal
+          isOpen={!!configVerifyTarget}
+          title={`Update Global Parameter: ${configVerifyTarget.key}`}
+          targetName={configVerifyTarget.key}
+          targetType="Platform Parameter"
+          actionType="config"
+          variant="warning"
+          confirmButtonText="Apply Global Parameter Policy"
+          isLoading={isSavingConfig}
+          impactDescription="Modifying this global configuration parameter directly updates runtime system behavior, security thresholds, and authentication policies across all multi-tenant organizations."
+          details={[
+            { label: 'Parameter Key', value: configVerifyTarget.key },
+            { label: 'Category', value: configVerifyTarget.category || 'Security' },
+            { label: 'Current Value', value: configVerifyTarget.oldValue },
+            { label: 'Proposed New Value', value: configVerifyTarget.newValue, highlight: true },
+          ]}
+          consequences={[
+            'Applies new parameter value across all tenants and background workers immediately.',
+            'Generates an immutable security audit event with actor identity Diana Vance.',
+            'Broadcasts real-time telemetry update event via Platform SSE stream.',
+          ]}
+          onConfirm={handleConfirmConfigSave}
+          onCancel={() => setConfigVerifyTarget(null)}
+        />
+      )}
+
+      {/* Two-Step Verification Modal: User Account Security Action (Block / Unblock) */}
+      {userSecurityVerifyTarget && (
+        <TwoStepVerificationModal
+          isOpen={!!userSecurityVerifyTarget}
+          title={userSecurityVerifyTarget.action === 'block' ? 'Enforce 360° Account Suspension' : 'Restore User Enterprise Access'}
+          subtitle={userSecurityVerifyTarget.action === 'block' ? 'Two-Step Verification Protocol - Immediate Token Revocation & Socket Severing' : 'Two-Step Verification Protocol - Security Clearance & Account Re-enablement'}
+          targetName={userSecurityVerifyTarget.user.name}
+          targetType="User Account"
+          actionType="delete"
+          variant={userSecurityVerifyTarget.action === 'block' ? 'danger' : 'primary'}
+          confirmButtonText={userSecurityVerifyTarget.action === 'block' ? 'Enforce Immediate Block' : 'Restore User Access'}
+          requireTextConfirmation={userSecurityVerifyTarget.action === 'block'}
+          confirmationKeyword="BLOCK"
+          isLoading={isExecutingSecurityAction}
+          impactDescription={userSecurityVerifyTarget.action === 'block'
+            ? `Suspending ${userSecurityVerifyTarget.user.name} (${userSecurityVerifyTarget.user.email}) immediately revokes all active JWT credentials, terminates live SSE streams, and blocks authentication across all devices.`
+            : `Restoring ${userSecurityVerifyTarget.user.name} (${userSecurityVerifyTarget.user.email}) re-enables login privileges and resets failed authentication counter.`}
+          details={[
+            { label: 'User Name', value: userSecurityVerifyTarget.user.name },
+            { label: 'Corporate Email', value: userSecurityVerifyTarget.user.email },
+            { label: 'Role', value: userSecurityVerifyTarget.user.role },
+            { label: 'Organization', value: userSecurityVerifyTarget.user.organizationName || userSecurityVerifyTarget.user.organizationId },
+            { label: 'Current Status', value: userSecurityVerifyTarget.user.status },
+            { label: 'Action to Apply', value: userSecurityVerifyTarget.action === 'block' ? 'SUSPEND / REVOKE' : 'ACTIVE / RESTORE', highlight: true },
+          ]}
+          consequences={userSecurityVerifyTarget.action === 'block' ? [
+            'All active JWT tokens and sessions will be invalidated immediately across the enterprise.',
+            'Real-time WebSocket and SSE listeners will be disconnected with immediate effect.',
+            'A high-severity immutable security audit event will be recorded and broadcast to all platform administrators.',
+          ] : [
+            'User will immediately be permitted to sign into the enterprise CRM system.',
+            'Account status in PostgreSQL database will be marked as ACTIVE.',
+            'Audit log entry will record the restoration of user credentials.',
+          ]}
+          onConfirm={handleConfirmSecurityAction}
+          onCancel={() => setUserSecurityVerifyTarget(null)}
+        />
+      )}
     </div>
   );
 };

@@ -8,12 +8,23 @@ import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { DollarSign, Briefcase, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { AdvanceDealModal } from '../../components/crm/AdvanceDealModal';
 
 export const ExecutiveDealsPage: React.FC = () => {
   const { currentUser } = useAuth();
   const [deals, setDeals] = useState<ExecDeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [liveSynced, setLiveSynced] = useState(false);
+  const [selectedDealForAdvance, setSelectedDealForAdvance] = useState<{
+    id: string;
+    title: string;
+    customer: string;
+    value: number;
+    stage: string;
+    owner?: string;
+    closeDate?: string;
+  } | null>(null);
+  const [showAdvanceModal, setShowAdvanceModal] = useState(false);
 
   const loadDeals = async () => {
     try {

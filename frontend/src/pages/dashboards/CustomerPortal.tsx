@@ -51,7 +51,9 @@ export const CustomerPortal: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'overview';
 
-  const customerId = currentUser?.customerId || 'cust-101';
+  // Customer identity resolution: strict binding to verified user profile
+  const isCustomerUser = currentUser?.role === 'Customer' || currentUser?.role === 'Customer / Client' || currentUser?.role === 'Customer Account';
+  const customerId = currentUser?.customerId || (!isCustomerUser ? 'cust-101' : '');
   const [purchasingProduct, setPurchasingProduct] = useState<Product | null>(null);
   const [negotiationProduct, setNegotiationProduct] = useState<Product | null>(null);
   const [contactSalesDeal, setContactSalesDeal] = useState<Deal | null>(null);
@@ -179,6 +181,20 @@ export const CustomerPortal: React.FC = () => {
   };
 
   const totalSpent = orders.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
+
+  if (isCustomerUser && !customerId) {
+    return (
+      <div className="p-12 text-center max-w-lg mx-auto my-12 space-y-4 rounded-3xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-950/20">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Customer Account Not Linked</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Your user profile is not linked to an authorized enterprise customer account. Customer isolation rules strictly prohibit access to unassociated customer records.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 text-left pb-16">

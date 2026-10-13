@@ -27,6 +27,7 @@ teamRouter.get('/events', (req: any, res: any) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
@@ -147,7 +148,7 @@ teamRouter.patch('/tasks/:id/checklists/:checkId', handleChecklistToggle);
 // ==============================================================================
 // 3. Leads & Opportunities
 // ==============================================================================
-teamRouter.get('/leads-opportunities', async (req: Request, res: Response) => {
+teamRouter.get(['/leads-opportunities', '/leads', '/opportunities'], async (req: Request, res: Response) => {
   try {
     const { tenantId } = (req as any).user;
     const data = await TeamService.getLeadsAndOpportunities(tenantId);
@@ -171,7 +172,7 @@ teamRouter.post('/leads/:id/reassign', async (req: Request, res: Response) => {
 // ==============================================================================
 // 4. Customers & Follow-ups
 // ==============================================================================
-teamRouter.get('/customers-followups', async (req: Request, res: Response) => {
+teamRouter.get(['/customers-followups', '/customers', '/followups'], async (req: Request, res: Response) => {
   try {
     const { tenantId } = (req as any).user;
     const data = await TeamService.getCustomersAndFollowups(tenantId);
@@ -240,7 +241,7 @@ teamRouter.post('/escalations', async (req: Request, res: Response) => {
 // ==============================================================================
 // 6. Performance & Targets
 // ==============================================================================
-teamRouter.get('/performance-targets', async (req: Request, res: Response) => {
+teamRouter.get(['/performance-targets', '/performance', '/targets'], async (req: Request, res: Response) => {
   try {
     const { tenantId } = (req as any).user;
     const data = await TeamService.getPerformanceAndTargets(tenantId);
@@ -412,7 +413,7 @@ teamRouter.post('/calendar', async (req: Request, res: Response) => {
 // ==============================================================================
 // 11. Work Assignment & Distribution
 // ==============================================================================
-teamRouter.get('/work-distribution', async (req: Request, res: Response) => {
+teamRouter.get(['/work-distribution', '/work-assignment', '/assignments'], async (req: Request, res: Response) => {
   try {
     const { tenantId } = (req as any).user;
     const data = await TeamService.getWorkDistribution(tenantId);

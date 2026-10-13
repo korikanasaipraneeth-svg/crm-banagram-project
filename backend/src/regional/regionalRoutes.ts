@@ -126,7 +126,7 @@ regionalRouter.patch('/targets/:id', async (req: Request, res: Response) => {
 });
 
 // 6. Teams & Performance
-regionalRouter.get('/teams-performance', async (req: Request, res: Response) => {
+regionalRouter.get(['/teams-performance', '/teams'], async (req: Request, res: Response) => {
   try {
     const { tenantId, regionName } = req as any;
     const data = await RegionalService.getTeamsAndPerformance(tenantId, regionName);

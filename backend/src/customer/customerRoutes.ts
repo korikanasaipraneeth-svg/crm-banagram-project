@@ -7,9 +7,108 @@ import { authenticateToken, requireRoles, requireTenantIsolation, UserRole } fro
 import { parsePaginationAndSort } from '../core/pagination.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
+// SECURE GLOBAL MIDDLEWARE PIPELINE
 customerRouter.use(authenticateToken);
 customerRouter.use(requireRoles(...['Customer', 'Customer / Client', 'Customer Account', 'Sales Executive', 'Sales Representative', 'BDE', 'Business Development Executive', 'Team Lead', 'Team Manager', 'Sales Manager', 'Regional Manager', 'Department Head', 'Organization Admin', 'Platform Admin']));
 customerRouter.use(requireTenantIsolation);
+
+export function isCustomerRole(role?: string): boolean {
+  if (!role) return false;
+  return role === 'Customer' ||
+         role === 'Customer / Client' ||
+         role === 'Customer Account' ||
+         role === UserRole.CUSTOMER;
+}
+
+/**
+ * Enterprise Server-Side Customer Account Isolation Middleware.
+ * Guarantees that any user possessing a Customer role can only access, view,
+ * update, or transact on records associated strictly with their assigned customer account.
+ */
+export function requireCustomerAccountIsolation(req: Request, res: Response, next: NextFunction): void {
+  const user = (req as any).user;
+  if (!user) {
+    res.status(401).json({ success: false, code: 'AUTH_REQUIRED', message: 'Authentication required' });
+    return;
+  }
+
+  // Non-customer roles (Internal staff, Admins, Sales) proceed with tenant/RBAC controls
+  if (!isCustomerRole(user.role)) {
+    return next();
+  }
+
+  // Customer users MUST have an assigned customerId associated with their profile
+  if (!user.customerId) {
+    res.status(403).json({
+      success: false,
+      code: 'CUSTOMER_NOT_LINKED',
+      message: 'Forbidden: No authorized customer account is associated with this user session.',
+    });
+    return;
+  }
+
+  // If the request specifies an account ID via path, route params, or query, it MUST match the user's assigned customerId
+  const urlPath = req.path || req.url || req.originalUrl || '';
+  const pathMatch = urlPath.match(/\/accounts\/([^/?#]+)/i);
+  const pathAccountId = pathMatch ? pathMatch[1] : undefined;
+  const requestedAccountId = req.params?.id || pathAccountId || (req.query?.accountId as string) || (req.query?.id as string);
+  if (requestedAccountId && requestedAccountId !== user.customerId) {
+    res.status(403).json({
+      success: false,
+      code: 'CUSTOMER_ISOLATION_VIOLATION',
+      message: 'Forbidden: Cross-customer record access is strictly prohibited.',
+    });
+    return;
+  }
+
+  // If request has a body with accountId or customerId, prevent cross-customer tampering or spoofing
+  if (req.body && typeof req.body === 'object') {
+    if (req.body.accountId && req.body.accountId !== user.customerId) {
+      res.status(403).json({
+        success: false,
+        code: 'CUSTOMER_ISOLATION_VIOLATION',
+        message: 'Forbidden: Cross-customer record modification is strictly prohibited.',
+      });
+      return;
+    }
+    if (req.body.customerId && req.body.customerId !== user.customerId) {
+      res.status(403).json({
+        success: false,
+        code: 'CUSTOMER_ISOLATION_VIOLATION',
+        message: 'Forbidden: Cross-customer record modification is strictly prohibited.',
+      });
+      return;
+    }
+  }
+
+  next();
+}
+
+customerRouter.use(requireCustomerAccountIsolation);
+
+// Parameter middleware for any route matching :id parameter
+customerRouter.param('id', (req: Request, res: Response, next: NextFunction, id: string) => {
+  const user = (req as any).user;
+  if (user && isCustomerRole(user.role)) {
+    if (!user.customerId) {
+      res.status(403).json({
+        success: false,
+        code: 'CUSTOMER_NOT_LINKED',
+        message: 'Forbidden: No authorized customer account is associated with this user session.',
+      });
+      return;
+    }
+    if (user.customerId !== id) {
+      res.status(403).json({
+        success: false,
+        code: 'CUSTOMER_ISOLATION_VIOLATION',
+        message: 'Forbidden: Cross-customer record access is strictly prohibited.',
+      });
+      return;
+    }
+  }
+  next();
+});
 
 // Attach legacy properties expected by services
 customerRouter.use((req: any, res, next) => {
@@ -27,11 +126,12 @@ customerRouter.use((req: any, res, next) => {
 // ==============================================================================
 customerRouter.get('/events', async (req: any, res: any) => {
   const tenantId = req.tenantId;
-  const department = req.department;
+  const user = req.user;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
@@ -40,41 +140,124 @@ customerRouter.get('/events', async (req: any, res: any) => {
     try { res.write(': heartbeat\n\n'); } catch (_) {}
   }, 25000);
 
-  req.on('close', () => clearInterval(heartbeat));
+  const eventListener = (event: any) => {
+    try {
+      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (user?.customerId && event.customerId && event.customerId !== user.customerId) return;
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  customerEventEmitter.on('customer-update', eventListener);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    customerEventEmitter.off('customer-update', eventListener);
+  });
 });
 
 // ==============================================================================
 // 1. Account Overview & Customer 360 Aggregate
 // ==============================================================================
 
-customerRouter.get(['/dashboard', '/overview', '/profile'], async (req: Request, res: Response) => {
+customerRouter.get(['/dashboard', '/overview', '/profile', '/me'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const accountId = user.customerId || 'cust-acme-1';
-    const account = await CustomerService.getAccountById(accountId, user.tenantId) || await CustomerService.getAccounts(user.tenantId)[0];
+    if (isCustomerRole(user.role) && !user.customerId) {
+      return res.status(403).json({ success: false, code: 'CUSTOMER_NOT_LINKED', message: 'No customer account linked to user session.' });
+    }
+    const accountId = isCustomerRole(user.role) ? user.customerId : (user.customerId || 'cust-acme-1');
+    const account = await CustomerService.getAccountById(accountId, user.tenantId);
+    if (!account) {
+      if (isCustomerRole(user.role)) {
+        return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Assigned customer account not found.' });
+      }
+      const fallbackAccount = await CustomerService.getAccounts(user.tenantId)[0];
+      return res.json({ success: true, data: fallbackAccount, profile: fallbackAccount, user });
+    }
     res.json({ success: true, data: account, profile: account, user });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-customerRouter.get('/accounts', async (req: Request, res: Response) => {
+// Self-scoped Customer Portal Endpoints
+customerRouter.get('/orders', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || user.customerId || 'cust-acme-1');
+    const orders = await CustomerService.getOrders(accountId, user.tenantId);
+    res.json({ success: true, count: orders.length, orders, data: orders });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get(['/quotations', '/quotes'], async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || user.customerId || 'cust-acme-1');
+    const quotes = await CustomerService.getQuotes(accountId, user.tenantId);
+    res.json({ success: true, count: quotes.length, quotes, quotations: quotes, data: quotes });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get('/invoices', async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || user.customerId || 'cust-acme-1');
+    const invoices = await CustomerService.getInvoices(accountId, user.tenantId);
+    res.json({ success: true, count: invoices.length, invoices, data: invoices });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get(['/tickets', '/support-tickets'], async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || user.customerId || 'cust-acme-1');
+    const tickets = await CustomerService.getSupportTickets(accountId, user.tenantId);
+    res.json({ success: true, count: tickets.length, tickets, data: tickets });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get(['/products', '/purchased-products'], async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || user.customerId || 'cust-acme-1');
+    const products = await CustomerService.getCustomerProducts(accountId, user.tenantId);
+    res.json({ success: true, count: products.length, products, data: products });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+customerRouter.get(['/', '/accounts'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const tenantId = user.tenantId;
     
-    // If user is a customer, only return their assigned account
-    if ((user.role === 'Customer / Client' || user.role === 'Customer Account') && user.customerId) {
-      const result = await import('../db/client.js').then(m => m.pool.query('SELECT * FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)', [user.customerId, tenantId]));
+    // If user is a customer, strictly and exclusively return their assigned account
+    if (isCustomerRole(user.role)) {
+      if (!user.customerId) {
+        return res.status(403).json({ success: false, code: 'CUSTOMER_NOT_LINKED', message: 'Forbidden: No authorized customer account linked.' });
+      }
+      const myAccount = await CustomerService.getAccountById(user.customerId, tenantId);
+      const accountsList = myAccount ? [myAccount] : [];
       return res.json({
         success: true,
-        count: result.rows.length,
-        total: result.rows.length,
+        count: accountsList.length,
+        total: accountsList.length,
         page: 1,
         limit: 50,
         totalPages: 1,
-        accounts: result.rows,
-        data: result.rows,
+        accounts: accountsList,
+        data: accountsList,
       });
     }
 
@@ -135,7 +318,7 @@ customerRouter.get('/accounts', async (req: Request, res: Response) => {
   }
 });
 
-customerRouter.post('/accounts', async (req: Request, res: Response) => {
+customerRouter.post(['/', '/accounts'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const account = await CustomerService.createAccount(req.body, user);
@@ -464,6 +647,17 @@ const handlePayInvoice = async (req: Request, res: Response) => {
     }
     if (!existingInv) return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Invoice not found' });
 
+    if (isCustomerRole(user.role)) {
+      const invCustId = existingInv.customerId || existingInv.accountId;
+      if (invCustId && invCustId !== user.customerId) {
+        return res.status(403).json({
+          success: false,
+          code: 'CUSTOMER_ISOLATION_VIOLATION',
+          message: 'Forbidden: Cannot pay or access an invoice belonging to another customer account.',
+        });
+      }
+    }
+
     if (existingInv.status === 'Paid' || existingInv.balanceDue <= 0) {
       return res.status(200).json({
         success: true,
@@ -623,7 +817,7 @@ customerRouter.get('/accounts/:id/tickets', async (req: Request, res: Response) 
 customerRouter.get('/tickets', async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const accountId = req.query.accountId as string || '';
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.query.accountId as string || '');
     const tickets = await CustomerService.getSupportTickets(accountId, user.tenantId);
     res.json({ success: true, count: tickets.length, tickets });
   } catch (error: any) {
@@ -644,7 +838,7 @@ customerRouter.post('/accounts/:id/tickets', async (req: Request, res: Response)
 customerRouter.post('/tickets', async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const accountId = req.body.accountId || (user.role === 'Customer / Client' ? user.customerId : 'cust-acme-corp') || 'cust-acme-corp';
+    const accountId = isCustomerRole(user.role) ? user.customerId : (req.body.accountId || 'cust-acme-corp');
     const ticket = await CustomerService.createSupportTicket(accountId, req.body, user);
     res.status(201).json({ success: true, ticket, data: ticket });
   } catch (error: any) {
@@ -655,7 +849,19 @@ customerRouter.post('/tickets', async (req: Request, res: Response) => {
 const handleUpdateTicket = async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const ticket = await CustomerService.updateTicket(getParam(req, 'ticketId'), req.body, user);
+    const ticketId = getParam(req, 'ticketId');
+    if (isCustomerRole(user.role)) {
+      const tickets = await CustomerService.getSupportTickets(user.customerId || '', user.tenantId);
+      const isMyTicket = tickets.some(t => t.id === ticketId);
+      if (!isMyTicket) {
+        return res.status(403).json({
+          success: false,
+          code: 'CUSTOMER_ISOLATION_VIOLATION',
+          message: 'Forbidden: Cannot modify support tickets belonging to another account.',
+        });
+      }
+    }
+    const ticket = await CustomerService.updateTicket(ticketId, req.body, user);
     if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found' });
     res.json({ success: true, ticket, data: ticket });
   } catch (error: any) {

@@ -5,6 +5,7 @@ import { KPICard } from '../../components/cards/KPICard';
 import { PremiumKPICard } from '../../components/cards/PremiumKPICard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { isDemoMode } from '../../services/crmStorage';
 import { useDashboardAnalytics } from '../../services/analyticsService';
 import { LiveTrajectoryChart } from '../../components/analytics/LiveTrajectoryChart';
 import { ThreeDPieChart } from '../../components/analytics/ThreeDPieChart';
@@ -58,6 +59,7 @@ export const TeamOverviewPage: React.FC = () => {
   const [submittingEscalation, setSubmittingEscalation] = useState(false);
   const [rebalancing, setRebalancing] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Squad Live Analytics (Single Source of Truth)
   const { data: analyticsData, isLoading: isAnalyticsLoading } = useDashboardAnalytics({ period: '30D' });
@@ -65,10 +67,12 @@ export const TeamOverviewPage: React.FC = () => {
   const fetchOverview = async () => {
     try {
       setLoading(true);
+      setErrorMsg(null);
       const data = await teamApi.getOverview();
       setOverview(data);
     } catch (err: any) {
       console.error('Error fetching team overview:', err);
+      setErrorMsg(err.message || 'Error fetching team overview');
     } finally {
       setLoading(false);
     }
@@ -79,7 +83,13 @@ export const TeamOverviewPage: React.FC = () => {
 
     // Subscribe to SSE
     const unsubscribe = teamApi.subscribeToTeamEvents((event, data) => {
-      setIsLive(true);
+      if (event === 'connected') {
+        setIsLive(true);
+      } else if (event === 'disconnected') {
+        setIsLive(false);
+      } else {
+        setIsLive(true);
+      }
       if (['task:created', 'task:updated', 'lead:reassigned', 'followup:completed', 'escalation:created', 'workload:rebalanced'].includes(event)) {
         fetchOverview();
       }
@@ -210,14 +220,66 @@ export const TeamOverviewPage: React.FC = () => {
     );
   }
 
-  const kpis = overview?.kpis || {
-    dailyCalls: { current: 47, target: 50, percentage: 94, subtitle: 'Outbound & follow-up outreach' },
-    meetingsToday: { total: 7, completed: 3, pending: 4, subtitle: 'Enterprise product demos' },
-    pendingFollowups: { total: 5, overdue: 1, subtitle: 'Requires workload rebalancing' },
-    squadPerformanceIndex: { score: '93.5%', badge: 'Daily Team Quota', subtitle: `${currentUser?.teamName || 'Squad'} Target Pacing`, status: 'ON_TRACK' }
+  if (!overview && !loading && errorMsg) {
+    return (
+      <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-4 max-w-lg mx-auto my-12">
+        <AlertCircle className="w-12 h-12 text-rose-400 mx-auto" />
+        <h3 className="text-lg font-bold text-white">Failed to Load Squad Overview</h3>
+        <p className="text-xs text-rose-300">{errorMsg}</p>
+        <Button variant="secondary" size="sm" onClick={fetchOverview} icon={<RefreshCw className="w-3.5 h-3.5" />}>
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
+
+  const demoFallbackKpis = {
+    dailyCalls: { current: 47, target: 50, percentage: 94, subtitle: '[DEMO] Outbound & follow-up outreach' },
+    meetingsToday: { total: 7, completed: 3, pending: 4, subtitle: '[DEMO] Enterprise product demos' },
+    pendingFollowups: { total: 5, overdue: 1, subtitle: '[DEMO] Requires workload rebalancing' },
+    squadPerformanceIndex: { score: '93.5%', badge: '[DEMO] Daily Quota', subtitle: `${currentUser?.teamName || 'Squad'} Target Pacing`, status: 'ON_TRACK' }
+  };
+
+  const liveEmptyKpis = {
+    dailyCalls: { current: 0, target: 0, percentage: 0, subtitle: 'No squad calls logged today' },
+    meetingsToday: { total: 0, completed: 0, pending: 0, subtitle: 'No squad meetings scheduled' },
+    pendingFollowups: { total: 0, overdue: 0, subtitle: 'No pending followups' },
+    squadPerformanceIndex: { score: '0.0%', badge: 'Pacing Quota', subtitle: `${currentUser?.teamName || 'Squad'} Target Pacing`, status: 'NEEDS_DATA' }
   };
 
   const members = overview?.members || [];
+
+  const computedFromMembers = members.length > 0 ? {
+    dailyCalls: {
+      current: members.reduce((acc, m) => acc + (m.callsToday || 0), 0),
+      target: members.reduce((acc, m) => acc + (m.callsTarget || 0), 0) || (members.length * 15),
+      percentage: (() => {
+        const tgt = members.reduce((acc, m) => acc + (m.callsTarget || 0), 0) || (members.length * 15);
+        const cur = members.reduce((acc, m) => acc + (m.callsToday || 0), 0);
+        return tgt > 0 ? Math.min(100, Math.round((cur / tgt) * 100)) : 0;
+      })(),
+      subtitle: `${members.length} active squad members`
+    },
+    meetingsToday: {
+      total: members.reduce((acc, m) => acc + (m.meetings || 0), 0),
+      completed: 0,
+      pending: members.reduce((acc, m) => acc + (m.meetings || 0), 0),
+      subtitle: 'Recorded client sessions'
+    },
+    pendingFollowups: {
+      total: members.reduce((acc, m) => acc + (m.tasksPending || 0), 0),
+      overdue: 0,
+      subtitle: 'Pending rep action items'
+    },
+    squadPerformanceIndex: {
+      score: `${(members.reduce((acc, m) => acc + (m.performancePct || 0), 0) / members.length).toFixed(1)}%`,
+      badge: 'Squad Average',
+      subtitle: `${currentUser?.teamName || 'Squad'} Performance Pacing`,
+      status: 'ON_TRACK'
+    }
+  } : null;
+
+  const kpis = overview?.kpis || computedFromMembers || (isDemoMode() ? demoFallbackKpis : liveEmptyKpis);
 
   return (
     <div className="space-y-6 text-left">
@@ -232,15 +294,30 @@ export const TeamOverviewPage: React.FC = () => {
         </div>
       )}
 
+      {/* Error Banner when refreshing */}
+      {errorMsg && overview && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center justify-between animate-fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button onClick={() => setErrorMsg(null)} className="text-slate-400 hover:text-white">&times;</button>
+        </div>
+      )}
+
       {/* Top Banner Matching Screenshot */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-navy via-[#0C203B] to-brand-blue text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/10 relative overflow-hidden">
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <Badge variant="gold" size="sm">Team Lead Operations</Badge>
             <span className="text-xs text-slate-300 font-medium">&bull; {overview?.teamName || currentUser?.teamName || 'Commercial Sales Squad'}</span>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-semibold border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live Engine Connected</span>
+            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+              isLive
+                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+              <span>{isLive ? 'Live Engine Connected' : 'Live Engine Connecting...'}</span>
             </div>
           </div>
           <h1 className="text-2xl font-extrabold font-heading text-white">

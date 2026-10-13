@@ -17,6 +17,7 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 
 export const TicketsRaisedPage: React.FC = () => {
   const [tickets, setTickets] = useState<any[]>([]);
@@ -26,6 +27,10 @@ export const TicketsRaisedPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [toastMessage, setToastMessage] = useState<string>('');
+
+  // Two-Step Verification State for Incidents
+  const [ticketVerifyTarget, setTicketVerifyTarget] = useState<{ ticket: any; nextStatus: string } | null>(null);
+  const [isUpdatingTicket, setIsUpdatingTicket] = useState<boolean>(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -51,6 +56,14 @@ export const TicketsRaisedPage: React.FC = () => {
 
   useEffect(() => {
     loadTickets();
+
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event?.type?.includes('TICKET')) {
+        loadTickets();
+      }
+    });
+
+    return () => unsubscribe();
   }, [statusFilter, priorityFilter]);
 
   const handleUpdateStatus = async (ticketId: string, nextStatus: string) => {
@@ -60,6 +73,19 @@ export const TicketsRaisedPage: React.FC = () => {
       setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: nextStatus, updatedAt: new Date().toISOString() } : t));
     } catch (err: any) {
       showToast(`Error: ${err.message}`);
+    }
+  };
+
+  const handleConfirmTicketStatus = async () => {
+    if (!ticketVerifyTarget) return;
+    setIsUpdatingTicket(true);
+    try {
+      await handleUpdateStatus(ticketVerifyTarget.ticket.id, ticketVerifyTarget.nextStatus);
+      setTicketVerifyTarget(null);
+    } catch (err: any) {
+      showToast(`Incident Update Error: ${err.message}`);
+    } finally {
+      setIsUpdatingTicket(false);
     }
   };
 
@@ -269,24 +295,24 @@ export const TicketsRaisedPage: React.FC = () => {
                           Assign
                         </button>
                         <button
-                          onClick={() => handleUpdateStatus(t.id, 'RESOLVED')}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
+                          onClick={() => setTicketVerifyTarget({ ticket: t, nextStatus: 'RESOLVED' })}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors"
                         >
                           Resolve
                         </button>
                       </>
                     ) : (
                       <button
-                        onClick={() => handleUpdateStatus(t.id, 'OPEN')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        onClick={() => setTicketVerifyTarget({ ticket: t, nextStatus: 'OPEN' })}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
                       >
                         Reopen
                       </button>
                     )}
                     {t.status !== 'ESCALATED' && t.status !== 'RESOLVED' && (
                       <button
-                        onClick={() => handleUpdateStatus(t.id, 'ESCALATED')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                        onClick={() => setTicketVerifyTarget({ ticket: t, nextStatus: 'ESCALATED' })}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 transition-colors"
                       >
                         Escalate
                       </button>
@@ -304,6 +330,66 @@ export const TicketsRaisedPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Two-Step Verification Modal for Incident Status */}
+      {ticketVerifyTarget && (
+        <TwoStepVerificationModal
+          isOpen={!!ticketVerifyTarget}
+          title={
+            ticketVerifyTarget.nextStatus === 'RESOLVED'
+              ? `Resolve Support Incident: ${ticketVerifyTarget.ticket.id}`
+              : ticketVerifyTarget.nextStatus === 'ESCALATED'
+              ? `Escalate Support Incident: ${ticketVerifyTarget.ticket.id}`
+              : `Reopen Support Incident: ${ticketVerifyTarget.ticket.id}`
+          }
+          targetName={`${ticketVerifyTarget.ticket.id} (${ticketVerifyTarget.ticket.organizationName || 'Acme Corp'})`}
+          targetType="Support Incident"
+          actionType="ticket"
+          variant={
+            ticketVerifyTarget.nextStatus === 'RESOLVED'
+              ? 'success'
+              : ticketVerifyTarget.nextStatus === 'ESCALATED'
+              ? 'danger'
+              : 'info'
+          }
+          confirmButtonText={
+            ticketVerifyTarget.nextStatus === 'RESOLVED'
+              ? 'Confirm Resolution & Close SLA'
+              : ticketVerifyTarget.nextStatus === 'ESCALATED'
+              ? 'Confirm Emergency Escalation'
+              : 'Confirm Reopen Ticket'
+          }
+          isLoading={isUpdatingTicket}
+          impactDescription={
+            ticketVerifyTarget.nextStatus === 'RESOLVED'
+              ? 'Resolving this incident marks the technical problem as closed, stops active SLA countdown monitoring, and notifies the tenant administrator.'
+              : ticketVerifyTarget.nextStatus === 'ESCALATED'
+              ? 'Escalating this incident raises severity to CRITICAL, triggers priority notification alerts to engineering leads, and logs an SLA escalation.'
+              : 'Reopening this incident resets status to OPEN and restarts the active investigation countdown timer.'
+          }
+          details={[
+            { label: 'Ticket ID', value: ticketVerifyTarget.ticket.id },
+            { label: 'Organization', value: ticketVerifyTarget.ticket.organizationName || 'Acme Corp' },
+            { label: 'Incident Priority', value: ticketVerifyTarget.ticket.priority },
+            { label: 'Status Transition', value: `${ticketVerifyTarget.ticket.status} -> ${ticketVerifyTarget.nextStatus}`, highlight: true },
+          ]}
+          consequences={
+            ticketVerifyTarget.nextStatus === 'RESOLVED'
+              ? [
+                  'Records timestamped incident resolution in PostgreSQL.',
+                  'Halts SLA breach risk monitoring and updates SLA metrics.',
+                  'Broadcasts real-time event across connected support agent consoles.',
+                ]
+              : [
+                  'Marks incident as ESCALATED in the authoritative database.',
+                  'Dispatches immediate notification to on-call platform engineers.',
+                  'Broadcasts high-priority alert across connected agent dashboards.',
+                ]
+          }
+          onConfirm={handleConfirmTicketStatus}
+          onCancel={() => setTicketVerifyTarget(null)}
+        />
+      )}
     </div>
   );
 };

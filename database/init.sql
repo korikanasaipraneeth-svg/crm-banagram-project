@@ -439,9 +439,28 @@ CREATE TABLE IF NOT EXISTS orders (
     tenant_id VARCHAR(64),
     organization_id VARCHAR(64) REFERENCES organizations(id) ON DELETE CASCADE,
     customer_id VARCHAR(64) REFERENCES customers(id) ON DELETE SET NULL,
+    deal_id VARCHAR(64),
     total_amount NUMERIC(15, 2),
     status VARCHAR(64) DEFAULT 'Processing',
     owner_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS products (
+    id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(64) DEFAULT 'tenant-acme',
+    organization_id VARCHAR(64) REFERENCES organizations(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    code VARCHAR(64),
+    sku VARCHAR(64),
+    category VARCHAR(128) DEFAULT 'Enterprise',
+    price NUMERIC(15, 2) DEFAULT 0,
+    billing_frequency VARCHAR(64) DEFAULT 'Annual',
+    billing_period VARCHAR(64) DEFAULT 'Monthly',
+    status VARCHAR(32) DEFAULT 'ACTIVE',
+    features JSONB,
+    stock VARCHAR(64) DEFAULT 'Unlimited',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

@@ -22,12 +22,17 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 
 export const ApplicationCreatorPage: React.FC = () => {
   const [apps, setApps] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string>('');
+
+  // Two-Step Deployment Verification Modal State
+  const [deployModalApp, setDeployModalApp] = useState<any | null>(null);
+  const [isDeploying, setIsDeploying] = useState<boolean>(false);
 
   // Module creation modal state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -112,7 +117,35 @@ export const ApplicationCreatorPage: React.FC = () => {
 
   useEffect(() => {
     loadApps();
+
+    // Real-Time SSE Synchronization
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event?.type === 'APPLICATION_DEPLOYED') {
+        setApps(prev => prev.map(a => a.id === event.data?.id ? { ...a, status: 'ACTIVE' } : a));
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
+
+  const handleInitiateDeploy = (app: any) => {
+    setDeployModalApp(app);
+  };
+
+  const handleConfirmDeploy = async () => {
+    if (!deployModalApp) return;
+    setIsDeploying(true);
+    try {
+      await platformAdminApi.deployCustomApplication(deployModalApp.id, 'PRODUCTION');
+      setApps(prev => prev.map(a => a.id === deployModalApp.id ? { ...a, status: 'ACTIVE' } : a));
+      showToast(`Application "${deployModalApp.name}" successfully deployed to Production!`);
+      setDeployModalApp(null);
+    } catch (err: any) {
+      showToast(`Deployment Error: ${err.message}`);
+    } finally {
+      setIsDeploying(false);
+    }
+  };
 
   const handleCreateModule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,11 +364,16 @@ export const ApplicationCreatorPage: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => showToast(`Deploying ${app.name} to production...`)}
-                  className="px-3 py-1 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5 shrink-0 self-start"
+                  onClick={() => handleInitiateDeploy(app)}
+                  disabled={app.status === 'ACTIVE'}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 self-start ${
+                    app.status === 'ACTIVE'
+                      ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-default'
+                      : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+                  }`}
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
-                  <span>Deploy App</span>
+                  <span>{app.status === 'ACTIVE' ? 'Deployed (Active)' : 'Deploy App'}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -602,6 +640,34 @@ export const ApplicationCreatorPage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Two-Step Deployment Verification Modal */}
+      {deployModalApp && (
+        <TwoStepVerificationModal
+          isOpen={!!deployModalApp}
+          title={`Deploy Application: ${deployModalApp.name}`}
+          targetName={deployModalApp.name}
+          targetType="Application Package"
+          actionType="deploy"
+          variant="success"
+          confirmButtonText="Deploy Application to Production"
+          isLoading={isDeploying}
+          impactDescription="Deploying this application compiles all relational schemas and triggers, transitioning the application container from DRAFT to ACTIVE. The modules will become immediately operational across connected multi-tenant organizations."
+          details={[
+            { label: 'Application Name', value: deployModalApp.name },
+            { label: 'Target Environment', value: 'Production (Live)' },
+            { label: 'Active Schema Modules', value: `${deployModalApp.modules?.length || 0} Modules` },
+            { label: 'New Container State', value: 'ACTIVE', highlight: true },
+          ]}
+          consequences={[
+            'Activates all compiled schema field mappings in the PostgreSQL database.',
+            'Initializes workflow event listeners and autonomous pipeline triggers.',
+            'Broadcasts real-time deployment event across all active Platform Admin sessions.',
+          ]}
+          onConfirm={handleConfirmDeploy}
+          onCancel={() => setDeployModalApp(null)}
+        />
       )}
     </div>
   );

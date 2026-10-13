@@ -1,0 +1,1695 @@
+{
+  "frontendRoutes": [
+    "/",
+    "/about",
+    "/careers",
+    "/privacy",
+    "/support-desk",
+    "/login",
+    "/signup",
+    "/app",
+    "dashboard",
+    "profile",
+    "unauthorized",
+    "leads",
+    "customers",
+    "customers/:accountId",
+    "customers/:accountId/:tab",
+    "customer-accounts",
+    "customer-accounts/:accountId",
+    "customer-accounts/:accountId/:tab",
+    "customer-360",
+    "customer-360/:accountId",
+    "customer-360/:accountId/:tab",
+    "pipeline",
+    "products",
+    "support",
+    "documents",
+    "communications",
+    "quotations",
+    "orders",
+    "ai-command-center",
+    "ai-agents",
+    "rag-knowledge",
+    "performance",
+    "workflows",
+    "audit-logs",
+    "organizations",
+    "platform/application-functionality",
+    "platform/application-creator",
+    "platform/settings",
+    "platform/organizations",
+    "platform/tickets",
+    "platform/permissions",
+    "platform/security",
+    "platform/backend",
+    "platform/ai",
+    "platform/realtime",
+    "platform/health",
+    "platform/audit",
+    "platform/reports",
+    "platform-admin",
+    "platform-admin/*",
+    "org/dashboard",
+    "org/workforce",
+    "org/permissions",
+    "org/customers",
+    "org/leads-sales",
+    "org/tasks-workflows",
+    "org/products",
+    "org/orders",
+    "org/finance",
+    "org/profit-commission",
+    "org/support",
+    "org/reports",
+    "org/realtime",
+    "org/documents",
+    "department/dashboard",
+    "department/employees",
+    "department/hierarchy",
+    "department/attendance",
+    "department/assignments",
+    "department/tasks",
+    "department/leads-sales",
+    "department/customers",
+    "department/orders-products",
+    "department/performance",
+    "department/support",
+    "department/reports",
+    "department/finance",
+    "department/documents",
+    "department/audit",
+    "regional/dashboard",
+    "regional/overview",
+    "regional/sales-customers",
+    "regional/customer-intelligence",
+    "regional/branches-territories",
+    "regional/targets-planning",
+    "regional/teams-performance",
+    "regional/workforce",
+    "regional/tickets-support",
+    "regional/approvals-escalations",
+    "regional/operations",
+    "regional/reports",
+    "regional/ai-insights",
+    "regional/notifications",
+    "regional/audit",
+    "regional/administration",
+    "sales",
+    "sales/overview",
+    "sales/dashboard",
+    "sales/leads",
+    "sales/opportunities",
+    "sales/deals",
+    "sales/customers",
+    "sales/teams",
+    "sales/targets",
+    "sales/pipeline",
+    "sales/performance",
+    "sales/approvals",
+    "sales/quotations",
+    "sales/followups",
+    "sales/reports",
+    "sales/forecasting",
+    "sales/escalations",
+    "sales/notifications",
+    "sales/ai-insights",
+    "sales/permissions",
+    "sales/activities",
+    "sales/audit",
+    "team",
+    "team/overview",
+    "team/tasks",
+    "team/leads",
+    "team/customers",
+    "team/tickets",
+    "team/performance",
+    "team/reports",
+    "team/ai-insights",
+    "team/notifications",
+    "team/calendar",
+    "team/work-assignment",
+    "team/approvals",
+    "team/communication",
+    "team/audit",
+    "team/documents",
+    "executive",
+    "executive/overview",
+    "executive/calendar",
+    "executive/pipeline",
+    "executive/contacts",
+    "executive/quotations",
+    "executive/activities",
+    "executive/communication",
+    "executive/documents",
+    "executive/performance",
+    "executive/history",
+    "executive/profile",
+    "executive/permissions",
+    "executive/leads",
+    "executive/deals",
+    "executive/customers",
+    "executive/tasks",
+    "executive/tickets",
+    "executive/reports",
+    "executive/ai-assistant",
+    "executive/notifications",
+    "/org",
+    "workforce",
+    "permissions",
+    "leads-sales",
+    "tasks-workflows",
+    "finance",
+    "profit-commission",
+    "reports",
+    "realtime",
+    "*",
+    "/platform-admin",
+    "application-functionality",
+    "application-creator",
+    "settings",
+    "tickets",
+    "security",
+    "backend",
+    "ai",
+    "health",
+    "users",
+    "monitoring",
+    "configuration",
+    "audit",
+    "/department",
+    "employees",
+    "hierarchy",
+    "attendance",
+    "assignments",
+    "tasks",
+    "orders-products",
+    "/regional",
+    "overview",
+    "sales-customers",
+    "customer-intelligence",
+    "branches-territories",
+    "targets-planning",
+    "teams-performance",
+    "tickets-support",
+    "approvals-escalations",
+    "operations",
+    "ai-insights",
+    "notifications",
+    "administration",
+    "/sales",
+    "opportunities",
+    "deals",
+    "teams",
+    "targets",
+    "approvals",
+    "followups",
+    "forecasting",
+    "escalations",
+    "activities",
+    "/team",
+    "calendar",
+    "work-assignment",
+    "communication",
+    "/customer-accounts",
+    ":accountId",
+    ":accountId/:tab",
+    "/customer-360",
+    "/executive",
+    "contacts",
+    "history",
+    "ai-assistant",
+    "/dashboard",
+    "/profile",
+    "/leads",
+    "/customers",
+    "/customers/:accountId",
+    "/customers/:accountId/:tab",
+    "/pipeline",
+    "/products",
+    "/orders",
+    "/quotations",
+    "/support",
+    "/documents",
+    "/communications",
+    "/performance",
+    "/workflows",
+    "/audit-logs",
+    "/ai-command-center",
+    "/ai-agents",
+    "/rag-knowledge",
+    "/portal",
+    "/client-portal",
+    "/customer-portal",
+    "/super-admin",
+    "/super-admin/*",
+    "/agency-admin",
+    "/agency-admin/*",
+    "/agent",
+    "/agent/*",
+    "/team-lead",
+    "/team-lead/*",
+    "/sales-manager",
+    "/sales-manager/*",
+    "/dept",
+    "/dept/*",
+    "/department-head",
+    "/department-head/*"
+  ],
+  "backendEndpoints": [
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/health"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/health/live"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/health/live"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/health/ready"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/health/ready"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/observability/metrics"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/observability/cache"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/core/sync-status"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/core/sync-status"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/leads"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/leads"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/leads"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/leads"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/v1/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/leads/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/leads/:id/convert"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/leads/:id/convert"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/leads/:id/score"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/leads/:id/score"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/leads/:id/forward"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/leads/:id/forward"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/deals"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/deals"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/deals"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/deals"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/deals/:id/stage"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/deals/:id/stage"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/deals/:id/ai-rescue"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/deals/:id/ai-rescue"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/v1/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/deals/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/products"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/products"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/products"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/products"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/orders"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/orders"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/orders"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/orders"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/invoices"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/invoices"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/invoices"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/invoices"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/invoices/:id/pay"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/invoices/:id/pay"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/tickets"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/tickets"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/tickets"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/tickets"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/activities"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/activities"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/activities"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/activities"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/notifications"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/crm/notifications"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/notifications"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/crm/notifications"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/notifications/:id/read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/crm/notifications/:id/read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/v1/notifications/:id/read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/crm/notifications/:id/read"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/crm/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/crm/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/v1/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/crm/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/v1/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PUT",
+      "path": "/api/crm/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/crm/notifications/read-all"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/v1/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "PATCH",
+      "path": "/api/crm/notifications/mark-all-read"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/v1/notifications/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "DELETE",
+      "path": "/api/crm/notifications/:id"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/ai/agents"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/ai/hitl"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/ai/hitl/:id/action"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/ai/query"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/security/policy/evaluate"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/security/masking-demo"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/ai/copilot/query"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/ai/audit-logs"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/ai/rag/search"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/approvals"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/approvals"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/approvals/:id/action"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/data-quality/health"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/data-quality/duplicates"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/data-quality/merge"
+    },
+    {
+      "file": "index.ts",
+      "method": "POST",
+      "path": "/api/v1/realtime/ticket"
+    },
+    {
+      "file": "index.ts",
+      "method": "GET",
+      "path": "/api/v1/realtime/stream"
+    },
+    {
+      "file": "auth/authRoutes.ts",
+      "method": "GET",
+      "path": "/api/v1/auth/trust proxy"
+    }
+  ],
+  "frontendCalls": [
+    {
+      "file": "analyticsService.ts",
+      "raw": "?${params.toString()}",
+      "templateVar": "endpoint"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/login"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/google"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/microsoft"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/register"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/me"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/forgot-password"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/reset-password"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/change-password"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/realtime/ticket"
+    },
+    {
+      "file": "authApi.ts",
+      "raw": "/api/v1/auth/logout"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/leads"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/deals"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/products"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/orders"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/invoices"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/tickets"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/customer-account/accounts"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/products"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/leads"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/deals"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/deals"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/orders"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/orders"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/invoices"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/tickets"
+    },
+    {
+      "file": "crmStorage.ts",
+      "raw": "/api/v1/activities"
+    },
+    {
+      "file": "customerAccountApi.ts",
+      "raw": "/api/v1/customer-account/accounts"
+    },
+    {
+      "file": "customerAccountApi.ts",
+      "raw": "/api/v1/customer-account/catalog"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/overview"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/employees"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/hierarchy"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/hierarchy"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/assignments"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/assignments"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/tasks"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/leads-sales"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/customers"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/orders"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/orders-products"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/performance"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/attendance"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/attendance"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/tickets"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/tickets"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/finance"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/documents"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/documents"
+    },
+    {
+      "file": "departmentApi.ts",
+      "raw": "/api/v1/department/leads/assign"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/overview"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/leads"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/leads"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/opportunities"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/deals"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/deals"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/customers"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/tasks"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/tasks"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/tickets"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/tickets"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/reports"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/reports/generate"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/ai/query"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/notifications"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/notifications/read-all"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/calendar"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/calendar"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/pipeline"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/contacts"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/contacts"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/quotations"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/quotations"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/activities"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/activities"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/communications"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/documents"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/documents"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/quota"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/performance"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/history"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/profile"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/profile/password"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/profile"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/permissions/request"
+    },
+    {
+      "file": "executiveApi.ts",
+      "raw": "/api/v1/executive/permissions"
+    },
+    {
+      "file": "notificationService.ts",
+      "raw": "/api/crm/notifications"
+    },
+    {
+      "file": "notificationService.ts",
+      "raw": "/api/crm/notifications/read-all"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/dashboard/overview"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/profile"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/profile"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/users"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/departments"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/departments"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/roles"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/roles"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/roles"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/crm/config"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/crm/config"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/security"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/security/policy"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/integrations"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/workflows"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/workflows"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/governance"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/governance/deduplicate"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/support"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/support/tickets"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/workforce"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/customers"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/leads"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/leads-sales"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/tasks"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/products"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/orders"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/finance"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/payroll/run"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/profit-commission"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/reports/generate"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/realtime"
+    },
+    {
+      "file": "orgAdminApi.ts",
+      "raw": "/api/v1/organization-admin/documents"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/dashboard/overview"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/organizations"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/security/events"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/configuration"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/monitoring"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/crm/summary"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/application-functionality"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/applications"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/permissions"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/permissions"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/health/connection"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/ai/status"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/ai/config"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/telemetry/realtime"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/health"
+    },
+    {
+      "file": "platformAdminApi.ts",
+      "raw": "/api/v1/platform-admin/reports/generate"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/overview"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/sales-customers"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/branches"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/branches"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/territories"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/targets"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/targets"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/teams-performance"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/workforce"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/workforce/reassign"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/tickets"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/approvals"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/operations"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/customer-intelligence"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/ai-insights"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/notifications"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/notifications/read-all"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/administration"
+    },
+    {
+      "file": "regionalApi.ts",
+      "raw": "/api/v1/regional/administration/config"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/overview",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/leads",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/leads",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/leads/${leadId}/assign",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/leads/${leadId}/qualify",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/opportunities",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/opportunities",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/opportunities/${oppId}/stage",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/deals",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/deals",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/deals/${dealId}/stage",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/deals/${dealId}",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/customers",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/customers/${customerId}/360",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/teams",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/teams/reps/${repId}/availability",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/targets",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/targets",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/pipeline",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/performance",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/approvals",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/approvals/${approvalId}/action",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/quotations",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/quotations",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/quotations/${quoteId}/discount",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/followups",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/followups",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/followups/${followupId}/complete",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/followups/${followupId}/reschedule",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/reports?period=${period}",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/forecasting",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/escalations",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/escalations/${escId}/resolve",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/notifications",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/notifications/${notifId}/read",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/notifications/read-all",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/ai-insights",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/permissions",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/activities",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/activities",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "salesApi.ts",
+      "raw": "/audit",
+      "templateVar": "API_BASE"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/overview"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/tasks"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/leads-opportunities"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/customers-followups"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/followups"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/tickets-escalations"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/escalations"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/performance-targets"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/ai-insights"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/ai-query"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/notifications"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/notifications/mark-all-read"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/notifications"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/calendar"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/calendar"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/work-distribution"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/work-distribution/rebalance"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/work-distribution/auto-assign"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/approvals"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/communication"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/communication/messages"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/audit"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/documents"
+    },
+    {
+      "file": "teamApi.ts",
+      "raw": "/api/v1/team/documents"
+    }
+  ]
+}

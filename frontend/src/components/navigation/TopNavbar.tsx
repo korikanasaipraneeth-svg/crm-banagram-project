@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../services/authApi';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { DensitySelector } from '../common/DensitySelector';
 import { UserRole } from '../../types/auth';
 import {
   Search,
@@ -58,12 +59,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
   } = useUniversalNotifications();
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-slate-200/80 dark:border-border-dark bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between transition-colors select-none">
-      <div className="flex items-center flex-1 max-w-md lg:max-w-lg mr-3">
+    <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-slate-200/80 dark:border-border-dark bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 flex items-center justify-between transition-all select-none">
+      <div className="flex items-center flex-1 min-w-0 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg mr-2 sm:mr-3">
         {/* Sidebar Toggle */}
         <button
           onClick={onToggleSidebar}
-          className="p-2 mr-2 text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-surface-dark-elevated rounded-lg transition-colors focus:outline-none"
+          className="p-1.5 sm:p-2 mr-1.5 sm:mr-2 text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-surface-dark-elevated rounded-lg transition-colors focus:outline-none shrink-0"
+          aria-label="Toggle Navigation Sidebar"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -71,10 +73,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         {/* 1. Left: Intelligent Search Bar */}
         <button
           onClick={onOpenNLQuery}
-          className="w-full h-9 flex items-center justify-between px-3 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-surface-dark-subtle hover:bg-slate-200/70 dark:hover:bg-surface-dark-elevated border border-slate-200/90 dark:border-border-dark rounded-xl transition-all group shadow-2xs"
+          className="w-full h-8 sm:h-9 flex items-center justify-between px-2.5 sm:px-3 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-surface-dark-subtle hover:bg-slate-200/70 dark:hover:bg-surface-dark-elevated border border-slate-200/90 dark:border-border-dark rounded-xl transition-all group shadow-2xs min-w-0"
           title="Search CRM or ask Natural Language query (Press ⌘K)"
         >
-          <div className="flex items-center gap-2 truncate">
+          <div className="flex items-center gap-1.5 sm:gap-2 truncate">
             <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
             <span className="truncate">
               Search CRM or ask AI...
@@ -84,8 +86,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 pl-2">
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-white dark:bg-surface-dark rounded border border-slate-200 dark:border-border-dark">
+          <div className="flex items-center gap-1 shrink-0 pl-1.5">
+            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-white dark:bg-surface-dark rounded border border-slate-200 dark:border-border-dark">
               <Command className="w-2.5 h-2.5" />K
             </kbd>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-purple-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/20 text-[10px] font-semibold">
@@ -97,39 +99,39 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
       </div>
 
       {/* 2. Right: Executive Controls & Actions */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Explicit Demo Mode Indicator */}
         {authApi.isDemoSession() && (
           <div
-            className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-bold shadow-2xs transition-colors bg-amber-500/10 dark:bg-amber-950/40 border-amber-500/30 text-amber-600 dark:text-amber-400"
+            className="flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-xl border text-xs font-bold shadow-2xs transition-colors bg-amber-500/10 dark:bg-amber-950/40 border-amber-500/30 text-amber-600 dark:text-amber-400"
             title="Active session is running in Demo Mode. Real server authentication is bypassed."
           >
             <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span className="tracking-wider text-[11px]">DEMO MODE</span>
+            <span className="tracking-wider text-[10px] sm:text-[11px]">DEMO</span>
           </div>
         )}
 
         {/* Real-Time Live Status Indicator */}
         <div
           onClick={() => reconnect()}
-          className="hidden sm:flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-semibold shadow-2xs cursor-pointer transition-colors bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+          className="hidden sm:flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-xl border text-xs font-semibold shadow-2xs cursor-pointer transition-colors bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
           title="Real-Time Monotonic Event Stream Active. Click to sync."
         >
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
-          <span className="tracking-wide">Live</span>
+          <span className="tracking-wide text-xs">Live</span>
         </div>
 
         {/* Region Scope Pill (for Regional Manager) */}
         {currentUser?.role === 'Regional Manager' && (currentUser?.regionName || (currentUser as any)?.region) && (
           <div
-            className="hidden xl:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+            className="hidden 2xl:flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
             title={`Regional Scope: ${currentUser.regionName || (currentUser as any)?.region}`}
           >
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Region:</span>
-            <span className="truncate max-w-[140px] font-bold text-slate-900 dark:text-white">
+            <span className="truncate max-w-[120px] font-bold text-slate-900 dark:text-white">
               {currentUser.regionName || (currentUser as any)?.region}
             </span>
           </div>
@@ -138,11 +140,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         {/* Department Scope Pill (for Department Manager / Head & scoped roles) */}
         {currentUser?.role !== 'Regional Manager' && (currentUser?.departmentName || currentUser?.department) && (
           <div
-            className="hidden xl:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+            className="hidden 2xl:flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
             title={`Department Scope: ${currentUser.departmentName || currentUser.department}`}
           >
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Dept:</span>
-            <span className="truncate max-w-[140px] font-bold text-slate-900 dark:text-white">
+            <span className="truncate max-w-[120px] font-bold text-slate-900 dark:text-white">
               {currentUser.departmentName || currentUser.department}
             </span>
           </div>
@@ -150,11 +152,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
 
         {/* Tenant Scope Badge */}
         <div
-          className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
+          className="hidden md:flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-xl bg-slate-100/80 dark:bg-surface-dark-subtle border border-slate-200/90 dark:border-border-dark text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs"
           title={`Active Tenant Scope: ${currentUser?.organizationName || 'Acme Global Enterprises'}`}
         >
           <Building2 className="w-3.5 h-3.5 text-brand-blue dark:text-cyan-400 shrink-0" />
-          <span className="truncate max-w-[130px] font-semibold text-slate-800 dark:text-slate-100">
+          <span className="truncate max-w-[110px] font-semibold text-slate-800 dark:text-slate-100">
             {currentUser?.organizationName || 'Acme Global'}
           </span>
           <span
@@ -165,15 +167,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
 
         {/* Active Authenticated Role Badge */}
         <div
-          className="h-9 flex items-center gap-2 px-3 rounded-xl border border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-xs font-semibold text-slate-800 dark:text-slate-200 shadow-2xs"
+          className="h-8 sm:h-9 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl border border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-xs font-semibold text-slate-800 dark:text-slate-200 shadow-2xs"
           title={`Authenticated Role: ${currentUser?.role}`}
         >
           <Shield className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-          <span className="hidden sm:inline text-slate-400 font-normal">Role:</span>
-          <span className="font-bold text-slate-900 dark:text-white truncate max-w-[140px]">
+          <span className="hidden xl:inline text-slate-400 font-normal">Role:</span>
+          <span className="font-bold text-slate-900 dark:text-white truncate max-w-[110px] sm:max-w-[130px]">
             {currentUser?.role || 'User'}
           </span>
         </div>
+
+        {/* Density & Zoom Controller */}
+        <DensitySelector />
 
         {/* Notifications Dropdown */}
         <div className="relative" ref={notifMenuRef}>

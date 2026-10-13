@@ -5,10 +5,12 @@ import { realtimeClient, CrmRealtimeEvent } from './realtimeClient';
 
 class UniversalNotificationService {
   private listeners: Set<() => void> = new Set();
+  private isSyncing = false;
 
   constructor() {
-    // Listen to local crmStorage changes
+    // Listen to local crmStorage changes (suppressed during backend sync to break recursive loops)
     crmStorage.subscribe((event) => {
+      if (this.isSyncing) return;
       if (event.type === 'NOTIFICATION') {
         this.notifyListeners();
       }
@@ -36,7 +38,7 @@ class UniversalNotificationService {
   }
 
   private handleRealtimeEvent(event: CrmRealtimeEvent) {
-    if (!event || !event.type) return;
+    if (!event || !event.type || event.type === 'handshake') return;
     const currentTenant = authApi.getTenantId() || 'tenant-acme';
     if (event.organizationId && event.organizationId !== currentTenant && authApi.getRole() !== 'Platform Admin') {
       return;
@@ -44,8 +46,11 @@ class UniversalNotificationService {
 
     if (event.type === 'NOTIFICATION' && event.data) {
       const d = event.data;
-      if (!d.id || d.allRead) {
+      if (d.allRead) {
         this.notifyListeners();
+        return;
+      }
+      if (!d.id) {
         return;
       }
       crmStorage.addNotification({
@@ -123,26 +128,31 @@ class UniversalNotificationService {
         if (res.ok) {
           const json = await res.json();
           if (Array.isArray(json.data)) {
-            // Also synchronize into crmStorage so local state stays aligned
-            json.data.forEach((backendNotif: any) => {
-              const existing = crmStorage.getNotifications(activeTenant, true).find((n) => n.id === backendNotif.id);
-              if (!existing) {
-                crmStorage.addNotification({
-                  id: backendNotif.id,
-                  tenantId: backendNotif.organizationId || activeTenant,
-                  userId: backendNotif.userId,
-                  title: backendNotif.title,
-                  message: backendNotif.message || backendNotif.description || '',
-                  severity: backendNotif.type === 'urgent' ? 'CRITICAL' : backendNotif.type === 'warning' ? 'WARNING' : 'INFO',
-                  type: backendNotif.type,
-                  actionUrl: backendNotif.actionUrl,
-                  relatedEntityType: backendNotif.relatedEntityType,
-                  relatedEntityId: backendNotif.relatedEntityId,
-                  read: backendNotif.read,
-                  createdAt: backendNotif.createdAt,
-                });
-              }
-            });
+            // Also synchronize into crmStorage without triggering storage subscription cascade
+            this.isSyncing = true;
+            try {
+              json.data.forEach((backendNotif: any) => {
+                const existing = crmStorage.getNotifications(activeTenant, true).find((n) => n.id === backendNotif.id);
+                if (!existing) {
+                  crmStorage.addNotification({
+                    id: backendNotif.id,
+                    tenantId: backendNotif.organizationId || activeTenant,
+                    userId: backendNotif.userId,
+                    title: backendNotif.title,
+                    message: backendNotif.message || backendNotif.description || '',
+                    severity: backendNotif.type === 'urgent' ? 'CRITICAL' : backendNotif.type === 'warning' ? 'WARNING' : 'INFO',
+                    type: backendNotif.type,
+                    actionUrl: backendNotif.actionUrl,
+                    relatedEntityType: backendNotif.relatedEntityType,
+                    relatedEntityId: backendNotif.relatedEntityId,
+                    read: backendNotif.read,
+                    createdAt: backendNotif.createdAt,
+                  });
+                }
+              });
+            } finally {
+              this.isSyncing = false;
+            }
           }
         }
       }

@@ -13,17 +13,43 @@ export default defineConfig({
   server: {
     host: true,
     port: 3000,
-    open: true,
+    open: 'http://localhost:3000',
     proxy: {
+      '/health': {
+        target: process.env.VITE_BACKEND_URL || `http://127.0.0.1:${process.env.BACKEND_PORT || 5000}`,
+        changeOrigin: true,
+      },
       '/api': {
-        target: process.env.VITE_BACKEND_URL || 'http://127.0.0.1:5000',
+        target: process.env.VITE_BACKEND_URL || `http://127.0.0.1:${process.env.BACKEND_PORT || 5000}`,
         changeOrigin: true,
         secure: false,
+        ws: true,
         configure: (proxy) => {
           const originalEmit = proxy.emit;
           proxy.emit = function (event: string, ...args: any[]) {
             if (event === 'error') {
               const [err, req, res] = args;
+              const isStreamingOrEvent =
+                Boolean(
+                  (req && req.url && (
+                    req.url.includes('/events') ||
+                    req.url.includes('/stream') ||
+                    req.url.includes('/realtime') ||
+                    req.url.includes('/telemetry') ||
+                    req.url.includes('/sse')
+                  )) ||
+                  (req && req.headers && req.headers['accept']?.includes('text/event-stream'))
+                );
+
+              if (isStreamingOrEvent) {
+                if (res && 'writeHead' in res && !res.headersSent && !res.writableEnded) {
+                  try {
+                    res.end();
+                  } catch (_) {}
+                }
+                return false;
+              }
+
               if (
                 err &&
                 (err.code === 'ECONNRESET' ||
@@ -35,12 +61,8 @@ export default defineConfig({
               ) {
                 if (res && 'writeHead' in res && !res.headersSent && !res.writableEnded) {
                   try {
-                    if (req && req.url && req.url.includes('/events')) {
-                      res.end();
-                    } else {
-                      res.writeHead(502, { 'Content-Type': 'application/json' });
-                      res.end(JSON.stringify({ success: false, message: 'Backend service temporarily offline or restarting.' }));
-                    }
+                    res.writeHead(502, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ success: false, message: 'Backend service temporarily offline or restarting.' }));
                   } catch (_) {}
                 }
                 return false;

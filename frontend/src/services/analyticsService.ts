@@ -365,18 +365,113 @@ class AnalyticsService {
       });
 
       if (!res.ok) {
+        if (!isDemoMode()) {
+          throw new Error(`Analytics API error (${res.status} ${res.statusText || 'Request failed'})`);
+        }
         return this.getEmptyReports(period);
       }
 
       const json = await res.json();
-      const data: OrgReportsResponse = (json && json.data) ? json.data : json;
+      const rawData = (json && json.data) ? json.data : json;
+      const data: OrgReportsResponse = this.sanitizeReportsResponse(rawData, period);
       this.cache.set(key, { timestamp: now, data });
       return data;
-    } catch (_) {
+    } catch (err: any) {
+      if (!isDemoMode()) {
+        throw err;
+      }
       return this.getEmptyReports(period);
     }
   }
 
+  private sanitizeReportsResponse(raw: any, period: string): OrgReportsResponse {
+    const empty = this.getEmptyReports(period);
+    if (!raw || typeof raw !== 'object') return empty;
+
+    const kpis = raw.executiveKpis || {};
+    return {
+      success: true,
+      period: raw.period || period,
+      startDate: raw.startDate || empty.startDate,
+      endDate: raw.endDate || empty.endDate,
+      executiveKpis: {
+        totalRevenue: Number(kpis.totalRevenue) || 0,
+        revenueGrowthPct: kpis.revenueGrowthPct != null ? Number(kpis.revenueGrowthPct) : null,
+        totalLeads: Number(kpis.totalLeads) || 0,
+        leadGrowthPct: kpis.leadGrowthPct != null ? Number(kpis.leadGrowthPct) : null,
+        newLeads: Number(kpis.newLeads) || 0,
+        qualifiedLeads: Number(kpis.qualifiedLeads) || 0,
+        convertedLeads: Number(kpis.convertedLeads) || 0,
+        activeOpportunities: Number(kpis.activeOpportunities) || 0,
+        pipelineValue: Number(kpis.pipelineValue) || 0,
+        dealsWon: Number(kpis.dealsWon) || 0,
+        wonValue: Number(kpis.wonValue) || 0,
+        dealsLost: Number(kpis.dealsLost) || 0,
+        winRatePct: Number(kpis.winRatePct) || 0,
+        averageDealValue: Number(kpis.averageDealValue) || 0,
+        conversionRatePct: Number(kpis.conversionRatePct) || 0,
+        salesCycleDays: Number(kpis.salesCycleDays) || 0,
+        followupsDue: Number(kpis.followupsDue) || 0,
+        meetingsCount: Number(kpis.meetingsCount) || 0,
+        callsCount: Number(kpis.callsCount) || 0,
+        emailsCount: Number(kpis.emailsCount) || 0,
+        activeCustomersCount: Number(kpis.activeCustomersCount) || 0,
+        totalCustomersCount: Number(kpis.totalCustomersCount) || 0,
+      },
+      salesGrowth: Array.isArray(raw.salesGrowth)
+        ? raw.salesGrowth.map((sg: any) => ({
+            month: String(sg.month || ''),
+            revenue: Number(sg.revenue) || 0,
+            leads: Number(sg.leads) || 0,
+            deals: Number(sg.deals) || 0,
+            pipeline: Number(sg.pipeline) || 0,
+          }))
+        : (Array.isArray(raw.timeSeries)
+            ? raw.timeSeries.map((ts: any) => ({
+                month: String(ts.date || ts.month || ''),
+                revenue: Number(ts.revenue) || 0,
+                leads: Number(ts.leads) || 0,
+                deals: Number(ts.deals) || 0,
+                pipeline: Number(ts.pipeline) || 0,
+              }))
+            : []),
+      leadFunnel: Array.isArray(raw.leadFunnel)
+        ? raw.leadFunnel.map((lf: any) => ({
+            stage: String(lf.stage || ''),
+            count: Number(lf.count) || 0,
+            dropRatePct: Number(lf.dropRatePct) || 0,
+          }))
+        : empty.leadFunnel,
+      pipelineStageDistribution: Array.isArray(raw.pipelineStageDistribution)
+        ? raw.pipelineStageDistribution.map((ps: any) => ({
+            stage: String(ps.stage || ''),
+            count: Number(ps.count) || 0,
+            value: Number(ps.value) || 0,
+            avgProbability: Number(ps.avgProbability) || 0,
+            avgDaysInStage: Number(ps.avgDaysInStage) || 0,
+          }))
+        : empty.pipelineStageDistribution,
+      staleDeals: Array.isArray(raw.staleDeals) ? raw.staleDeals : [],
+      leadConversionSources: Array.isArray(raw.leadConversionSources)
+        ? raw.leadConversionSources.map((cs: any) => ({
+            source: String(cs.source || ''),
+            totalLeads: Number(cs.totalLeads) || 0,
+            convertedLeads: Number(cs.convertedLeads) || 0,
+            rate: Number(cs.rate) || 0,
+            wonDeals: Number(cs.wonDeals) || 0,
+            revenue: Number(cs.revenue) || 0,
+          }))
+        : [],
+      topPerformingReps: Array.isArray(raw.topPerformingReps) ? raw.topPerformingReps : [],
+      departmentPerformance: Array.isArray(raw.departmentPerformance) ? raw.departmentPerformance : [],
+      productPerformance: Array.isArray(raw.productPerformance) ? raw.productPerformance : [],
+      customerAnalytics: raw.customerAnalytics || empty.customerAnalytics,
+      activityAnalytics: raw.activityAnalytics || empty.activityAnalytics,
+      forecasting: raw.forecasting || empty.forecasting,
+      aiIntelligence: raw.aiIntelligence || empty.aiIntelligence,
+      dataQuality: raw.dataQuality || empty.dataQuality,
+    };
+  }
 }
 
 export const analyticsService = new AnalyticsService();

@@ -56,11 +56,14 @@ import { KPICard } from '../../components/cards/KPICard';
 import { PremiumKPICard } from '../../components/cards/PremiumKPICard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { ExportButtons } from '../../components/common/ExportButtons';
+import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { Link } from 'react-router-dom';
 import { useDashboardAnalytics } from '../../services/analyticsService';
 import { LiveTrajectoryChart } from '../../components/analytics/LiveTrajectoryChart';
 import { ThreeDPieChart } from '../../components/analytics/ThreeDPieChart';
 import { LeadFunnelChart } from '../../components/analytics/LeadFunnelChart';
+import { DashboardTabBar, TabItem } from '../../components/common/DashboardTabBar';
 import { ThreeDBarChart } from '../../components/analytics/ThreeDBarChart';
 
 type ActiveTab =
@@ -229,15 +232,30 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
 
   useEffect(() => {
     if (activeTab === 'users') {
-      orgAdminApi.getUsers(undefined, tenantId).then(res => setUsersList(res.data)).catch(console.error);
+      orgAdminApi.getUsers(undefined, tenantId).then(res => setUsersList(res.data)).catch(err => {
+        console.error('Failed to load users:', err);
+        showToast(`Failed to load users: ${err.message || 'Network error'}`);
+      });
     } else if (activeTab === 'roles') {
-      orgAdminApi.getRoles(tenantId).then(res => setRolesMatrix(res.data)).catch(console.error);
+      orgAdminApi.getRoles(tenantId).then(res => setRolesMatrix(res.data)).catch(err => {
+        console.error('Failed to load roles:', err);
+        showToast(`Failed to load roles: ${err.message || 'Network error'}`);
+      });
     } else if (activeTab === 'crm_config') {
-      orgAdminApi.getCRMConfig(tenantId).then(res => setCrmConfig(res.data)).catch(console.error);
+      orgAdminApi.getCRMConfig(tenantId).then(res => setCrmConfig(res.data)).catch(err => {
+        console.error('Failed to load CRM configuration:', err);
+        showToast(`Failed to load CRM configuration: ${err.message || 'Network error'}`);
+      });
     } else if (activeTab === 'security') {
-      orgAdminApi.getSecurity(tenantId).then(res => setSecurityData(res.data)).catch(console.error);
+      orgAdminApi.getSecurity(tenantId).then(res => setSecurityData(res.data)).catch(err => {
+        console.error('Failed to load security posture:', err);
+        showToast(`Failed to load security posture: ${err.message || 'Network error'}`);
+      });
     } else if (activeTab === 'audit') {
-      orgAdminApi.getAuditLogs({ limit: 50 }, tenantId).then(res => setAuditLogs(res.data)).catch(console.error);
+      orgAdminApi.getAuditLogs({ limit: 50 }, tenantId).then(res => setAuditLogs(res.data)).catch(err => {
+        console.error('Failed to load audit logs:', err);
+        showToast(`Failed to load audit logs: ${err.message || 'Network error'}`);
+      });
     } else if (activeTab === 'integrations_workflows') {
       Promise.all([
         orgAdminApi.getIntegrations(tenantId),
@@ -249,7 +267,10 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
         setWorkflowsList(wfRes.data);
         setGovernanceData(govRes.data);
         setSupportData(supRes.data);
-      }).catch(console.error);
+      }).catch(err => {
+        console.error('Failed to load integrations & workflows:', err);
+        showToast(`Failed to load integrations & workflows: ${err.message || 'Network error'}`);
+      });
     }
   }, [activeTab, tenantId]);
 
@@ -257,11 +278,15 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
    * SSE Real-Time Event Listener
    */
   useEffect(() => {
-    setIsRealTimeConnected(true);
+    setIsRealTimeConnected(false);
     const unsubscribe = orgAdminApi.subscribeToOrgEvents(tenantId, (event) => {
       console.log('[SSE EVENT RECEIVED]', event);
       if (event.type === 'CONNECTED') {
         setIsRealTimeConnected(true);
+      } else if (event.type === 'DISCONNECTED') {
+        setIsRealTimeConnected(false);
+      } else if (event.type === 'heartbeat' || event.type === 'ping' || event.type === 'handshake') {
+        return;
       } else {
         // Refresh silently on updates
         loadDashboardData(true);
@@ -452,6 +477,21 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
     );
   }
 
+  if (!overview && !isLoading && errorMsg) {
+    return (
+      <div className="p-12 text-center max-w-lg mx-auto space-y-4 my-12">
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h3 className="text-lg font-bold text-slate-900 dark:text-white">Unable to Load Organization Administration</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{errorMsg}</p>
+        <Button variant="primary" onClick={() => loadDashboardData()} icon={<RefreshCw className="w-4 h-4" />}>
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
+
   const kpis = overview?.kpis || {
     totalUsers: usersList.length,
     activeUsers: usersList.filter(u => u.status === 'Active').length,
@@ -469,6 +509,19 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
     securityAlertsCount: 0,
   };
 
+  const orgTabs: TabItem[] = [
+    { id: 'overview', label: 'Overview', icon: Building2 },
+    { id: 'profile', label: 'Org Profile', icon: Globe },
+    { id: 'users', label: 'User Directory', icon: Users, badge: kpis.totalUsers },
+    { id: 'departments', label: 'Departments', icon: Layers, badge: departmentsList.length },
+    { id: 'roles', label: 'RBAC Permissions', icon: Shield },
+    { id: 'crm_config', label: 'CRM & Pipeline Config', icon: Sliders },
+    { id: 'sales_analytics', label: 'Sales Intelligence', icon: TrendingUp },
+    { id: 'security', label: 'Security & Access', icon: Lock },
+    { id: 'audit', label: 'Audit Logs', icon: FileText },
+    { id: 'integrations_workflows', label: 'Automations & Connectors', icon: Workflow, badge: (workflowsList.length + integrationsList.length) },
+  ];
+
   return (
     <div className="space-y-6 text-left pb-16">
       {/* Toast Alert */}
@@ -476,6 +529,19 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-fade-in text-xs font-semibold">
           <Sparkles className="w-4 h-4 text-brand-gold animate-spin" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Top Error Alert Banner if subsequent refresh fails */}
+      {errorMsg && overview && (
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <p className="text-xs font-semibold">{errorMsg}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => loadDashboardData(true)}>
+            Retry
+          </Button>
         </div>
       )}
 
@@ -487,12 +553,14 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
             <span className="text-xs text-slate-300 font-mono bg-white/10 px-2 py-0.5 rounded-full border border-white/10">
               Tenant ID: {tenantId}
             </span>
-            {isRealTimeConnected && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Live SSE Synchronized
-              </span>
-            )}
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+              isRealTimeConnected
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                : 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isRealTimeConnected ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
+              {isRealTimeConnected ? 'Live SSE Synchronized' : 'Connecting to Live SSE...'}
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-white tracking-tight">
             {profile?.name || currentUser?.organizationName || 'Acme Global Enterprises'}
@@ -572,123 +640,12 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
       </div>
 
       {/* Enterprise Multi-Tab Navigation */}
-      <div className="flex border-b border-slate-200 dark:border-border-dark overflow-x-auto scrollbar-none gap-2 text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'overview'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Building2 className="w-4 h-4" /> Overview
-        </button>
-
-        <button
-          onClick={() => setActiveTab('profile')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'profile'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Globe className="w-4 h-4" /> Org Profile
-        </button>
-
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'users'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Users className="w-4 h-4" /> User Directory
-          <span className="ml-1 px-1.5 py-0.2 bg-slate-100 dark:bg-surface-dark-subtle rounded-full text-[10px]">
-            {kpis.totalUsers}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('departments')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'departments'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Layers className="w-4 h-4" /> Departments
-          <span className="ml-1 px-1.5 py-0.2 bg-slate-100 dark:bg-surface-dark-subtle rounded-full text-[10px]">
-            {departmentsList.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('roles')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'roles'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Shield className="w-4 h-4" /> RBAC Permissions
-        </button>
-
-        <button
-          onClick={() => setActiveTab('crm_config')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'crm_config'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Sliders className="w-4 h-4" /> CRM & Pipeline Config
-        </button>
-
-        <button
-          onClick={() => setActiveTab('sales_analytics')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'sales_analytics'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" /> Sales Intelligence
-        </button>
-
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'security'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Lock className="w-4 h-4" /> Security & Access
-        </button>
-
-        <button
-          onClick={() => setActiveTab('audit')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'audit'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <FileText className="w-4 h-4" /> Audit Logs
-        </button>
-
-        <button
-          onClick={() => setActiveTab('integrations_workflows')}
-          className={`pb-3 px-3 transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'integrations_workflows'
-              ? 'border-brand-blue text-brand-blue dark:text-cyan-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Workflow className="w-4 h-4" /> Automations & Connectors
-        </button>
-      </div>
+      <DashboardTabBar
+        className="overflow-x-auto scrollbar-none whitespace-nowrap"
+        tabs={orgTabs}
+        activeTab={activeTab}
+        onChangeTab={(id) => setActiveTab(id as ActiveTab)}
+      />
 
       {/* ========================================================================= */}
       {/* TAB 1: EXECUTIVE OVERVIEW */}
@@ -1007,14 +964,41 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
                   Manage internal users, role assignments, department memberships, and account lock status.
                 </p>
               </div>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<Plus className="w-3.5 h-3.5" />}
-                onClick={() => setIsCreateUserModalOpen(true)}
-              >
-                Provision User
-              </Button>
+              <div className="flex items-center gap-2">
+                <ExportButtons
+                  filename={`Users_Export_${tenantId || 'org'}`}
+                  headers={['Name', 'Email', 'Role', 'Department', 'Region', 'Status']}
+                  rows={usersList
+                    .filter((u) => {
+                      const matchesSearch =
+                        !userSearch ||
+                        u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
+                        u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
+                        (u.department && u.department.toLowerCase().includes(userSearch.toLowerCase()));
+                      const matchesRole = userRoleFilter === 'ALL' || u.role === userRoleFilter;
+                      const matchesStatus = userStatusFilter === 'ALL' || u.status === userStatusFilter;
+                      return matchesSearch && matchesRole && matchesStatus;
+                    })
+                    .map((u) => [
+                      u.name,
+                      u.email,
+                      u.role,
+                      u.department || 'Unassigned',
+                      u.region || 'Global',
+                      u.status,
+                    ])}
+                  title={`User Directory - ${profile?.legalName || tenantId || 'Organization'}`}
+                  compact
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Plus className="w-3.5 h-3.5" />}
+                  onClick={() => setIsCreateUserModalOpen(true)}
+                >
+                  Provision User
+                </Button>
+              </div>
             </div>
 
             {/* Filter Bar */}
@@ -1523,14 +1507,40 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
                 </p>
               </div>
 
-              <div className="relative min-w-[240px]">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                <input
-                  type="text"
-                  placeholder="Search audit actions, actors..."
-                  value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl text-xs border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white"
+              <div className="flex items-center gap-3">
+                <div className="relative min-w-[240px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    placeholder="Search audit actions, actors..."
+                    value={auditSearch}
+                    onChange={(e) => setAuditSearch(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white"
+                  />
+                </div>
+                <ExportButtons
+                  filename={`Audit_Trail_${tenantId || 'org'}`}
+                  headers={['Action', 'Resource', 'Details', 'Actor', 'Role', 'IP Address', 'Result', 'Timestamp']}
+                  rows={auditLogs
+                    .filter(
+                      (l) =>
+                        !auditSearch ||
+                        l.action.toLowerCase().includes(auditSearch.toLowerCase()) ||
+                        l.actorName.toLowerCase().includes(auditSearch.toLowerCase()) ||
+                        (l.details && l.details.toLowerCase().includes(auditSearch.toLowerCase()))
+                    )
+                    .map((l) => [
+                      l.action,
+                      l.resource,
+                      l.details || '',
+                      l.actorName,
+                      l.actorRole,
+                      l.ipAddress || '127.0.0.1',
+                      l.result,
+                      new Date(l.createdAt).toLocaleString(),
+                    ])}
+                  title={`Audit Trail - ${profile?.legalName || tenantId || 'Organization'}`}
+                  compact
                 />
               </div>
             </div>

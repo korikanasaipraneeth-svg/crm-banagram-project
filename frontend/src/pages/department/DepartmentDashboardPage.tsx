@@ -44,7 +44,7 @@ export const DepartmentDashboardPage: React.FC = () => {
 
   const [data, setData] = useState<DeptOverviewResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isLiveConnected, setIsLiveConnected] = useState<boolean>(true);
+  const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string>('');
 
@@ -66,7 +66,8 @@ export const DepartmentDashboardPage: React.FC = () => {
         setErrorMsg('');
       }
     } catch (err: any) {
-      console.warn('Department overview handled with resilience:', err);
+      console.error('Department overview loading failed:', err);
+      setErrorMsg(err.message || 'Failed to load department overview. Please verify connection and retry.');
     } finally {
       setIsLoading(false);
     }
@@ -79,6 +80,11 @@ export const DepartmentDashboardPage: React.FC = () => {
     const unsubscribe = departmentApi.subscribeToDeptEvents(deptName, (event) => {
       if (event.type === 'CONNECTED') {
         setIsLiveConnected(true);
+      } else if (event.type === 'DISCONNECTED') {
+        setIsLiveConnected(false);
+      } else if (event.type === 'heartbeat' || event.type === 'ping' || event.type === 'handshake') {
+        // Internal SSE keepalive; do not reload or display toast
+        return;
       } else {
         showToast(`Real-Time Update: ${event.type.replace(/_/g, ' ')}`);
         loadOverview();
@@ -95,6 +101,60 @@ export const DepartmentDashboardPage: React.FC = () => {
   const attendance = data?.attendance;
   const sales = data?.salesOverview;
   const dept = data?.department;
+
+  const synchronizedGrowthData = React.useMemo(() => {
+    if (analyticsData?.salesGrowth && analyticsData.salesGrowth.length > 0) {
+      return analyticsData.salesGrowth;
+    }
+    const rev = Number(kpis?.revenue || 0);
+    const pipe = Number(kpis?.pipelineValue || 0);
+    const leadsCount = Number(kpis?.activeLeads || 0);
+    const dealsCount = Number(sales?.wonDealsCount || 0);
+    if (rev === 0 && pipe === 0 && leadsCount === 0) return [];
+    return [1, 2, 3, 4].map((wk) => ({
+      month: `W${wk}`,
+      revenue: Math.round(rev / 4),
+      leads: Math.round(leadsCount / 4),
+      deals: Math.round(dealsCount / 4),
+      pipeline: Math.round(pipe / 4),
+    }));
+  }, [analyticsData?.salesGrowth, kpis, sales]);
+
+  const synchronizedFunnel = React.useMemo(() => {
+    if (analyticsData?.leadFunnel && analyticsData.leadFunnel.length > 0 && analyticsData.leadFunnel.some(f => f.count > 0)) {
+      return analyticsData.leadFunnel;
+    }
+    const totalLeads = Number(kpis?.activeLeads || 0);
+    const activeDeals = Number(sales?.activeDeals || 0);
+    const wonDeals = Number(sales?.wonDealsCount || 0);
+    if (totalLeads === 0 && activeDeals === 0 && wonDeals === 0) return [];
+    const base = Math.max(totalLeads, 1);
+    return [
+      { stage: 'Inbound Inquiries', count: totalLeads, dropRatePct: 0 },
+      { stage: 'Qualified Opportunities', count: activeDeals + wonDeals, dropRatePct: Math.max(0, Math.round(((base - (activeDeals + wonDeals)) / base) * 100)) },
+      { stage: 'Active Pipeline Deals', count: activeDeals, dropRatePct: Math.max(0, Math.round(((Math.max(activeDeals + wonDeals, 1) - activeDeals) / Math.max(activeDeals + wonDeals, 1)) * 100)) },
+      { stage: 'Deals Closed Won', count: wonDeals, dropRatePct: Math.max(0, Math.round(((Math.max(activeDeals, 1) - wonDeals) / Math.max(activeDeals, 1)) * 100)) },
+    ];
+  }, [analyticsData?.leadFunnel, kpis, sales]);
+
+  const synchronizedStages = React.useMemo(() => {
+    if (analyticsData?.pipelineStageDistribution && analyticsData.pipelineStageDistribution.length > 0) {
+      return analyticsData.pipelineStageDistribution.map((st) => ({
+        label: st.stage,
+        value: st.value,
+        sublabel: `${st.count} deals`,
+      }));
+    }
+    const pipe = Number(kpis?.pipelineValue || 0);
+    const rev = Number(kpis?.revenue || 0);
+    const activeDeals = Number(sales?.activeDeals || 0);
+    const wonDeals = Number(sales?.wonDealsCount || 0);
+    if (pipe === 0 && rev === 0) return [];
+    return [
+      { label: 'Active Pipeline', value: pipe, sublabel: `${activeDeals} deals` },
+      { label: 'Closed Won', value: rev, sublabel: `${wonDeals} deals` },
+    ];
+  }, [analyticsData?.pipelineStageDistribution, kpis, sales]);
 
   const handleExportExcel = () => {
     const exportData = [
@@ -207,9 +267,38 @@ export const DepartmentDashboardPage: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{errorMsg}</span>
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <Button variant="neutral" size="xs" onClick={loadOverview} icon={<RefreshCw className="w-3 h-3" />}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {isLoading && !data && (
+        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-3 p-12 bg-white dark:bg-[#0B1628] rounded-3xl border border-slate-200 dark:border-slate-800">
+          <RefreshCw className="w-8 h-8 text-brand-blue animate-spin" />
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Loading department overview metrics...
+          </p>
+        </div>
+      )}
+
+      {!data && !isLoading && errorMsg && (
+        <div className="p-12 text-center rounded-3xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Department Overview Unavailable</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">{errorMsg}</p>
+          </div>
+          <Button variant="primary" size="sm" onClick={loadOverview} icon={<RefreshCw className="w-3.5 h-3.5" />}>
+            Retry Loading Overview
+          </Button>
         </div>
       )}
 
@@ -293,16 +382,7 @@ export const DepartmentDashboardPage: React.FC = () => {
 
       {/* Department Sales & Revenue Trajectory */}
       <LiveTrajectoryChart
-        data={
-          analyticsData?.salesGrowth && analyticsData.salesGrowth.length > 0
-            ? analyticsData.salesGrowth
-            : [
-                { month: 'W1', revenue: 45000, leads: 12, deals: 2, pipeline: 85000 },
-                { month: 'W2', revenue: 68000, leads: 18, deals: 4, pipeline: 110000 },
-                { month: 'W3', revenue: 92000, leads: 26, deals: 7, pipeline: 145000 },
-                { month: 'W4', revenue: 140640, leads: 34, deals: 9, pipeline: 180000 },
-              ]
-        }
+        data={synchronizedGrowthData}
         period="30D"
         title="Department Revenue & Performance Trajectory"
         subtitle="Live multi-period closed deal velocity, pipeline growth, and target pacing"
@@ -312,37 +392,12 @@ export const DepartmentDashboardPage: React.FC = () => {
       {/* Lead Conversion Funnel & Pipeline Stage Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <LeadFunnelChart
-          funnel={
-            analyticsData?.leadFunnel && analyticsData.leadFunnel.length > 0
-              ? analyticsData.leadFunnel
-              : [
-                  { stage: 'Inbound Inquiries', count: 48, dropRatePct: 0 },
-                  { stage: 'Contacted & Engaged', count: 36, dropRatePct: 25 },
-                  { stage: 'MQL / SQL Qualified', count: 26, dropRatePct: 28 },
-                  { stage: 'Opportunity Pipeline', count: 18, dropRatePct: 31 },
-                  { stage: 'Deals Closed Won', count: 9, dropRatePct: 50 },
-                ]
-          }
+          funnel={synchronizedFunnel}
           title="Department Lead Conversion Funnel"
           subtitle="Conversion progression from discovery through to won deals"
         />
         <ThreeDPieChart
-          data={
-            analyticsData?.pipelineStageDistribution && analyticsData.pipelineStageDistribution.length > 0
-              ? analyticsData.pipelineStageDistribution.map((st) => ({
-                  label: st.stage,
-                  value: st.value,
-                  sublabel: `${st.count} deals`,
-                }))
-              : [
-                  { label: 'Discovery', value: 45000, sublabel: '3 deals' },
-                  { label: 'Qualification', value: 75000, sublabel: '4 deals' },
-                  { label: 'Proposal', value: 120000, sublabel: '3 deals' },
-                  { label: 'Negotiation', value: 95000, sublabel: '2 deals' },
-                  { label: 'Contract', value: 150000, sublabel: '2 deals' },
-                  { label: 'Closed Won', value: 280000, sublabel: '5 deals' },
-                ]
-          }
+          data={synchronizedStages}
           title="3D Pipeline Stage Composition"
           subtitle="Distribution of opportunity capital across active sales stages"
           unit="$"
@@ -434,7 +489,7 @@ export const DepartmentDashboardPage: React.FC = () => {
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              <div className="py-3 flex items-center justify-between">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white text-sm">David Kim — Sales Manager</div>
                   <div className="text-slate-500 text-[11px]">Direct Team: 3 Reps &bull; Active Managed Deals: $110,400</div>
@@ -447,7 +502,7 @@ export const DepartmentDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="py-3 flex items-center justify-between">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white text-sm">Alex Vance — Senior Account Executive</div>
                   <div className="text-slate-500 text-[11px]">Enterprise Accounts &bull; 4 Closed Commitments</div>
@@ -460,7 +515,7 @@ export const DepartmentDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="py-3 flex items-center justify-between">
+              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white text-sm">{currentUser?.name ? `${currentUser.name} — Representative` : 'Inbound Sales Specialist'}</div>
                   <div className="text-slate-500 text-[11px]">Inbound Demand &bull; 14 Leads Forwarded</div>

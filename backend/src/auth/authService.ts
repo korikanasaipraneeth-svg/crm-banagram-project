@@ -19,6 +19,7 @@ export interface UserRecord {
   createdAt: string;
   lastLoginAt?: string;
   profilePicture?: string;
+  customerId?: string;
 }
 
 // Initial demo users with pre-hashed 'Password123!'
@@ -204,6 +205,7 @@ let memoryUsers: UserRecord[] = [
     role: 'Customer / Client',
     department: 'Client Procurement',
     region: 'North America',
+    customerId: 'cust-acme-1',
     status: 'Active',
     createdAt: new Date().toISOString(),
   }
@@ -264,8 +266,10 @@ export async function initAuthSchema() {
 
 function toSafeUser(user: any) {
   const { passwordHash, password_hash, ...safe } = user;
+  const customerId = safe.customerId || safe.customer_id || (safe.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined);
   return {
     ...safe,
+    customerId,
     organizationId: safe.organizationId || safe.organization_id || 'tenant-acme',
     firstName: safe.firstName || safe.first_name || (safe.name ? safe.name.split(' ')[0] : ''),
     lastName: safe.lastName || safe.last_name || (safe.name ? safe.name.split(' ').slice(1).join(' ') : ''),
@@ -573,6 +577,7 @@ export class AuthService {
       name: user.name,
       role: user.role,
       tenantId: user.organizationId,
+      customerId: user.customerId || (user.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined),
     });
 
     // Store active session token hash in DB

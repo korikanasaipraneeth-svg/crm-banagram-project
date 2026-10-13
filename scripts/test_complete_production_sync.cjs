@@ -27,12 +27,15 @@ function assert(condition, message) {
   }
 }
 
+let authToken = '';
+
 function request(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
     const postData = body ? JSON.stringify(body) : null;
     const reqHeaders = {
       'Content-Type': 'application/json',
       'x-tenant-id': 'tenant-acme',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       ...headers,
     };
     if (postData) {
@@ -151,13 +154,28 @@ async function runTests() {
   let highestSeq = 0;
 
   try {
+    // Login first
+    const loginRes = await request('POST', '/api/v1/auth/login', {
+      email: 'sales.exec@acme.com',
+      password: 'Password123!',
+    });
+    if (loginRes.data && loginRes.data.token) {
+      authToken = loginRes.data.token;
+      console.log('  [AUTH] Authenticated sales.exec@acme.com');
+    }
+
     // --- 1. Real-Time SSE Connection ---
     console.log('--- 1. Real-Time SSE Stream Initialization ---');
-    sseClient = await connectSSE('/api/v1/realtime/stream');
+    const ticketRes = await request('POST', '/api/v1/realtime/ticket', {
+      channels: ['leads', 'deals', 'orders', 'invoices', 'tickets']
+    });
+    const ticket = ticketRes.data?.ticket || '';
+
+    sseClient = await connectSSE(`/api/v1/realtime/stream?ticket=${ticket}`);
     assert(sseClient.isConnected, 'Real-time SSE stream connected with status 200');
     
     // Allow brief time for handshake event
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 400));
     const initialEvents = sseClient.getEvents();
     assert(initialEvents.length >= 1, `Received initial event from stream (count: ${initialEvents.length})`);
     const handshake = initialEvents.find(e => e.type === 'handshake');
@@ -179,8 +197,9 @@ async function runTests() {
       source: 'Business Development',
       status: 'Qualified',
     });
+    console.log('    [DEBUG] newLeadRes:', newLeadRes.status, JSON.stringify(newLeadRes.data));
     assert(newLeadRes.status === 201, 'POST /api/v1/leads created new lead (201)');
-    testLeadId = newLeadRes.data.data.id;
+    testLeadId = newLeadRes.data?.data?.id;
     assert(!!testLeadId, `Created lead ID: ${testLeadId}`);
 
     // Wait for SSE broadcast of LEAD_CREATED
@@ -190,11 +209,16 @@ async function runTests() {
     assert(!!leadCreatedEvent, 'SSE Stream broadcasted LEAD_CREATED event to connected clients');
     if (leadCreatedEvent?.data?.seq) highestSeq = Math.max(highestSeq, leadCreatedEvent.data.seq);
 
-    // Forward Lead
+    // Forward Lead (as Org Admin Arthur Pendelton)
+    const orgLogin = await request('POST', '/api/v1/auth/login', {
+      email: 'arthur.p@acme.com',
+      password: 'Password123!',
+    });
     const forwardRes = await request('POST', `/api/v1/leads/${testLeadId}/forward`, {
       assigneeName: 'Liam Cooper',
-      reason: 'Assigned to commercial expansion pod',
-    });
+      assigneeRole: 'Sales Executive',
+      reason: 'Assigned to commercial expansion pod for acceleration',
+    }, { Authorization: `Bearer ${orgLogin.data?.token || authToken}` });
     assert(forwardRes.status === 200, 'POST /api/v1/leads/:id/forward updated lead ownership');
 
     // Convert Lead -> Customer & Deal

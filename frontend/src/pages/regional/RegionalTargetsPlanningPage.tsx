@@ -36,9 +36,25 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await regionalApi.getTargets(regionName, tenantId);
-      setTargets(res.data || []);
-    } catch (err) {
-      console.error(err);
+      const raw = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
+      const mapped: RegionalTargetItem[] = raw.map((t: any) => ({
+        id: t.id || `tgt-${Date.now()}`,
+        organizationId: t.organizationId || tenantId,
+        region: t.region || regionName,
+        tier: t.tier || 'BRANCH',
+        entityId: t.entityId || '',
+        entityName: t.entityName || 'Regional Entity',
+        period: t.period || 'Q3',
+        targetAmount: Number(t.targetAmount || 0),
+        achievedAmount: Number(t.achievedAmount || 0),
+        currency: t.currency || 'USD',
+        status: t.status || 'ON_TRACK',
+        updatedAt: t.updatedAt || new Date().toISOString(),
+      }));
+      setTargets(mapped);
+    } catch (err: any) {
+      console.error('Failed to load targets', err);
+      appToast.error(err.message || 'Failed to load targets');
     } finally {
       setIsLoading(false);
     }
@@ -80,15 +96,17 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
     e.preventDefault();
     if (!editingTarget) return;
     try {
-      const pct = editingTarget.targetAmount > 0 ? (editingTarget.achievedAmount / editingTarget.targetAmount) * 100 : 0;
-      let newStatus = editingTarget.status;
+      const targetVal = Number(editingTarget.targetAmount || 0);
+      const achievedVal = Number(editingTarget.achievedAmount || 0);
+      const pct = targetVal > 0 ? (achievedVal / targetVal) * 100 : 0;
+      let newStatus = editingTarget.status || 'ON_TRACK';
       if (pct >= 100) newStatus = 'EXCEEDED';
       else if (pct >= 85) newStatus = 'ON_TRACK';
       else newStatus = 'BEHIND';
 
       const payload = {
-        targetAmount: editingTarget.targetAmount,
-        achievedAmount: editingTarget.achievedAmount,
+        targetAmount: targetVal,
+        achievedAmount: achievedVal,
         status: newStatus as any
       };
 
@@ -104,37 +122,40 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
   };
 
   const handleExportExcel = () => {
+    const list = Array.isArray(targets) ? targets : [];
     const headers = ['Tier', 'Targeted Entity', 'Fiscal Period', 'Target Amount ($)', 'Achieved Amount ($)', 'Attainment (%)', 'Status'];
-    const rows = targets.map(t => [
-      t.tier,
-      t.entityName,
-      t.period,
-      t.targetAmount,
-      t.achievedAmount,
-      t.targetAmount > 0 ? Math.round((t.achievedAmount / t.targetAmount) * 100) : 0,
-      t.status
+    const rows = list.map(t => [
+      t.tier || 'BRANCH',
+      t.entityName || 'Regional Entity',
+      t.period || 'Q3',
+      Number(t.targetAmount || 0),
+      Number(t.achievedAmount || 0),
+      Number(t.targetAmount || 0) > 0 ? Math.round((Number(t.achievedAmount || 0) / Number(t.targetAmount || 0)) * 100) : 0,
+      t.status || 'ON_TRACK'
     ]);
     exportToExcel(`Regional_Targets_${regionName.replace(/\s+/g, '_')}`, headers, rows);
     showToast('Exported targets to Excel');
   };
 
   const handleExportPdf = () => {
+    const list = Array.isArray(targets) ? targets : [];
     const headers = ['Tier', 'Entity Name', 'Period', 'Target ($)', 'Achieved ($)', 'Attainment', 'Status'];
-    const rows = targets.map(t => [
-      t.tier,
-      t.entityName,
-      t.period,
-      `$${t.targetAmount.toLocaleString()}`,
-      `$${t.achievedAmount.toLocaleString()}`,
-      `${t.targetAmount > 0 ? Math.round((t.achievedAmount / t.targetAmount) * 100) : 0}%`,
-      t.status
+    const rows = list.map(t => [
+      t.tier || 'BRANCH',
+      t.entityName || 'Regional Entity',
+      t.period || 'Q3',
+      `$${Number(t.targetAmount || 0).toLocaleString()}`,
+      `$${Number(t.achievedAmount || 0).toLocaleString()}`,
+      `${Number(t.targetAmount || 0) > 0 ? Math.round((Number(t.achievedAmount || 0) / Number(t.targetAmount || 0)) * 100) : 0}%`,
+      t.status || 'ON_TRACK'
     ]);
     exportToPdf(`Regional Targets & Quota Planning`, `Region: ${regionName}`, headers, rows, `Regional_Targets_${regionName.replace(/\s+/g, '_')}`);
     showToast('Exported targets to PDF');
   };
 
-  const totalTarget = targets.reduce((sum, t) => sum + Number(t.targetAmount || 0), 0);
-  const totalAchieved = targets.reduce((sum, t) => sum + Number(t.achievedAmount || 0), 0);
+  const safeTargetsList = Array.isArray(targets) ? targets : [];
+  const totalTarget = safeTargetsList.reduce((sum, t) => sum + Number(t.targetAmount || 0), 0);
+  const totalAchieved = safeTargetsList.reduce((sum, t) => sum + Number(t.achievedAmount || 0), 0);
   const overallPct = totalTarget > 0 ? Math.round((totalAchieved / totalTarget) * 100) : 0;
 
   return (
@@ -236,41 +257,50 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-              {targets.map((t) => {
-                const pct = t.targetAmount > 0 ? Math.round((t.achievedAmount / t.targetAmount) * 100) : 0;
-                return (
-                  <tr key={t.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5">
-                      <Badge variant={t.tier === 'REGION' ? 'gold' : (t.tier === 'BRANCH' ? 'blue' : 'purple')} size="sm">
-                        {t.tier}
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 font-bold text-slate-900 dark:text-white">
-                      {t.entityName}
-                    </td>
-                    <td className="py-3.5 text-slate-600 dark:text-slate-300 font-mono">{t.period}</td>
-                    <td className="py-3.5 font-bold text-slate-900 dark:text-white">
-                      ${t.targetAmount.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 font-bold text-emerald-600 dark:text-emerald-400">
-                      ${t.achievedAmount.toLocaleString()}
-                    </td>
-                    <td className="py-3.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs">{pct}%</span>
-                        <div className="w-20 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${pct >= 90 ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                            style={{ width: `${Math.min(pct, 100)}%` }}
-                          />
+              {safeTargetsList.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-xs text-slate-400">
+                    No regional targets currently configured. Click "Set New Target" to create a benchmark.
+                  </td>
+                </tr>
+              ) : (
+                safeTargetsList.map((t) => {
+                  const targetNum = Number(t.targetAmount || 0);
+                  const achievedNum = Number(t.achievedAmount || 0);
+                  const pct = targetNum > 0 ? Math.round((achievedNum / targetNum) * 100) : 0;
+                  return (
+                    <tr key={t.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3.5">
+                        <Badge variant={t.tier === 'REGION' ? 'gold' : (t.tier === 'BRANCH' ? 'blue' : 'purple')} size="sm">
+                          {t.tier || 'BRANCH'}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 font-bold text-slate-900 dark:text-white">
+                        {t.entityName || 'Regional Entity'}
+                      </td>
+                      <td className="py-3.5 text-slate-600 dark:text-slate-300 font-mono">{t.period || 'Q3'}</td>
+                      <td className="py-3.5 font-bold text-slate-900 dark:text-white">
+                        ${targetNum.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 font-bold text-emerald-600 dark:text-emerald-400">
+                        ${achievedNum.toLocaleString()}
+                      </td>
+                      <td className="py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-xs">{pct}%</span>
+                          <div className="w-20 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${pct >= 90 ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                              style={{ width: `${Math.min(pct, 100)}%` }}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5">
-                      <Badge variant={t.status === 'EXCEEDED' || t.status === 'ON_TRACK' ? 'emerald' : 'amber'} size="sm">
-                        {t.status.replace(/_/g, ' ')}
-                      </Badge>
-                    </td>
+                      </td>
+                      <td className="py-3.5">
+                        <Badge variant={(t.status === 'EXCEEDED' || t.status === 'ON_TRACK') ? 'emerald' : 'amber'} size="sm">
+                          {String(t.status || 'ON_TRACK').replace(/_/g, ' ')}
+                        </Badge>
+                      </td>
                     <td className="py-3.5 text-right">
                       <button
                         onClick={() => setEditingTarget(t)}
@@ -281,7 +311,7 @@ export const RegionalTargetsPlanningPage: React.FC = () => {
                     </td>
                   </tr>
                 );
-              })}
+              }))}
             </tbody>
           </table>
         </div>

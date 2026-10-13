@@ -83,8 +83,8 @@
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -96,6 +96,148 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.45);
 }
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* ==============================================================================
+   Adaptive System Density Classes (Zoom-In & Zoom-Out Resiliency)
+   ============================================================================== */
+:root {
+  --space-density-multiplier: 1;
+}
+
+[data-density="compact"],
+.density-compact {
+  --space-density-multiplier: 0.85;
+}
+
+[data-density="spacious"],
+.density-spacious {
+  --space-density-multiplier: 1.15;
+}
+
+/* Compact Mode Spacing & Anti-Clipping Adjustments */
+[data-density="compact"] main {
+  padding: 0.75rem 1rem !important;
+}
+
+[data-density="compact"] .p-6 {
+  padding: 1rem !important;
+}
+
+[data-density="compact"] .p-5 {
+  padding: 0.875rem !important;
+}
+
+[data-density="compact"] .gap-6 {
+  gap: 1rem !important;
+}
+
+[data-density="compact"] .gap-5 {
+  gap: 0.875rem !important;
+}
+
+[data-density="compact"] .gap-4 {
+  gap: 0.75rem !important;
+}
+
+[data-density="compact"] .py-3\.5 {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+[data-density="compact"] .py-3 {
+  padding-top: 0.45rem !important;
+  padding-bottom: 0.45rem !important;
+}
+
+[data-density="compact"] .py-4 {
+  padding-top: 0.6rem !important;
+  padding-bottom: 0.6rem !important;
+}
+
+[data-density="compact"] .text-3xl {
+  font-size: 1.5rem !important;
+  line-height: 2rem !important;
+}
+
+[data-density="compact"] .text-2xl {
+  font-size: 1.25rem !important;
+  line-height: 1.75rem !important;
+}
+
+/* Spacious Mode (2K / 4K / Zoom-Out Displays) */
+[data-density="spacious"] main {
+  max-width: 1920px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+[data-density="spacious"] .p-6 {
+  padding: 1.75rem !important;
+}
+
+[data-density="spacious"] .gap-6 {
+  gap: 1.75rem !important;
+}
+
+/* Responsive Table & Data Preservation Guards (No Cut Down Data) */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+.dark .overflow-x-auto::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.6);
+}
+
+table th, table td {
+  min-width: 80px;
+}
+
+td span.font-mono, td .font-mono {
+  white-space: nowrap;
+}
+
+/* Dynamic Grid Wrapping on Zoom-In / Constrained Widths */
+@media screen and (max-width: 1280px) {
+  body {
+    letter-spacing: -0.01em;
+  }
+  .grid-cols-4,
+  .lg\:grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media screen and (max-width: 680px) {
+  .grid-cols-4,
+  .lg\:grid-cols-4,
+  .grid-cols-2,
+  .sm\:grid-cols-2 {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+}
+
 
 /* Base Keyframes */
 @keyframes floatSlow {

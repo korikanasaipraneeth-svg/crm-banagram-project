@@ -22,11 +22,11 @@ orgAdminRouter.use((req: any, res, next) => {
 // ==============================================================================
 orgAdminRouter.get('/events', (req: any, res: any) => {
   const tenantId = req.tenantId;
-  const department = req.department;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
@@ -35,23 +35,25 @@ orgAdminRouter.get('/events', (req: any, res: any) => {
     try { res.write(': heartbeat\n\n'); } catch (_) {}
   }, 25000);
 
-  req.on('close', () => clearInterval(heartbeat));
+  const eventListener = (event: any) => {
+    try {
+      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  orgAdminEventEmitter.on('orgadmin-update', eventListener);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    orgAdminEventEmitter.off('orgadmin-update', eventListener);
+  });
 });
 
 // ==============================================================================
 // 2. Dashboard Overview Aggregator
 // ==============================================================================
-orgAdminRouter.get('/dashboard/overview', async (req: Request, res: Response) => {
-  try {
-    const tenantId = (req as any).tenantId;
-    const overview = await OrgAdminService.getDashboardOverview(tenantId);
-    res.json(overview);
-  } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-orgAdminRouter.get('/dashboard', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/dashboard/overview', '/dashboard', '/overview'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const overview = await OrgAdminService.getDashboardOverview(tenantId);
@@ -310,7 +312,7 @@ orgAdminRouter.patch('/security/policy', async (req: Request, res: Response) => 
 // ==============================================================================
 // 10. Audit Logs
 // ==============================================================================
-orgAdminRouter.get('/audit', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/audit', '/audit-logs'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const { action, search, limit } = req.query;
@@ -411,7 +413,7 @@ orgAdminRouter.post('/governance/deduplicate', async (req: Request, res: Respons
 // ==============================================================================
 // 14 & 15. Support & Administrative Escalation Tickets
 // ==============================================================================
-orgAdminRouter.get('/support', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/support', '/support-tickets', '/support/tickets'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const support = await OrgAdminService.getSupportOverview(tenantId);
@@ -498,13 +500,24 @@ orgAdminRouter.post('/leads', async (req: Request, res: Response) => {
   }
 });
 
-orgAdminRouter.get('/leads-sales', async (req: Request, res: Response) => {
+orgAdminRouter.get(['/leads-sales', '/leads'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const result = await OrgAdminService.getLeadsAndSales(tenantId);
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+orgAdminRouter.patch(['/deals/:id', '/deals/:id/stage'], async (req: Request, res: Response) => {
+  try {
+    const tenantId = (req as any).tenantId;
+    const dealId = String(req.params.id);
+    const result = await OrgAdminService.updateDeal(tenantId, dealId, req.body);
+    res.json(result);
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
   }
 });
 
@@ -563,7 +576,7 @@ orgAdminRouter.get(['/orders', '/orders-and-purchases', '/purchases'], async (re
 // ==============================================================================
 // 22. Billing & Finance
 // ==============================================================================
-orgAdminRouter.get(['/finance', '/billing', '/billing-and-finance'], async (req: Request, res: Response) => {
+orgAdminRouter.get(['/finance', '/billing', '/billing-and-finance', '/invoices'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const result = await OrgAdminService.getBillingAndFinance(tenantId);

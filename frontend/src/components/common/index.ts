@@ -5,3 +5,4 @@ export * from './Pagination';
 export * from './DataTable';
 export * from './BulkActionBar';
 export * from './Modal';
+export * from './TwoStepVerificationModal';

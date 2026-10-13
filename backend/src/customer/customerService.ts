@@ -2205,15 +2205,24 @@ export class CustomerService {
     try {
       await pool.query(
         `INSERT INTO invoices (id, organization_id, tenant_id, customer_id, amount, status, due_date, owner_id)
-         VALUES ($1, $2, $2, $3, $4, $5, $6, $7)`,
-        [newInvoice.id, newInvoice.organizationId, accountId, total, newInvoice.status, newInvoice.dueDate, actor.id || 'u-user']
+         VALUES ($1, $2, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (id) DO UPDATE SET amount = EXCLUDED.amount, status = EXCLUDED.status, due_date = EXCLUDED.due_date`,
+        [newInvoice.id, newInvoice.organizationId, accountId, total, newInvoice.status, newInvoice.dueDate, actor?.id || 'u-user']
       );
     } catch (e: any) {
       console.warn('DB invoice insert notice:', e?.message);
     }
 
     // Sync to authoritative crmDataCore
-    await crmDataCore.createInvoice(newInvoice, { id: actor.id || 'u-liam', name: actor.name || 'Liam Cooper', role: actor.role || 'Sales Executive' });
+    try {
+      await crmDataCore.createInvoice({
+        ...newInvoice,
+        customerId: accountId,
+        amount: total,
+      }, { id: actor?.id || 'u-liam', name: actor?.name || 'Liam Cooper', role: actor?.role || 'Sales Executive' });
+    } catch (e: any) {
+      console.warn('Authoritative crmDataCore createInvoice notice:', e?.message);
+    }
 
     return newInvoice;
   }

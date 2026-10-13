@@ -22,20 +22,31 @@ platformRouter.use((req: any, res, next) => {
 // ==============================================================================
 platformRouter.get('/events', (req: any, res: any) => {
   const tenantId = req.tenantId;
-  const department = req.department;
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+
+  const eventHandler = (event: any) => {
+    try {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  platformEventEmitter.on('platform_event', eventHandler);
 
   const heartbeat = setInterval(() => {
     try { res.write(': heartbeat\n\n'); } catch (_) {}
   }, 25000);
 
-  req.on('close', () => clearInterval(heartbeat));
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    platformEventEmitter.off('platform_event', eventHandler);
+  });
 });
 
 // ==============================================================================
@@ -181,7 +192,7 @@ platformRouter.post('/security/event', async (req: Request, res: Response) => {
 // ==============================================================================
 // 5. Audit Trail
 // ==============================================================================
-platformRouter.get('/audit', async (req: Request, res: Response) => {
+platformRouter.get(['/audit', '/audit-logs'], async (req: Request, res: Response) => {
   try {
     const { search, action, limit } = req.query;
     const result = await PlatformService.getAuditLogs({
@@ -198,7 +209,7 @@ platformRouter.get('/audit', async (req: Request, res: Response) => {
 // ==============================================================================
 // 6. Global Configuration
 // ==============================================================================
-platformRouter.get('/configuration', async (req: Request, res: Response) => {
+platformRouter.get(['/configuration', '/configurations'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getConfiguration();
     res.json(result);
@@ -207,7 +218,7 @@ platformRouter.get('/configuration', async (req: Request, res: Response) => {
   }
 });
 
-platformRouter.patch(['/configuration', '/configuration/:key'], async (req: Request, res: Response) => {
+platformRouter.patch(['/configuration', '/configurations', '/configuration/:key'], async (req: Request, res: Response) => {
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
     const rawKey = req.params.key || req.body.key;
@@ -238,7 +249,7 @@ platformRouter.get('/monitoring', async (req: Request, res: Response) => {
 // ==============================================================================
 // 8. Cross-Tenant CRM Summary
 // ==============================================================================
-platformRouter.get(['/crm', '/crm/summary'], async (req: Request, res: Response) => {
+platformRouter.get(['/crm', '/crm/summary', '/crm-summary'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getCRMPlatformSummary();
     res.json(result);
@@ -297,6 +308,19 @@ platformRouter.post(['/application-creator/module', '/applications/:id/modules',
   }
 });
 
+platformRouter.post(['/applications/:id/deploy', '/applications/:appId/deploy', '/application-creator/:id/deploy', '/application-creator/:appId/deploy'], async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const rawAppId = req.params.appId || req.params.id || req.body.appId;
+    const appId = Array.isArray(rawAppId) ? rawAppId[0] : rawAppId;
+    const environment = req.body.environment || 'PRODUCTION';
+    const result = await PlatformService.deployCustomApplication(appId, environment, actor);
+    res.json(result);
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+});
+
 // ==============================================================================
 // 12. Tickets Raised (Platform Support & SLAs)
 // ==============================================================================
@@ -329,7 +353,7 @@ platformRouter.patch(['/tickets/:id', '/support/tickets/:id'], async (req: Reque
 // ==============================================================================
 // 13. Permissions Matrix (RBAC / ABAC)
 // ==============================================================================
-platformRouter.get('/permissions', async (req: Request, res: Response) => {
+platformRouter.get(['/permissions', '/permissions/roles', '/roles'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getPermissionsMatrix();
     res.json(result);
@@ -349,12 +373,50 @@ platformRouter.patch('/permissions', async (req: Request, res: Response) => {
   }
 });
 
+platformRouter.post('/permissions/save-role', async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const { role, matrix } = req.body;
+    if (!role || !matrix) {
+      return res.status(400).json({ success: false, message: 'Role and matrix are required.' });
+    }
+    const result = await PlatformService.saveRolePermissions(role, matrix, actor);
+    res.json(result);
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+});
+
+platformRouter.post('/permissions/reset-role', async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const { role } = req.body;
+    if (!role) {
+      return res.status(400).json({ success: false, message: 'Role is required.' });
+    }
+    const result = await PlatformService.resetRolePermissionsToDefault(role, actor);
+    res.json(result);
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+});
+
 // ==============================================================================
 // 14. Backend Connection & Telemetry
 // ==============================================================================
-platformRouter.get(['/backend/health', '/health/connection', '/backend/connection'], async (req: Request, res: Response) => {
+platformRouter.get(['/backend/health', '/health/connection', '/backend/connection', '/database/diagnostics', '/backend/diagnostics'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getBackendConnectionHealth();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+platformRouter.post(['/health/test-db', '/backend/test-db'], async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const result = await PlatformService.testDatabaseConnection(actor);
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -364,9 +426,19 @@ platformRouter.get(['/backend/health', '/health/connection', '/backend/connectio
 // ==============================================================================
 // 15. AI Connection & Status
 // ==============================================================================
-platformRouter.get('/ai/status', async (req: Request, res: Response) => {
+platformRouter.get(['/ai/status', '/ai/config', '/ai/configuration'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getAIConnectionStatus();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+platformRouter.post('/ai/sync', async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const result = await PlatformService.syncAIModels(actor);
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
@@ -386,7 +458,7 @@ platformRouter.patch('/ai/config', async (req: Request, res: Response) => {
 // ==============================================================================
 // 16. Real-Time Telemetry
 // ==============================================================================
-platformRouter.get(['/realtime', '/telemetry/realtime', '/telemetry'], async (req: Request, res: Response) => {
+platformRouter.get(['/realtime', '/telemetry/realtime', '/telemetry', '/realtime/metrics'], async (req: Request, res: Response) => {
   try {
     const result = await PlatformService.getRealtimeTelemetry();
     res.json(result);

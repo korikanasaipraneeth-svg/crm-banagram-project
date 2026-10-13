@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 
 export const PermissionsPage: React.FC = () => {
   const [matrix, setMatrix] = useState<Record<string, Record<string, string[]>>>(DEFAULT_ROLE_PERMISSIONS);
@@ -28,8 +29,17 @@ export const PermissionsPage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string>('');
   const [searchModule, setSearchModule] = useState<string>('');
 
+  // Two-Step Verification States
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState<boolean>(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState<boolean>(false);
+  const [isExecutingAction, setIsExecutingAction] = useState<boolean>(false);
+
   const handleSaveRoles = () => {
-    showToast('Roles configuration saved successfully.');
+    setIsSaveModalOpen(true);
+  };
+
+  const handleResetRoleDefaultsClick = () => {
+    setIsResetModalOpen(true);
   };
 
   const allActions = ['VIEW', 'CREATE', 'UPDATE', 'DELETE', 'MANAGE', 'EXPORT', 'APPROVE', 'CONFIGURE', 'ADMINISTER'];
@@ -37,6 +47,34 @@ export const PermissionsPage: React.FC = () => {
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3500);
+  };
+
+  const handleConfirmSaveRoles = async () => {
+    setIsExecutingAction(true);
+    try {
+      const res = await platformAdminApi.saveAllRolePermissions(selectedRole, matrix[selectedRole] || {});
+      showToast(res.message || `Permissions policy for role ${selectedRole} committed successfully.`);
+      setIsSaveModalOpen(false);
+      loadPermissions();
+    } catch (err: any) {
+      showToast(`Error saving permissions: ${err.message}`);
+    } finally {
+      setIsExecutingAction(false);
+    }
+  };
+
+  const handleConfirmResetDefaults = async () => {
+    setIsExecutingAction(true);
+    try {
+      const res = await platformAdminApi.resetRolePermissionsToDefault(selectedRole);
+      showToast(res.message || `Reset ${selectedRole} permissions to platform system defaults.`);
+      setIsResetModalOpen(false);
+      loadPermissions();
+    } catch (err: any) {
+      showToast(`Error resetting defaults: ${err.message}`);
+    } finally {
+      setIsExecutingAction(false);
+    }
   };
 
   const loadPermissions = async () => {
@@ -66,6 +104,17 @@ export const PermissionsPage: React.FC = () => {
 
   useEffect(() => {
     loadPermissions();
+
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event.type === 'PERMISSIONS_UPDATED') {
+        showToast(`Real-Time RBAC Policy Sync: ${event.data?.role || 'Matrix'} updated.`);
+        loadPermissions();
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
   const handleToggleAction = async (module: string, action: string) => {
@@ -175,7 +224,7 @@ export const PermissionsPage: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleResetRoleDefaults}
+            onClick={handleResetRoleDefaultsClick}
             disabled={isLoading}
             className="text-slate-300 hover:text-white hover:bg-white/10 border border-white/15"
             icon={<RotateCcw className="w-3.5 h-3.5" />}
@@ -365,6 +414,63 @@ export const PermissionsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Two-Step Verification Modal: Save Role Permissions Matrix */}
+      {isSaveModalOpen && (
+        <TwoStepVerificationModal
+          isOpen={isSaveModalOpen}
+          title={`Enforce Role Permissions Matrix: ${selectedRole}`}
+          subtitle="Two-Step Verification Protocol - Granular Scope & Least Privilege Enforcement"
+          targetName={selectedRole}
+          targetType="RBAC Role Policy"
+          actionType="deploy"
+          variant="primary"
+          confirmButtonText="Save & Enforce Role Policy"
+          isLoading={isExecutingAction}
+          impactDescription={`Committing the permissions policy matrix for "${selectedRole}" immediately enforces module-level access rules across all assigned users and operational workloads.`}
+          details={[
+            { label: 'Target Role', value: selectedRole, highlight: true },
+            { label: 'Active Granular Modules', value: `${Object.keys(matrix[selectedRole] || {}).length} configured resources` },
+            { label: 'Security Standard', value: 'Principle of Least Privilege (PoLP)' },
+            { label: 'Enforcement Mechanism', value: 'Real-time Server Enforced RBAC / ABAC' },
+          ]}
+          consequences={[
+            `Immediately updates the authorized permissions for all users assigned to ${selectedRole}.`,
+            'Broadcasts a real-time PERMISSIONS_UPDATED event over the Platform SSE pipeline.',
+            'Generates an immutable cryptographic audit record tracking actor identity and modified scopes.',
+          ]}
+          onConfirm={handleConfirmSaveRoles}
+          onCancel={() => setIsSaveModalOpen(false)}
+        />
+      )}
+
+      {/* Two-Step Verification Modal: Reset Role Permissions to Default */}
+      {isResetModalOpen && (
+        <TwoStepVerificationModal
+          isOpen={isResetModalOpen}
+          title={`Reset Role Permissions to Factory Defaults: ${selectedRole}`}
+          subtitle="Two-Step Verification Protocol - Revert Granular Access Scopes"
+          targetName={selectedRole}
+          targetType="RBAC Role Matrix"
+          actionType="config"
+          variant="warning"
+          confirmButtonText="Revert to Factory Defaults"
+          isLoading={isExecutingAction}
+          impactDescription={`Resetting "${selectedRole}" will discard all custom module authorizations and restore default platform access privileges.`}
+          details={[
+            { label: 'Target Role', value: selectedRole, highlight: true },
+            { label: 'Action Type', value: 'Factory Baseline Reset' },
+            { label: 'Scope Affected', value: 'All CRM, Governance, and AI modules' },
+          ]}
+          consequences={[
+            `All custom granted or revoked privileges for ${selectedRole} will be overwritten.`,
+            'Restores original least-privilege matrix shipped with the platform.',
+            'Logs a compliance audit event for role baseline reset.',
+          ]}
+          onConfirm={handleConfirmResetDefaults}
+          onCancel={() => setIsResetModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

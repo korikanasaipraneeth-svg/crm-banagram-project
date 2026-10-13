@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeRole, isCustomerRole } from '../../utils/roleUtils';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Handshake,
@@ -1114,110 +1115,110 @@ export const RoleSidebar: React.FC = () => {
     },
   ];
 
-  const isCustomerScope = isCustomer || (currentUser as any)?.role === 'Customer Account' || (currentUser as any)?.role === 'Customer / Client' || (currentUser as any)?.role === 'Customer';
+  const normalizedRole = normalizeRole(currentUser?.role);
+  const isCustomerScope = isCustomer || isCustomerRole(currentUser?.role);
 
   const sections = isCustomerScope 
     ? customerAccountNavSections 
-    : (currentUser?.role === 'Platform Admin'
+    : (normalizedRole === 'Platform Admin'
         ? platformAdminNavSections 
-        : (currentUser?.role === 'Organization Admin'
+        : (normalizedRole === 'Organization Admin'
             ? orgAdminNavSections
-            : (currentUser?.role === 'Department Head'
+            : (normalizedRole === 'Department Head'
                 ? departmentNavSections
-                : (currentUser?.role === 'Regional Manager'
+                : (normalizedRole === 'Regional Manager'
                     ? regionalNavSections
-                    : (currentUser?.role === 'Sales Manager'
+                    : (normalizedRole === 'Sales Manager'
                         ? salesNavSections
-                        : (currentUser?.role === 'Team Lead' || (currentUser as any)?.role === 'Team Manager'
+                        : (normalizedRole === 'Team Lead'
                             ? teamLeadNavSections
-                            : (currentUser?.role === 'Sales Executive' || (currentUser as any)?.role === 'Sales Representative' || (currentUser as any)?.role === 'Business Development Executive'
+                            : (normalizedRole === 'Sales Executive' || normalizedRole === 'Business Development Executive'
                                 ? salesExecutiveNavSections
                                 : internalNavSections)))))));
 
   return (
-    <aside className="w-64 border-r border-slate-200/80 dark:border-border-dark bg-[#0B1F3A] dark:bg-[#07111F] text-slate-300 flex flex-col justify-between shrink-0 h-screen sticky top-0 transition-colors select-none z-20">
+    <aside className="w-64 h-full flex flex-col border-r border-slate-200/80 dark:border-border-dark bg-[#0B1F3A] dark:bg-[#07111F] text-slate-300 select-none z-20 overflow-hidden">
       {/* Brand Header */}
-      <div>
-        <div className="h-16 px-6 flex items-center justify-between border-b border-white/10">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-400 flex items-center justify-center text-white font-bold font-heading text-lg shadow-md shadow-brand-blue/30">
-              A
+      <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-400 flex items-center justify-center text-white font-bold font-heading text-lg shadow-md shadow-brand-blue/30 shrink-0">
+            A
+          </div>
+          <div className="min-w-0">
+            <div className="font-extrabold font-heading text-white text-base tracking-wider flex items-center gap-1.5">
+              <span>ARSP</span>
+              <span className="text-brand-gold text-xs font-semibold px-1.5 py-0.2 rounded bg-brand-gold/20 border border-brand-gold/30">CRM</span>
             </div>
-            <div>
-              <div className="font-extrabold font-heading text-white text-base tracking-wider flex items-center gap-1.5">
-                <span>ARSP</span>
-                <span className="text-brand-gold text-xs font-semibold px-1.5 py-0.2 rounded bg-brand-gold/20 border border-brand-gold/30">CRM</span>
-              </div>
-              <div className="text-[10px] text-slate-400 tracking-tight font-medium">
-                {isCustomer ? 'Client Portal' : 'Enterprise Operating System'}
-              </div>
+            <div className="text-[10px] text-slate-400 tracking-tight font-medium truncate max-w-[150px]">
+              {isCustomer ? 'Client Portal' : 'Enterprise Operating System'}
             </div>
-          </Link>
-        </div>
-
-        {/* Scrollable Nav Items */}
-        <div className="p-3 space-y-6 overflow-y-auto max-h-[calc(100vh-140px)]">
-          {sections.map((section, idx) => {
-            const allowedItems = section.items.filter(item => {
-              if (!item.roles) return true;
-              return currentUser && item.roles.includes(currentUser.role);
-            });
-
-            if (allowedItems.length === 0) return null;
-
-            return (
-              <div key={idx}>
-                <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {section.title}
-                </div>
-                <div className="space-y-0.5">
-                  {allowedItems.map(item => {
-                    const fullPath = location.pathname + location.search;
-                    const isActive = item.path.includes('?')
-                      ? fullPath === item.path
-                      : location.pathname === item.path && !location.search;
-                    return (
-                      <Link
-                        key={item.path}
-                        to={item.path}
-                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                          isActive
-                            ? 'bg-brand-blue text-white shadow-md font-semibold'
-                            : 'text-slate-300 hover:text-white hover:bg-white/5'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className={isActive ? 'text-white' : 'text-slate-400'}>
-                            {item.icon}
-                          </span>
-                          <span>{item.name}</span>
-                        </div>
-                        {item.badge && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold uppercase ${item.badgeColor || 'bg-white/10 text-white'}`}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          </div>
+        </Link>
       </div>
 
-      {/* Role Context Footer */}
+      {/* Scrollable Nav Items */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-4 custom-scrollbar">
+        {sections.map((section, idx) => {
+          const allowedItems = section.items.filter(item => {
+            if (!item.roles) return true;
+            return currentUser && item.roles.includes(currentUser.role);
+          });
+
+          if (allowedItems.length === 0) return null;
+
+          return (
+            <div key={idx}>
+              <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {section.title}
+              </div>
+              <div className="space-y-0.5">
+                {allowedItems.map(item => {
+                  const fullPath = location.pathname + location.search;
+                  const isActive = item.path.includes('?')
+                    ? fullPath === item.path
+                    : location.pathname === item.path && !location.search;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                        isActive
+                          ? 'bg-brand-blue text-white shadow-md font-semibold'
+                          : 'text-slate-300 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className={isActive ? 'text-white' : 'text-slate-400'}>
+                          {item.icon}
+                        </span>
+                        <span>{item.name}</span>
+                      </div>
+                      {item.badge && (
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold uppercase ${item.badgeColor || 'bg-white/10 text-white'}`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Role Context Footer - Permanently Docked & Never Cut Off */}
       <Link 
         to="/app/profile" 
-        className="block p-4 border-t border-white/10 bg-black/20 hover:bg-black/30 transition-colors cursor-pointer text-xs group"
+        className="shrink-0 block p-3.5 border-t border-white/10 bg-black/25 hover:bg-black/35 transition-colors cursor-pointer text-xs group"
+        title="View User Profile & Active Permissions"
       >
         <div className="flex items-center justify-between mb-1">
           <span className="text-[10px] text-slate-400 uppercase font-semibold group-hover:text-white transition-colors">Active Scope</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span className="w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/20" title="Connected" />
         </div>
-        <div className="text-white font-semibold truncate text-xs flex justify-between items-center">
-          {currentUser?.name || currentUser?.role}
+        <div className="text-white font-semibold truncate text-xs flex justify-between items-center gap-2">
+          <span className="truncate">{currentUser?.name || currentUser?.role}</span>
           <div className="w-6 h-6 rounded-full overflow-hidden bg-slate-700 flex items-center justify-center shrink-0 border border-slate-600">
             {currentUser?.profilePicture ? (
               <img src={currentUser.profilePicture} alt="Profile" className="w-full h-full object-cover" />
@@ -1226,8 +1227,8 @@ export const RoleSidebar: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="text-[11px] text-brand-gold font-mono truncate mt-1">
-          {currentUser?.role} - {currentUser?.organizationName}
+        <div className="text-[11px] text-brand-gold font-mono truncate mt-1" title={`${currentUser?.role} - ${currentUser?.organizationName || 'Acme Global'}`}>
+          {currentUser?.role} - {currentUser?.organizationName || 'Acme Global'}
         </div>
       </Link>
     </aside>

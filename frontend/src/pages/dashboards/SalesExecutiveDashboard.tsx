@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { appToast } from '../../context/ToastContext';
 import {
@@ -20,6 +20,7 @@ import { AIInsightCard } from '../../components/cards/AIInsightCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
+import { DashboardTabBar } from '../../components/common/DashboardTabBar';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { LeadScoreModal } from '../../components/ai/LeadScoreModal';
 import {
@@ -72,9 +73,97 @@ export const SalesExecutiveDashboard: React.FC = () => {
   const [tickets, setTickets] = useState<ExecTicket[]>([]);
   const [reports, setReports] = useState<ExecReport | null>(null);
   const [notifications, setNotifications] = useState<ExecNotification[]>([]);
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
+  const [retryingSection, setRetryingSection] = useState<string | null>(null);
   
   // Real-Time Analytics Hook (Single Source of Truth)
   const { data: analyticsData, isLoading: isAnalyticsLoading } = useDashboardAnalytics({ period: '30D' });
+
+  // Synchronize 3D Pipeline Stage Composition directly with live deals
+  const synchronizedStageDistribution = useMemo(() => {
+    if (analyticsData?.pipelineStageDistribution && analyticsData.pipelineStageDistribution.some(st => st.count > 0 || st.value > 0)) {
+      return analyticsData.pipelineStageDistribution;
+    }
+    const stages: Record<string, { count: number; value: number }> = {};
+    deals.forEach((d) => {
+      const stage = d.stage || 'Discovery';
+      if (!stages[stage]) stages[stage] = { count: 0, value: 0 };
+      stages[stage].count += 1;
+      stages[stage].value += Number(d.value || 0);
+    });
+    return Object.entries(stages).map(([stage, stats]) => ({
+      stage,
+      count: stats.count,
+      value: stats.value,
+    }));
+  }, [analyticsData?.pipelineStageDistribution, deals]);
+
+  // Synchronize Lead Conversion Funnel directly with live assigned leads
+  const synchronizedLeadFunnel = useMemo(() => {
+    if (analyticsData?.leadFunnel && analyticsData.leadFunnel.some(lf => lf.count > 0)) {
+      return analyticsData.leadFunnel;
+    }
+    const total = leads.length;
+    const contacted = leads.filter(l => l.status === 'CONTACTED' || l.status === 'QUALIFIED' || l.status === 'CONVERTED').length;
+    const qualified = leads.filter(l => l.status === 'QUALIFIED' || l.status === 'CONVERTED').length;
+    const oppCount = opportunities.length;
+    const converted = leads.filter(l => l.status === 'CONVERTED').length;
+
+    return [
+      { stage: 'Inbound Inquiries', count: total, dropRatePct: 0 },
+      { stage: 'Contacted & Engaged', count: contacted, dropRatePct: total > 0 ? Math.round(((total - contacted) / total) * 100) : 0 },
+      { stage: 'MQL / SQL Qualified', count: qualified, dropRatePct: contacted > 0 ? Math.round(((contacted - qualified) / contacted) * 100) : 0 },
+      { stage: 'Opportunity Pipeline', count: oppCount, dropRatePct: qualified > 0 ? Math.round(((qualified - oppCount) / qualified) * 100) : 0 },
+      { stage: 'Deals Closed Won', count: converted, dropRatePct: oppCount > 0 ? Math.round(((oppCount - converted) / oppCount) * 100) : 0 },
+    ];
+  }, [analyticsData?.leadFunnel, leads, opportunities]);
+
+  // Synchronize Trajectory Growth Points directly with live deals and leads
+  const synchronizedGrowthData = useMemo(() => {
+    if (analyticsData?.salesGrowth && analyticsData.salesGrowth.length > 0) {
+      return analyticsData.salesGrowth;
+    }
+    if (deals.length === 0 && leads.length === 0) return [];
+
+    const monthBuckets: Record<string, { revenue: number; pipeline: number; deals: number; leads: number }> = {};
+    deals.forEach((d) => {
+      const dDateStr = d.expectedClose || d.lastActivity || (d as any).updatedAt || (d as any).createdAt;
+      let monthName = 'Current';
+      if (dDateStr) {
+        const dt = new Date(dDateStr);
+        if (!isNaN(dt.getTime())) {
+          monthName = dt.toLocaleDateString(undefined, { month: 'short' });
+        }
+      }
+      if (!monthBuckets[monthName]) monthBuckets[monthName] = { revenue: 0, pipeline: 0, deals: 0, leads: 0 };
+      if (d.stage === 'Closed Won' || d.status === 'WON') {
+        monthBuckets[monthName].revenue += Number(d.value || 0);
+        monthBuckets[monthName].deals += 1;
+      } else if (d.stage !== 'Closed Lost' && d.status !== 'LOST') {
+        monthBuckets[monthName].pipeline += Number(d.value || 0);
+      }
+    });
+
+    leads.forEach((l) => {
+      let monthName = 'Current';
+      if (l.createdAt) {
+        const dt = new Date(l.createdAt);
+        if (!isNaN(dt.getTime())) {
+          monthName = dt.toLocaleDateString(undefined, { month: 'short' });
+        }
+      }
+      if (!monthBuckets[monthName]) monthBuckets[monthName] = { revenue: 0, pipeline: 0, deals: 0, leads: 0 };
+      monthBuckets[monthName].leads += 1;
+    });
+
+    return Object.entries(monthBuckets).map(([month, stats]) => ({
+      month,
+      revenue: stats.revenue,
+      pipeline: stats.pipeline,
+      deals: stats.deals,
+      leads: stats.leads,
+    }));
+  }, [analyticsData?.salesGrowth, deals, leads]);
   
   // Modals & UI States
   const [selectedLeadForScore, setSelectedLeadForScore] = useState<any | null>(null);
@@ -99,33 +188,161 @@ export const SalesExecutiveDashboard: React.FC = () => {
     }
   ]);
 
-  // Load all dashboard data
+  // Dedicated independent section reloader
+  const reloadSection = async (section: string) => {
+    try {
+      setRetryingSection(section);
+      switch (section) {
+        case 'overview': {
+          const ov = await executiveApi.getOverview();
+          setOverview(ov);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.overview; return n; });
+          break;
+        }
+        case 'leads': {
+          const lds = await executiveApi.getLeads();
+          setLeads(Array.isArray(lds) ? lds : []);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.leads; return n; });
+          break;
+        }
+        case 'deals': {
+          const dls = await executiveApi.getDeals();
+          setDeals(Array.isArray(dls) ? dls : []);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.deals; return n; });
+          break;
+        }
+        case 'opportunities': {
+          const opps = await executiveApi.getOpportunities();
+          setOpportunities(Array.isArray(opps) ? opps : []);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.opportunities; return n; });
+          break;
+        }
+        case 'customers': {
+          const custs = await executiveApi.getCustomers();
+          setCustomers(Array.isArray(custs) ? custs : []);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.customers; return n; });
+          break;
+        }
+        case 'tasks': {
+          const tskObj = await executiveApi.getTasks();
+          const rawTasks = Array.isArray(tskObj) ? tskObj : (tskObj?.tasks || []);
+          setTasks(rawTasks);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.tasks; return n; });
+          break;
+        }
+        case 'tickets': {
+          const tkts = await executiveApi.getTickets();
+          setTickets(Array.isArray(tkts) ? tkts : []);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.tickets; return n; });
+          break;
+        }
+        case 'reports': {
+          const rpt = await executiveApi.getReports();
+          setReports(rpt || null);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.reports; return n; });
+          break;
+        }
+        case 'notifications': {
+          const notifObj = await executiveApi.getNotifications();
+          const rawNotifs = Array.isArray(notifObj) ? notifObj : (notifObj?.notifications || []);
+          setNotifications(rawNotifs);
+          setSectionErrors(prev => { const n = { ...prev }; delete n.notifications; return n; });
+          break;
+        }
+      }
+    } catch (err: any) {
+      console.warn(`Section reload failed for ${section}:`, err);
+      setSectionErrors(prev => ({ ...prev, [section]: err.message || `Failed to reload ${section}` }));
+    } finally {
+      setRetryingSection(null);
+    }
+  };
+
+  // Load all dashboard data with independent Promise.allSettled resilience
   const loadData = async () => {
     try {
       setLoading(true);
-      const [ovData, lds, dls, opps, custs, tskObj, tkts, rpt, notifObj] = await Promise.all([
-        executiveApi.getOverview(),
-        executiveApi.getLeads(),
-        executiveApi.getDeals(),
-        executiveApi.getOpportunities(),
-        executiveApi.getCustomers(),
-        executiveApi.getTasks(),
-        executiveApi.getTickets(),
-        executiveApi.getReports(),
-        executiveApi.getNotifications()
+      const results = await Promise.allSettled([
+        executiveApi.getOverview(),       // 0: overview
+        executiveApi.getLeads(),          // 1: leads
+        executiveApi.getDeals(),          // 2: deals
+        executiveApi.getOpportunities(),  // 3: opportunities
+        executiveApi.getCustomers(),      // 4: customers
+        executiveApi.getTasks(),          // 5: tasks
+        executiveApi.getTickets(),        // 6: tickets
+        executiveApi.getReports(),        // 7: reports
+        executiveApi.getNotifications()   // 8: notifications
       ]);
 
-      setOverview(ovData);
-      setLeads(Array.isArray(lds) ? lds : []);
-      setDeals(Array.isArray(dls) ? dls : []);
-      setOpportunities(Array.isArray(opps) ? opps : []);
-      setCustomers(Array.isArray(custs) ? custs : []);
-      const rawTasks = Array.isArray(tskObj) ? tskObj : (tskObj?.tasks || []);
-      setTasks(rawTasks);
-      setTickets(Array.isArray(tkts) ? tkts : []);
-      setReports(rpt || null);
-      const rawNotifs = Array.isArray(notifObj) ? notifObj : (notifObj?.notifications || []);
-      setNotifications(rawNotifs);
+      const newErrors: Record<string, string> = {};
+
+      // 0: Overview
+      if (results[0].status === 'fulfilled') {
+        setOverview(results[0].value);
+      } else {
+        newErrors.overview = results[0].reason?.message || 'Failed to load executive overview';
+        console.warn('SalesExec Overview load error:', results[0].reason);
+      }
+
+      // 1: Leads
+      if (results[1].status === 'fulfilled') {
+        setLeads(Array.isArray(results[1].value) ? results[1].value : []);
+      } else {
+        newErrors.leads = results[1].reason?.message || 'Failed to load assigned leads';
+      }
+
+      // 2: Deals
+      if (results[2].status === 'fulfilled') {
+        setDeals(Array.isArray(results[2].value) ? results[2].value : []);
+      } else {
+        newErrors.deals = results[2].reason?.message || 'Failed to load deals';
+      }
+
+      // 3: Opportunities
+      if (results[3].status === 'fulfilled') {
+        setOpportunities(Array.isArray(results[3].value) ? results[3].value : []);
+      } else {
+        newErrors.opportunities = results[3].reason?.message || 'Failed to load opportunities';
+      }
+
+      // 4: Customers
+      if (results[4].status === 'fulfilled') {
+        setCustomers(Array.isArray(results[4].value) ? results[4].value : []);
+      } else {
+        newErrors.customers = results[4].reason?.message || 'Failed to load customers';
+      }
+
+      // 5: Tasks
+      if (results[5].status === 'fulfilled') {
+        const rawTasks = Array.isArray(results[5].value) ? results[5].value : (results[5].value?.tasks || []);
+        setTasks(rawTasks);
+      } else {
+        newErrors.tasks = results[5].reason?.message || 'Failed to load tasks';
+      }
+
+      // 6: Tickets
+      if (results[6].status === 'fulfilled') {
+        setTickets(Array.isArray(results[6].value) ? results[6].value : []);
+      } else {
+        newErrors.tickets = results[6].reason?.message || 'Failed to load tickets';
+      }
+
+      // 7: Reports
+      if (results[7].status === 'fulfilled') {
+        setReports(results[7].value || null);
+      } else {
+        newErrors.reports = results[7].reason?.message || 'Failed to load reports';
+      }
+
+      // 8: Notifications
+      if (results[8].status === 'fulfilled') {
+        const rawNotifs = Array.isArray(results[8].value) ? results[8].value : (results[8].value?.notifications || []);
+        setNotifications(rawNotifs);
+      } else {
+        newErrors.notifications = results[8].reason?.message || 'Failed to load notifications';
+      }
+
+      setSectionErrors(newErrors);
     } catch (err) {
       console.error('Failed to load Sales Executive data', err);
     } finally {
@@ -223,7 +440,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
     }
   };
 
-  if (loading && !overview) {
+  if (loading && !overview && Object.keys(sectionErrors).length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <RefreshCw className="w-8 h-8 text-brand-blue animate-spin" />
@@ -292,8 +509,8 @@ export const SalesExecutiveDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left pb-16">
-      {/* Top Banner (Identical to Visual Screenshot) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-brand-navy via-[#0B1F3A] to-brand-blue text-white shadow-xl relative overflow-hidden">
+      {/* Top Banner (Responsive to Zoom & Screen Width) */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 lg:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-navy via-[#0B1F3A] to-brand-blue text-white shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-full opacity-10 pointer-events-none bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]" />
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -304,15 +521,15 @@ export const SalesExecutiveDashboard: React.FC = () => {
               LIVE SYNC
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold font-heading text-white">
+          <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-white">
             Today's Operational Priorities — {currentUser?.name || overview?.salesExecutive?.name || 'Sales Executive'}
           </h1>
-          <p className="text-xs text-slate-300 mt-1 max-w-2xl">
+          <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
             Review assigned leads, conduct customer discovery, advance opportunities to proposals and negotiations, and monitor deals nearing closure.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 z-10">
+        <div className="flex flex-wrap items-center gap-2 z-10 shrink-0">
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Link to="/app/executive/pipeline">
             <Button variant="premium" size="sm" icon={<Briefcase className="w-4 h-4" />}>
@@ -330,6 +547,26 @@ export const SalesExecutiveDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Overview Error Alert */}
+      {sectionErrors.overview && (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>
+              <strong>Warning:</strong> Executive overview metrics could not be loaded ({sectionErrors.overview}).
+            </span>
+          </div>
+          <Button
+            variant="neutral"
+            size="xs"
+            onClick={() => reloadSection('overview')}
+            icon={<RefreshCw className={`w-3 h-3 ${retryingSection === 'overview' ? 'animate-spin' : ''}`} />}
+          >
+            Retry Overview
+          </Button>
+        </div>
+      )}
+
       {/* Conversion Banner Alert */}
       {conversionSuccessMessage && (
         <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between animate-fadeIn">
@@ -343,8 +580,8 @@ export const SalesExecutiveDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Cards Row (Exact Match to Visual Screenshot) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Cards Row (Responsive Grid: 1 col mobile, 2 col laptop/zoom-in, 4 col desktop) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
         <KPICard
           title="Assigned Opportunities"
           value={overview?.kpis?.assignedOpportunities?.value ?? opportunities.length}
@@ -381,9 +618,10 @@ export const SalesExecutiveDashboard: React.FC = () => {
         />
       </div>
 
-      {/* 9 Major Dashboard Sections Tab Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-slate-200 dark:border-border-dark scrollbar-none">
-        {[
+      {/* 9 Major Dashboard Sections Tab Bar (With Navigation Arrows & Auto-Scroll) */}
+      <DashboardTabBar
+        className="overflow-x-auto whitespace-nowrap"
+        tabs={[
           { id: 'overview', label: '1. My Sales Overview', icon: Briefcase },
           { id: 'leads', label: `2. My Leads (${leads?.length || 0})`, icon: Target },
           { id: 'deals', label: `3. Deals & Pipeline (${deals?.length || 0})`, icon: DollarSign },
@@ -393,32 +631,37 @@ export const SalesExecutiveDashboard: React.FC = () => {
           { id: 'reports', label: '7. Reports & Pacing', icon: BarChart3 },
           { id: 'ai', label: '8. AI Sales Assistant', icon: Bot },
           { id: 'notifications', label: `9. Notifications (${(notifications || []).filter(n => !n.read).length})`, icon: Bell },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                isActive
-                  ? 'bg-brand-blue text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-surface-dark-subtle'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        ]}
+        activeTab={activeTab}
+        onChangeTab={(tabId) => setActiveTab(tabId as any)}
+      />
+
+      {/* Section Level Error Notice */}
+      {sectionErrors[activeTab] && (
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>
+              <strong>Notice:</strong> Unable to load {activeTab} data ({sectionErrors[activeTab]}).
+            </span>
+          </div>
+          <Button
+            variant="neutral"
+            size="xs"
+            onClick={() => reloadSection(activeTab)}
+            icon={<RefreshCw className={`w-3 h-3 ${retryingSection === activeTab ? 'animate-spin' : ''}`} />}
+          >
+            Retry {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+          </Button>
+        </div>
+      )}
 
       {/* TAB 1: MY SALES OVERVIEW */}
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Executive Sales & Revenue Trajectory Chart */}
           <LiveTrajectoryChart
-            data={analyticsData?.salesGrowth || []}
+            data={analyticsData?.salesGrowth && analyticsData.salesGrowth.length > 0 ? analyticsData.salesGrowth : synchronizedGrowthData}
             period="30D"
             title="Sales & Revenue Growth Trajectory"
             subtitle="Authoritative live tracking of revenue, won deals, pipeline volume, and converted leads"
@@ -428,12 +671,12 @@ export const SalesExecutiveDashboard: React.FC = () => {
           {/* Lead Funnel & 3D Pipeline Stage Distribution */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <LeadFunnelChart
-              funnel={analyticsData?.leadFunnel || []}
+              funnel={analyticsData?.leadFunnel && analyticsData.leadFunnel.some(f => f.count > 0) ? analyticsData.leadFunnel : synchronizedLeadFunnel}
               title="Lead Conversion & Funnel Velocity"
               subtitle="End-to-end conversion progression from initial inbound contact to Closed Won"
             />
             <ThreeDPieChart
-              data={(analyticsData?.pipelineStageDistribution || []).map((st) => ({
+              data={synchronizedStageDistribution.map((st) => ({
                 label: st.stage,
                 value: st.value,
                 sublabel: `${st.count} deals`,
@@ -445,9 +688,9 @@ export const SalesExecutiveDashboard: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
             {/* Left Column: Leads & Deals */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="xl:col-span-8 space-y-5 sm:space-y-6">
               {/* Qualified Leads & Account Conversion Card */}
             <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-sm">
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-border-dark">
@@ -624,7 +867,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
           </div>
 
           {/* Right Column: AI Deal-Risk Recommendations & Today's Schedule */}
-          <div className="lg:col-span-4 space-y-5">
+          <div className="xl:col-span-4 space-y-5">
             {/* AI Deal Risk Alert Card */}
             <AIInsightCard
               title={overview?.aiInsight?.title || "Deal Risk Alert: Vance Refrigeration"}
@@ -1033,7 +1276,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
 
           {/* Real-time Sales Trajectory & Pipeline Breakdown */}
           <LiveTrajectoryChart
-            data={analyticsData?.salesGrowth || []}
+            data={analyticsData?.salesGrowth && analyticsData.salesGrowth.length > 0 ? analyticsData.salesGrowth : synchronizedGrowthData}
             period="30D"
             title="Revenue & Pipeline Trajectory"
             subtitle="Closed deals, win pace, and quota attainment progress"
@@ -1041,7 +1284,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
           />
 
           <ThreeDPieChart
-            data={(analyticsData?.pipelineStageDistribution || []).map((st) => ({
+            data={synchronizedStageDistribution.map((st) => ({
               label: st.stage,
               value: st.value,
               sublabel: `${st.count} deals`,

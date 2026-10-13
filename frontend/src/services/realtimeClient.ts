@@ -157,9 +157,16 @@ class CRMRealtimeClient {
       // Handle stream errors / disconnection
       this.eventSource.onerror = (err) => {
         if (this.isExplicitlyClosed) return;
-        console.warn('[RealtimeClient] SSE stream interrupted, scheduling reconnect...');
-        this.cleanupEventSource();
-        this.scheduleReconnect();
+        // Native EventSource automatically re-establishes connection on transient transport disconnects.
+        // Only tear down and execute full ticket re-negotiation when the stream is permanently CLOSED (2).
+        if (this.eventSource?.readyState === EventSource.CLOSED) {
+          console.warn('[RealtimeClient] SSE stream closed, scheduling reconnect...');
+          this.cleanupEventSource();
+          this.scheduleReconnect();
+        } else {
+          // Native browser EventSource is auto-reconnecting in the background
+          this.updateStatus('RECONNECTING');
+        }
       };
     } catch (err) {
       console.error('[RealtimeClient] Error establishing SSE connection:', err);
@@ -196,7 +203,7 @@ class CRMRealtimeClient {
     const event: CrmRealtimeEvent = {
       seq: eventData.seq || this.lastEventId,
       id: eventData.id || `evt-${Date.now()}`,
-      type: eventData.type || 'NOTIFICATION',
+      type: eventData.type || (eventData.connected ? 'handshake' : 'SYSTEM_EVENT'),
       timestamp: eventData.timestamp || new Date().toISOString(),
       organizationId: eventData.organizationId,
       actor: eventData.actor,

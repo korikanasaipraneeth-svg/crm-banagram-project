@@ -312,7 +312,7 @@ const AppLayout: React.FC = () => {
           onOpenNLQuery={() => setIsNLQueryOpen(true)} 
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 scroll-smooth w-full">
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 scroll-smooth w-full">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>

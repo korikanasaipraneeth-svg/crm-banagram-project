@@ -971,11 +971,17 @@ export const customerAccountApi = {
 
   // Real-Time Event Subscription (SSE)
   subscribeToCustomerEvents(onEvent: (event: string, data: any) => void): () => void {
-    const eventSource = new EventSource('/api/v1/customer-account/events');
+    const token = authApi.getToken();
+    if (!token) return () => {};
+    const url = `/api/v1/customer-account/events?token=${encodeURIComponent(token)}`;
+    const eventSource = new EventSource(url);
 
     eventSource.onmessage = (e) => {
       try {
         const parsed = JSON.parse(e.data);
+        if (parsed && (parsed.type === 'heartbeat' || parsed.type === 'ping' || parsed.type === 'CONNECTED')) {
+          return;
+        }
         onEvent('message', parsed);
       } catch {
         // Heartbeat or raw message

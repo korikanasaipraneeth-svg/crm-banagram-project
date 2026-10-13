@@ -56,7 +56,7 @@ export interface RateLimitOptions {
 
 export const createRateLimiter = (options: RateLimitOptions = {}) => {
   const windowMs = options.windowMs || 60 * 1000; // Default 1 minute
-  const max = options.max || 300; // Default 300 requests per window
+  const max = options.max || (process.env.NODE_ENV === 'production' ? 300 : 5000);
   const endpointName = options.endpointName || 'general';
 
   return (req: ExtendedRequest, res: Response, next: NextFunction): void => {

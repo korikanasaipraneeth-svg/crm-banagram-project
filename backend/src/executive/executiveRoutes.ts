@@ -29,6 +29,41 @@ executiveRouter.use((req: any, res, next) => {
 });
 
 
+// ==============================================================================
+// 0. Real-Time SSE Stream (Secured)
+// ==============================================================================
+executiveRouter.get('/events', (req: any, res: any) => {
+  const tenantId = req.tenantId || req.user?.tenantId;
+  const user = req.user;
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    try { res.write(': heartbeat\n\n'); } catch (_) {}
+  }, 25000);
+
+  const eventListener = (event: any) => {
+    try {
+      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (user?.id && event.userId && event.userId !== user.id) return;
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  executiveEventEmitter.on('executive-update', eventListener);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    executiveEventEmitter.off('executive-update', eventListener);
+  });
+});
+
 /**
  * 1. My Sales Overview
  */
@@ -88,7 +123,7 @@ executiveRouter.post('/leads/:id/convert', validate(convertLeadSchema), async (r
 /**
  * 3. My Opportunities & Deals
  */
-executiveRouter.get(['/opportunities', '/deals', '/my-deals'], async (req: Request, res: Response) => {
+executiveRouter.get(['/opportunities', '/my-deals'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const opps = await ExecutiveService.getOpportunities(user.id, user.tenantId);
@@ -118,10 +153,13 @@ executiveRouter.post('/deals', async (req: Request, res: Response) => {
   }
 });
 
-executiveRouter.patch('/deals/:id/stage', validate(updateDealStageSchema), async (req: Request, res: Response) => {
+executiveRouter.patch(['/deals/:id/stage', '/deals/:id'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const deal = await ExecutiveService.updateDealStage(req.params.id as string, req.body.stage, user.id, user.tenantId);
+    const dealId = String(req.params.id);
+    const stage = req.body.stage;
+    const value = req.body.value !== undefined ? Number(req.body.value) : undefined;
+    const deal = await ExecutiveService.updateDealStage(dealId, stage, user?.id, user?.tenantId, value);
     res.json({ success: true, data: deal });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
@@ -306,6 +344,16 @@ executiveRouter.post('/ai/query', validate(aiQuerySchema), async (req: Request, 
   }
 });
 
+executiveRouter.get(['/ai/status', '/ai/query', '/ai-assistant'], async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const answer = await ExecutiveService.queryAIAssistant('Status check', user.id, user.tenantId);
+    res.json({ success: true, data: answer });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 /**
  * 9. Notifications
  */
@@ -466,7 +514,7 @@ executiveRouter.post('/activities', validate(logActivitySchema), async (req: Req
 /**
  * 15. Communication
  */
-executiveRouter.get('/communications', async (req: Request, res: Response) => {
+executiveRouter.get(['/communications', '/communication'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const comms = await ExecutiveService.getCommunications(user.id, user.tenantId);

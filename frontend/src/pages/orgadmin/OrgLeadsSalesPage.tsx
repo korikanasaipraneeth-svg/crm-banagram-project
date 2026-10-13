@@ -18,6 +18,7 @@ import {
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { CreateLeadModal } from '../../components/crm/CreateLeadModal';
+import { AdvanceDealModal } from '../../components/crm/AdvanceDealModal';
 
 export const OrgLeadsSalesPage: React.FC = () => {
   const { tenantId: authTenantId, currentUser } = useAuth();
@@ -30,6 +31,7 @@ export const OrgLeadsSalesPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string>('');
   const [isCreateLeadModalOpen, setIsCreateLeadModalOpen] = useState(false);
+  const [advancingDeal, setAdvancingDeal] = useState<any | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -84,13 +86,14 @@ export const OrgLeadsSalesPage: React.FC = () => {
 
   const totalPipelineVal = dealsList.reduce((s, d) => s + Number(d.value || 0), 0);
 
-  const handleAdvanceStage = (dealId: string, currentStage: string) => {
-    const stageSequence = ['PROSPECTING', 'QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSED_WON'];
-    const idx = stageSequence.indexOf(currentStage);
-    const nextStage = idx < stageSequence.length - 1 ? stageSequence[idx + 1] : currentStage;
+  const handleOpenAdvanceModal = (deal: any) => {
+    setAdvancingDeal(deal);
+  };
 
-    setDealsList(prev => prev.map(d => d.id === dealId ? { ...d, stage: nextStage } : d));
-    showToast(`Advanced deal stage to ${nextStage.replace('_', ' ')}`);
+  const handleDealAdvanced = (updated: { id: string; stage: string; value: number }) => {
+    setDealsList(prev => prev.map(d => d.id === updated.id ? { ...d, stage: updated.stage, value: updated.value } : d));
+    showToast(`Successfully advanced deal to ${updated.stage.replace('_', ' ')} with fixed amount $${updated.value.toLocaleString()}`);
+    loadLeadsAndSales();
   };
 
   return (
@@ -314,8 +317,8 @@ export const OrgLeadsSalesPage: React.FC = () => {
                     <td className="py-3.5 text-right whitespace-nowrap">
                       {d.stage !== 'CLOSED_WON' && (
                         <button
-                          onClick={() => handleAdvanceStage(d.id, d.stage)}
-                          className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-brand-blue/10 text-brand-blue hover:bg-brand-blue/20 dark:bg-cyan-500/10 dark:text-cyan-400 flex items-center gap-1.5 ml-auto"
+                          onClick={() => handleOpenAdvanceModal(d)}
+                          className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-brand-blue/10 text-brand-blue hover:bg-brand-blue/20 dark:bg-cyan-500/10 dark:text-cyan-400 flex items-center gap-1.5 ml-auto transition-all"
                         >
                           <span>Advance</span>
                           <ArrowRight className="w-3 h-3" />
@@ -345,6 +348,15 @@ export const OrgLeadsSalesPage: React.FC = () => {
           showToast('Lead successfully created.');
           loadLeadsAndSales();
         }}
+      />
+
+      {/* Advance Deal Stage & Value Review Modal */}
+      <AdvanceDealModal
+        isOpen={!!advancingDeal}
+        onClose={() => setAdvancingDeal(null)}
+        deal={advancingDeal}
+        tenantId={tenantId}
+        onDealAdvanced={handleDealAdvanced}
       />
     </div>
   );

@@ -22,6 +22,7 @@ import {
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
+import { TwoStepVerificationModal } from '../../components/common/TwoStepVerificationModal';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 
 export const RealTimeMonitoringPage: React.FC = () => {
@@ -32,6 +33,10 @@ export const RealTimeMonitoringPage: React.FC = () => {
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>('');
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
+
+  // Two-Step Verification State
+  const [userToBlockVerifyTarget, setUserToBlockVerifyTarget] = useState<any | null>(null);
+  const [isExecutingBlockAction, setIsExecutingBlockAction] = useState<boolean>(false);
   
   const [isStreamPaused, setIsStreamPaused] = useState<boolean>(false);
   const streamPausedRef = useRef(isStreamPaused);
@@ -117,6 +122,19 @@ export const RealTimeMonitoringPage: React.FC = () => {
       showToast(`Error performing protection action: ${err.message}`);
     } finally {
       setActionInProgressId(null);
+    }
+  };
+
+  const handleConfirmBlockUser = async () => {
+    if (!userToBlockVerifyTarget) return;
+    setIsExecutingBlockAction(true);
+    try {
+      await handleBlockUser(userToBlockVerifyTarget);
+      setUserToBlockVerifyTarget(null);
+    } catch (err: any) {
+      showToast(`Error: ${err.message}`);
+    } finally {
+      setIsExecutingBlockAction(false);
     }
   };
 
@@ -319,7 +337,7 @@ export const RealTimeMonitoringPage: React.FC = () => {
 
                     {u.role !== 'Platform Admin' && (
                       <button
-                        onClick={() => handleBlockUser(u)}
+                        onClick={() => setUserToBlockVerifyTarget(u)}
                         disabled={actionInProgressId === u.id}
                         className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1.5 transition-all shadow-xs ${
                           isBlocked
@@ -396,6 +414,67 @@ export const RealTimeMonitoringPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Two-Step Verification Modal: Enforce 360° Session Severing & User Blocking */}
+      {userToBlockVerifyTarget && (
+        <TwoStepVerificationModal
+          isOpen={!!userToBlockVerifyTarget}
+          title={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+              ? 'Restore Connected User Access'
+              : 'Enforce 360° Security: Sever Session & Block User'
+          }
+          subtitle={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+              ? 'Two-Step Verification Protocol - Security Clearance & Socket Re-enablement'
+              : 'Two-Step Verification Protocol - Immediate SSE Disconnect & Account Lock'
+          }
+          targetName={userToBlockVerifyTarget.name}
+          targetType="Connected User Session"
+          actionType="delete"
+          variant={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+              ? 'primary'
+              : 'danger'
+          }
+          confirmButtonText={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+              ? 'Restore User Access'
+              : 'Sever Session & Block User'
+          }
+          requireTextConfirmation={
+            !(userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+          }
+          confirmationKeyword="BLOCK"
+          isLoading={isExecutingBlockAction}
+          impactDescription={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED')
+              ? `Re-enables network access for ${userToBlockVerifyTarget.name} (${userToBlockVerifyTarget.org}), allowing new authentication requests and persistent telemetry streaming.`
+              : `Immediately terminates the live SSE session for ${userToBlockVerifyTarget.name} from IP ${userToBlockVerifyTarget.ip}. All active API tokens will be revoked across the platform.`
+          }
+          details={[
+            { label: 'User Name', value: userToBlockVerifyTarget.name },
+            { label: 'Assigned Role', value: userToBlockVerifyTarget.role },
+            { label: 'Tenant Organization', value: userToBlockVerifyTarget.org },
+            { label: 'IP Address & Location', value: `${userToBlockVerifyTarget.ip} (${userToBlockVerifyTarget.location || 'Unknown'})`, highlight: true },
+            { label: 'Active Session Duration', value: userToBlockVerifyTarget.activeSince || 'Live' },
+            { label: 'Cumulative API Calls', value: `${(userToBlockVerifyTarget.apiCallsCount || 0).toLocaleString()} calls` },
+          ]}
+          consequences={
+            (userToBlockVerifyTarget.status === 'BLOCKED' || userToBlockVerifyTarget.status === 'SUSPENDED') ? [
+              'Allows user to establish new live socket connections and submit API transactions.',
+              'Account status updated to ACTIVE in PostgreSQL storage.',
+              'Dispatches real-time USER_UNBLOCKED_RESTORED SSE telemetry notification.',
+            ] : [
+              'Live socket connection will be terminated immediately with zero reconnect grace period.',
+              'Inbound API requests with this bearer token will return HTTP 403 Forbidden.',
+              'Dispatches high-severity USER_BLOCKED_SECURITY_ENFORCEMENT telemetry alert across all connected administrators.',
+            ]
+          }
+          onConfirm={handleConfirmBlockUser}
+          onCancel={() => setUserToBlockVerifyTarget(null)}
+        />
+      )}
     </div>
   );
 };

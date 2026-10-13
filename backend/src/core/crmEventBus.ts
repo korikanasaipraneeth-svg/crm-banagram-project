@@ -93,7 +93,29 @@ export const getEventsSince = (lastSeq: number, organizationId?: string): CrmDom
  * Publish a domain event across the entire CRM architecture.
  * This assigns a monotonic sequence number, records to outbox buffer, and broadcasts to SSE listeners.
  */
-export const publishCrmEvent = (event: Partial<CrmDomainEvent> & { type: CrmEventType | string; organizationId: string; data: Record<string, any>; actor: { id: string; name: string; role: string } }) => {
+export const publishCrmEvent = (
+  eventOrType: (Partial<CrmDomainEvent> & { type: CrmEventType | string; organizationId?: string; data?: Record<string, any>; actor?: { id: string; name: string; role: string } }) | string,
+  maybeData?: any,
+  maybeOrgId?: string,
+  maybeActor?: any
+) => {
+  let event: any;
+  if (typeof eventOrType === 'string') {
+    event = {
+      type: eventOrType,
+      data: maybeData || {},
+      organizationId: maybeOrgId || 'tenant-acme',
+      actor: maybeActor || { id: 'system', name: 'CRM System', role: 'System' },
+    };
+  } else {
+    event = {
+      ...eventOrType,
+      organizationId: eventOrType.organizationId || 'tenant-acme',
+      actor: eventOrType.actor || { id: 'system', name: 'CRM System', role: 'System' },
+      data: eventOrType.data || {},
+    };
+  }
+
   const currentSeq = globalSequence++;
   const uniqueSuffix = crypto.randomBytes(3).toString('hex');
   const fullEvent: CrmDomainEvent = {

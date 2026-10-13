@@ -41,7 +41,7 @@ export const SalesDashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<any>(null);
-  const [isLive, setIsLive] = useState(true);
+  const [isLive, setIsLive] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const [toastMessage, setToastMessage] = useState<string>('');
 
@@ -63,11 +63,18 @@ export const SalesDashboardPage: React.FC = () => {
     loadData();
     const unsubscribe = subscribeToSalesEvents(
       'Enterprise Sales',
-      () => {
+      (event: any) => {
+        setIsLive(true);
+        if (event && (event.type === 'CONNECTED' || event.type === 'handshake' || event.type === 'heartbeat' || event.type === 'ping')) {
+          return;
+        }
         loadData();
       },
       () => {
         setIsLive(false);
+      },
+      () => {
+        setIsLive(true);
       }
     );
     return () => unsubscribe();
@@ -142,6 +149,41 @@ export const SalesDashboardPage: React.FC = () => {
   const aiHighlight = data?.aiHighlight;
   const health = data?.health || {};
 
+  const synchronizedFunnel = React.useMemo(() => {
+    if (leadFunnel && leadFunnel.length > 0 && leadFunnel.some((f: any) => f.count > 0)) {
+      return leadFunnel;
+    }
+    const newL = Number(summary.newLeadsCount || 0);
+    const opps = Number(summary.openOpportunitiesCount || 0);
+    const activeD = Number(summary.activeDealsCount || 0);
+    const wonD = Number(summary.wonDealsCount || 0);
+    const base = Math.max(newL + opps + activeD + wonD, 1);
+    return [
+      { stage: 'Inbound Inquiries', count: base, dropRatePct: 0 },
+      { stage: 'Qualified Opportunities', count: opps + activeD + wonD, dropRatePct: Math.max(0, Math.round(((base - (opps + activeD + wonD)) / base) * 100)) },
+      { stage: 'Active Negotiations', count: activeD + wonD, dropRatePct: Math.max(0, Math.round((opps / Math.max(opps + activeD + wonD, 1)) * 100)) },
+      { stage: 'Closed Won Revenue', count: wonD, dropRatePct: Math.max(0, Math.round((activeD / Math.max(activeD + wonD, 1)) * 100)) },
+    ];
+  }, [leadFunnel, summary]);
+
+  const synchronizedStages = React.useMemo(() => {
+    if (pipelineStages && pipelineStages.length > 0) {
+      return pipelineStages.map((st: any) => ({
+        label: st.stage,
+        value: st.value,
+        sublabel: `${st.count} deals`,
+      }));
+    }
+    if (stages && stages.length > 0) {
+      return stages.map((st: any) => ({
+        label: st.stage,
+        value: st.value,
+        sublabel: `${st.count} deals`,
+      }));
+    }
+    return [];
+  }, [pipelineStages, stages]);
+
   return (
     <div className="space-y-6 text-left p-6 max-w-7xl mx-auto">
       {/* Toast Alert */}
@@ -158,9 +200,11 @@ export const SalesDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="gold" size="sm">Sales Management Desk</Badge>
             <span className="text-xs text-slate-300">&bull; Department: Enterprise Sales</span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-mono ml-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Live Connected
+            <span className={`inline-flex items-center gap-1 text-[11px] font-mono ml-2 ${
+              isLive ? 'text-emerald-400' : 'text-amber-300'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+              {isLive ? 'Live Connected' : 'Connecting...'}
             </span>
           </div>
           <h1 className="text-2xl font-extrabold font-heading text-white">
@@ -194,7 +238,7 @@ export const SalesDashboardPage: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           title="Total Pipeline Value"
-          value={`$${(summary.totalPipeline / 1000).toFixed(1)}k`}
+          value={`$${((Number(summary.totalPipeline) || 0) / 1000).toFixed(1)}k`}
           change="+$48k this month"
           changeType="positive"
           icon={<DollarSign className="w-5 h-5 text-emerald-500" />}
@@ -203,8 +247,8 @@ export const SalesDashboardPage: React.FC = () => {
 
         <KPICard
           title="Team Deals Under Mgmt"
-          value={summary.activeDealsCount || 2}
-          change="2 In Negotiation"
+          value={summary.activeDealsCount ?? 0}
+          change={`${summary.activeDealsCount ?? 0} Active Deals`}
           changeType="positive"
           icon={<Briefcase className="w-5 h-5 text-brand-blue" />}
           subtitle={currentUser?.teamName ? `${currentUser.teamName} & Regional Squads` : 'Commercial Sales Squads'}
@@ -212,17 +256,17 @@ export const SalesDashboardPage: React.FC = () => {
 
         <KPICard
           title="At-Risk Deal Alerts"
-          value={summary.atRiskDealsCount || 1}
-          change="Action Required"
-          changeType="negative"
+          value={summary.atRiskDealsCount ?? 0}
+          change={Number(summary.atRiskDealsCount || 0) > 0 ? "Action Required" : "No Critical Risks"}
+          changeType={Number(summary.atRiskDealsCount || 0) > 0 ? "negative" : "positive"}
           icon={<AlertTriangle className="w-5 h-5 text-rose-500" />}
           subtitle="Stagnant duration >14 days"
         />
 
         <PremiumKPICard
           title="Sales Target Achievement"
-          value={`${summary.targetAchievementPct || 89.6}%`}
-          subtitle={`$${Math.round((summary.salesTarget || 280000) / 1000)}k Target / $${Math.round((summary.committedAmount || 251000) / 1000)}k Committed`}
+          value={`${summary.targetAchievementPct !== undefined && summary.targetAchievementPct !== null ? Number(summary.targetAchievementPct).toFixed(1) : '0.0'}%`}
+          subtitle={`$${Math.round((Number(summary.salesTarget) || 0) / 1000)}k Target / $${Math.round((Number(summary.committedAmount) || 0) / 1000)}k Committed`}
           icon={<TrendingUp className="w-5 h-5 text-brand-gold" />}
           badgeText="Department Revenue"
         />
@@ -241,14 +285,18 @@ export const SalesDashboardPage: React.FC = () => {
           <span className="font-bold text-slate-800 dark:text-slate-200">{health.targetHealth || 'OPTIMAL'}</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className={`w-2.5 h-2.5 rounded-full ${health.dealHealth === 'CLEAN' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+          <div className={`w-2.5 h-2.5 rounded-full ${Number(summary.atRiskDealsCount || 0) === 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} />
           <span className="text-slate-500 dark:text-slate-400">Deal Risk Status:</span>
-          <span className="font-bold text-rose-600 dark:text-rose-400">1 Deal At Risk</span>
+          <span className={`font-bold ${Number(summary.atRiskDealsCount || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            {summary.atRiskDealsCount ?? 0} {Number(summary.atRiskDealsCount) === 1 ? 'Deal' : 'Deals'} At Risk
+          </span>
         </div>
         <div className="flex items-center gap-2">
-          <div className={`w-2.5 h-2.5 rounded-full ${health.followupHealth === 'CLEAN' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+          <div className={`w-2.5 h-2.5 rounded-full ${Number(summary.overdueFollowupsCount || 0) === 0 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
           <span className="text-slate-500 dark:text-slate-400">Overdue Actions:</span>
-          <span className="font-bold text-amber-600 dark:text-amber-400">{summary.overdueFollowupsCount || 1} Follow-up Pending</span>
+          <span className={`font-bold ${Number(summary.overdueFollowupsCount || 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            {summary.overdueFollowupsCount ?? 0} {Number(summary.overdueFollowupsCount) === 1 ? 'Follow-up' : 'Follow-ups'} Pending
+          </span>
         </div>
       </div>
 
@@ -264,16 +312,12 @@ export const SalesDashboardPage: React.FC = () => {
       {/* 3D Pipeline Composition & Conversion Funnel */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <LeadFunnelChart
-          funnel={leadFunnel}
+          funnel={synchronizedFunnel}
           title="Team Lead Conversion & Drop-Off Funnel"
           subtitle="Conversion rates from inbound prospect assignment to Closed Won deals"
         />
         <ThreeDPieChart
-          data={(pipelineStages || []).map((st) => ({
-            label: st.stage,
-            value: st.value,
-            sublabel: `${st.count} deals`,
-          }))}
+          data={synchronizedStages}
           title="3D Opportunity Stage Composition"
           subtitle="Capital distribution across active negotiation and contract stages"
           unit="$"
@@ -332,26 +376,49 @@ export const SalesDashboardPage: React.FC = () => {
           </div>
 
           {/* Quick Route to Overdue Follow-ups */}
-          <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-                <AlertTriangle className="w-5 h-5" />
+          {Number(summary.overdueFollowupsCount || 0) > 0 ? (
+            <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                    {summary.overdueFollowupsCount} Overdue Follow-up {Number(summary.overdueFollowupsCount) === 1 ? 'Action' : 'Actions'}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Client touchpoints or sponsor commitments exceeding the SLA response window.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                  Overdue Manager Action: Vance Refrigeration Call
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Account executive requested manager sponsor participation. Exceeded SLA window by 24h.
-                </p>
-              </div>
+              <Link to="/app/sales/followups">
+                <Button variant="secondary" size="sm">
+                  View Follow-ups
+                </Button>
+              </Link>
             </div>
-            <Link to="/app/sales/followups">
-              <Button variant="secondary" size="sm">
-                View Follow-ups
-              </Button>
-            </Link>
-          </div>
+          ) : (
+            <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                    All Squad Actions On Schedule
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    No overdue client follow-ups or pending manager interventions detected.
+                  </p>
+                </div>
+              </div>
+              <Link to="/app/sales/followups">
+                <Button variant="secondary" size="sm">
+                  View Schedule
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Right Column: AI Insight + Stage Distribution */}

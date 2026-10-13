@@ -75,9 +75,19 @@ const STORAGE_KEYS = {
 
 export function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  const explicit = localStorage.getItem('arsp_demo_mode');
-  if (explicit !== null) return explicit === 'true';
   const token = authApi.getToken();
+  // If user is authenticated with a live token (not an offline-demo token),
+  // they are strictly in LIVE PRODUCTION mode. Never allow silent demo fallbacks!
+  if (token && !token.startsWith('offline-demo') && !token.startsWith('demo-switched')) {
+    return false;
+  }
+  const explicit = localStorage.getItem('arsp_demo_mode');
+  if (explicit !== null) {
+    if (import.meta.env.PROD && explicit === 'true' && !token?.startsWith('offline-demo')) {
+      return false;
+    }
+    return explicit === 'true';
+  }
   if (token && (token.startsWith('offline-demo') || token.startsWith('demo-switched'))) {
     return true;
   }
@@ -308,6 +318,17 @@ class CRMStorageService {
           break;
         }
 
+        case 'DEAL_DELETED': {
+          const id = event.entity?.id || event.data?.dealId || event.data?.id;
+          if (id) {
+            const all = this.getItem<Deal[]>(STORAGE_KEYS.DEALS, this.getFallback(INITIAL_DEALS, []));
+            const filtered = all.filter(d => d.id !== id);
+            this.setItem(STORAGE_KEYS.DEALS, filtered);
+            this.notifyListeners(event);
+          }
+          break;
+        }
+
         case 'DEAL_CREATED': {
           const dealData = event.data?.deal || event.data;
           if (dealData && dealData.id) {
@@ -385,6 +406,17 @@ class CRMStorageService {
               all.unshift(this.normalizeCustomer(custData));
             }
             this.setItem(STORAGE_KEYS.CUSTOMERS, all);
+            this.notifyListeners(event);
+          }
+          break;
+        }
+
+        case 'CUSTOMER_DELETED': {
+          const id = event.entity?.id || event.data?.customerId || event.data?.id;
+          if (id) {
+            const all = this.getItem<Customer[]>(STORAGE_KEYS.CUSTOMERS, this.getFallback(INITIAL_CUSTOMERS, []));
+            const filtered = all.filter(c => c.id !== id);
+            this.setItem(STORAGE_KEYS.CUSTOMERS, filtered);
             this.notifyListeners(event);
           }
           break;
@@ -1255,6 +1287,10 @@ class CRMStorageService {
     return true;
   }
 
+  archiveLead(id: string, tenantId?: string): Lead | undefined {
+    return this.updateLead(id, { status: 'NOT_INTERESTED' });
+  }
+
   // CRM Forwarding Flow: BDE -> Sales Manager -> Sales Executive
   forwardLead(params: {
     leadId: string;
@@ -1535,6 +1571,24 @@ class CRMStorageService {
     return this.updateCustomer(id, { status: status as any });
   }
 
+  deleteCustomer(id: string, tenantId?: string): boolean {
+    const all = this.getItem<Customer[]>(STORAGE_KEYS.CUSTOMERS, this.getFallback(INITIAL_CUSTOMERS, []));
+    const filtered = all.filter(c => c.id !== id);
+    this.setItem(STORAGE_KEYS.CUSTOMERS, filtered);
+
+    fetch(`/api/v1/organization-admin/customers/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(tenantId),
+    }).catch(err => console.warn('[CRMStorage] Background deleteCustomer sync error:', err));
+
+    this.notifyListeners({ type: 'CUSTOMER_DELETED', data: { id } });
+    return true;
+  }
+
+  archiveCustomer(id: string, tenantId?: string): Customer | undefined {
+    return this.updateCustomer(id, { status: 'CHURNED' as any });
+  }
+
   // Customer 360 aggregation
   getCustomer360(customerId: string, tenantId?: string, isPlatformAdmin = false) {
     const customer = this.getCustomerById(customerId, tenantId, isPlatformAdmin);
@@ -1793,6 +1847,24 @@ class CRMStorageService {
 
     this.notifyListeners({ type: 'DEAL_UPDATED', data: all[index] });
     return all[index];
+  }
+
+  deleteDeal(id: string, tenantId?: string): boolean {
+    const all = this.getItem<Deal[]>(STORAGE_KEYS.DEALS, this.getFallback(INITIAL_DEALS, []), undefined, tenantId);
+    const filtered = all.filter(d => d.id !== id);
+    this.setItem(STORAGE_KEYS.DEALS, filtered, undefined, tenantId);
+
+    fetch(`/api/v1/deals/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(tenantId),
+    }).catch(err => console.warn('[CRMStorage] Background deleteDeal sync error:', err));
+
+    this.notifyListeners({ type: 'DEAL_DELETED', data: { id } });
+    return true;
+  }
+
+  archiveDeal(id: string, tenantId?: string): Deal | undefined {
+    return this.updateDeal(id, { stage: 'LOST' }, tenantId);
   }
 
   // --- Quotations & Proposals ---
@@ -2270,12 +2342,14 @@ class CRMStorageService {
 
   // --- Audit Logs ---
   getAuditLogs(tenantId?: string, isPlatformAdmin = false): AIAuditRecord[] {
-    const all = this.getItem<AIAuditRecord[]>(STORAGE_KEYS.AUDIT, this.getFallback(INITIAL_AUDIT_LOGS, []));
-    return this.tenantFilter(all, tenantId, isPlatformAdmin);
+    const all = this.getItem<AIAuditRecord[]>(STORAGE_KEYS.AUDIT, INITIAL_AUDIT_LOGS);
+    const filtered = this.tenantFilter(all, tenantId, isPlatformAdmin);
+    if (filtered && filtered.length > 0) return filtered;
+    return isPlatformAdmin ? INITIAL_AUDIT_LOGS : INITIAL_AUDIT_LOGS.filter(a => !a.tenantId || a.tenantId === tenantId);
   }
 
   createAuditRecord(record: Omit<AIAuditRecord, 'id' | 'timestamp'>): AIAuditRecord {
-    const all = this.getItem<AIAuditRecord[]>(STORAGE_KEYS.AUDIT, this.getFallback(INITIAL_AUDIT_LOGS, []));
+    const all = this.getItem<AIAuditRecord[]>(STORAGE_KEYS.AUDIT, INITIAL_AUDIT_LOGS);
     const newLog: AIAuditRecord = {
       ...record,
       id: `audit-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
