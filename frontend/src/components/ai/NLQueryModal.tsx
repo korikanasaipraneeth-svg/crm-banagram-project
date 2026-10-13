@@ -15,7 +15,11 @@ import {
   LifeBuoy,
   CheckSquare,
   UserCheck,
-  ExternalLink
+  ExternalLink,
+  Layers,
+  Command,
+  CornerDownLeft,
+  Loader2
 } from 'lucide-react';
 import { Badge } from '../common/Badge';
 
@@ -40,6 +44,7 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
   } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Initialize or perform default search when modal opens
   useEffect(() => {
@@ -60,6 +65,16 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
       }, 50);
     }
   }, [isOpen, tenantId, isPlatformAdmin, currentUser?.role, currentUser?.organizationName]);
+
+  // Auto-scroll selected item into view during keyboard navigation
+  useEffect(() => {
+    if (selectedIndex >= 0 && itemRefs.current[selectedIndex]) {
+      itemRefs.current[selectedIndex]?.scrollIntoView({
+        block: 'nearest',
+        behavior: 'smooth',
+      });
+    }
+  }, [selectedIndex]);
 
   if (!isOpen) return null;
 
@@ -228,29 +243,50 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
               placeholder="Search leads, customers, deals, tickets, tasks, employees..."
-              className="w-full px-4 py-3.5 pl-12 pr-28 rounded-2xl bg-surface-dark-elevated/90 border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 transition-all shadow-inner"
+              className="w-full px-4 py-3.5 pl-12 pr-24 rounded-2xl bg-white/[0.04] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400/80 transition-all shadow-inner"
             />
-            <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+            {isProcessing ? (
+              <Loader2 className="w-5 h-5 text-cyan-400 absolute left-4 top-3.5 animate-spin" />
+            ) : (
+              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+            )}
             <div className="absolute right-3 top-2.5 flex items-center gap-1.5">
-              <kbd className="hidden sm:inline-flex items-center px-2 py-1 text-[10px] font-mono text-slate-400 bg-white/5 rounded border border-white/10">
-                ESC
-              </kbd>
-              <kbd className="hidden sm:inline-flex items-center px-2 py-1 text-[10px] font-mono text-slate-400 bg-white/5 rounded border border-white/10">
-                ↵
-              </kbd>
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    handleExecute('');
+                    inputRef.current?.focus();
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  title="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : (
+                <>
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white/5 rounded border border-white/10 shadow-2xs">
+                    ESC
+                  </kbd>
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white/5 rounded border border-white/10 shadow-2xs">
+                    ↵
+                  </kbd>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 text-xs no-scrollbar">
+          {/* Category Filter Pills (No native scrollbar!) */}
+          <div className="flex items-center gap-2 overflow-x-auto pt-3 pb-1 text-xs no-scrollbar scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none">
             {[
-              { id: 'ALL', label: 'All Records', count: resultData?.categoryCounts.ALL || 0 },
-              { id: 'LEAD', label: 'Leads', count: resultData?.categoryCounts.LEAD || 0 },
-              { id: 'CUSTOMER', label: 'Customers', count: resultData?.categoryCounts.CUSTOMER || 0 },
-              { id: 'DEAL', label: 'Deals', count: resultData?.categoryCounts.DEAL || 0 },
-              { id: 'TICKET', label: 'Tickets', count: resultData?.categoryCounts.TICKET || 0 },
-              { id: 'TASK', label: 'Tasks', count: resultData?.categoryCounts.TASK || 0 },
-              { id: 'EMPLOYEE', label: 'Team', count: resultData?.categoryCounts.EMPLOYEE || 0 },
+              { id: 'ALL', label: 'All Records', count: resultData?.categoryCounts.ALL || 0, icon: <Layers className="w-3.5 h-3.5" /> },
+              { id: 'LEAD', label: 'Leads', count: resultData?.categoryCounts.LEAD || 0, icon: <UserCheck className="w-3.5 h-3.5" /> },
+              { id: 'CUSTOMER', label: 'Customers', count: resultData?.categoryCounts.CUSTOMER || 0, icon: <Building2 className="w-3.5 h-3.5" /> },
+              { id: 'DEAL', label: 'Deals', count: resultData?.categoryCounts.DEAL || 0, icon: <TrendingUp className="w-3.5 h-3.5" /> },
+              { id: 'TICKET', label: 'Tickets', count: resultData?.categoryCounts.TICKET || 0, icon: <LifeBuoy className="w-3.5 h-3.5" /> },
+              { id: 'TASK', label: 'Tasks', count: resultData?.categoryCounts.TASK || 0, icon: <CheckSquare className="w-3.5 h-3.5" /> },
+              { id: 'EMPLOYEE', label: 'Team', count: resultData?.categoryCounts.EMPLOYEE || 0, icon: <Users className="w-3.5 h-3.5" /> },
             ].map((cat) => (
               <button
                 key={cat.id}
@@ -258,15 +294,18 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
                   setActiveCategory(cat.id as CategoryFilter);
                   setSelectedIndex(-1);
                 }}
-                className={`px-3 py-1.5 rounded-xl font-medium shrink-0 transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-medium shrink-0 transition-all cursor-pointer flex items-center gap-2 text-xs select-none ${
                   activeCategory === cat.id
-                    ? 'bg-brand-blue text-white shadow-md font-semibold'
-                    : 'bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white border border-white/5'
+                    ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/50 font-semibold'
+                    : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white border border-white/10 hover:border-white/20'
                 }`}
               >
+                <span className={activeCategory === cat.id ? 'text-white' : 'text-slate-400'}>
+                  {cat.icon}
+                </span>
                 <span>{cat.label}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
                     activeCategory === cat.id ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-400'
                   }`}
                 >
@@ -279,8 +318,11 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
 
         {/* Quick Suggestion Chips */}
         {query === '' && (
-          <div className="px-6 py-2.5 bg-white/[0.02] border-b border-white/5 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] text-slate-400 mr-1 font-medium">Quick Suggestions:</span>
+          <div className="px-6 py-2.5 bg-white/[0.02] border-b border-white/5 flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
+              <Sparkles className="w-3 h-3 text-cyan-400" />
+              <span>Quick Suggestions:</span>
+            </div>
             {sampleQueries.map((sq, i) => (
               <button
                 key={i}
@@ -288,16 +330,17 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
                   setQuery(sq);
                   handleExecute(sq);
                 }}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer"
+                className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-gradient-to-r hover:from-blue-600/20 hover:to-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-300 transition-all cursor-pointer flex items-center gap-1 group shadow-2xs"
               >
-                "{sq}"
+                <span className="text-slate-500 group-hover:text-cyan-400 font-mono">#</span>
+                <span>{sq}</span>
               </button>
             ))}
           </div>
         )}
 
         {/* Results List Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-2.5 max-h-[50vh]">
+        <div className="flex-1 overflow-y-auto p-6 space-y-2.5 max-h-[50vh] custom-scrollbar">
           {resultData?.explanation && query.trim() !== '' && (
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200 flex items-start gap-2 mb-3">
               <FileCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
@@ -306,14 +349,28 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
           )}
 
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 space-y-2">
-              <Search className="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-50" />
-              <div className="text-sm font-semibold text-slate-300">
+            <div className="py-14 text-center text-slate-400 space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-500">
+                <Search className="w-6 h-6 opacity-60" />
+              </div>
+              <div className="text-sm font-semibold text-slate-200">
                 No matching records found for "{query}".
               </div>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
                 Try searching by contact name, company account, deal title, ticket number, task subject, or employee name.
               </p>
+              {query && (
+                <button
+                  onClick={() => {
+                    setQuery('');
+                    handleExecute('');
+                    inputRef.current?.focus();
+                  }}
+                  className="text-xs text-cyan-400 hover:text-cyan-300 underline underline-offset-4 cursor-pointer pt-1"
+                >
+                  Clear search to see all records
+                </button>
+              )}
             </div>
           ) : (
             filteredItems.map((item, idx) => {
@@ -321,12 +378,15 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
               return (
                 <div
                   key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
                   onClick={() => handleNavigateToResult(item.targetUrl)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`group p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                     isSelected
-                      ? 'bg-brand-blue/20 border-cyan-400/60 shadow-lg shadow-cyan-500/10'
-                      : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.08] hover:border-white/20'
+                      ? 'bg-gradient-to-r from-blue-600/20 via-indigo-600/15 to-cyan-500/10 border-cyan-400/60 shadow-lg shadow-cyan-500/10 ring-1 ring-cyan-400/30'
+                      : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.07] hover:border-white/20'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -351,7 +411,7 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
                           {item.typeLabel}
                         </span>
                         {item.status && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
                             {item.status}
                           </span>
                         )}
@@ -373,7 +433,11 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
                         e.stopPropagation();
                         handleNavigateToResult(item.targetUrl);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-white/10 group-hover:bg-cyan-500 group-hover:text-slate-900 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                        isSelected
+                          ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30'
+                          : 'bg-white/10 text-slate-200 group-hover:bg-cyan-500 group-hover:text-slate-950'
+                      }`}
                     >
                       <span>Open</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -392,13 +456,29 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
               Showing <strong className="text-white">{filteredItems.length}</strong> of{' '}
               <strong className="text-white">{resultData?.totalCount || 0}</strong> results
             </span>
-            <span className="hidden sm:inline">&bull;</span>
-            <span className="hidden sm:inline">Use ↑ ↓ keys to navigate, ↵ to open</span>
+            <span className="hidden sm:inline text-slate-600">&bull;</span>
+            <div className="hidden sm:flex items-center gap-2 text-slate-400">
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/5 rounded border border-white/10 text-slate-300">↑</kbd>
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/5 rounded border border-white/10 text-slate-300">↓</kbd>
+                <span>to navigate</span>
+              </span>
+              <span className="text-slate-600">&bull;</span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/5 rounded border border-white/10 text-slate-300">↵</kbd>
+                <span>to open</span>
+              </span>
+              <span className="text-slate-600">&bull;</span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white/5 rounded border border-white/10 text-slate-300">ESC</kbd>
+                <span>to dismiss</span>
+              </span>
+            </div>
           </div>
 
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer font-medium"
           >
             Close
           </button>

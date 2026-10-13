@@ -73,24 +73,24 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         {/* 1. Left: Intelligent Search Bar */}
         <button
           onClick={onOpenNLQuery}
-          className="w-full h-8 sm:h-9 flex items-center justify-between px-2.5 sm:px-3 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-surface-dark-subtle hover:bg-slate-200/70 dark:hover:bg-surface-dark-elevated border border-slate-200/90 dark:border-border-dark rounded-xl transition-all group shadow-2xs min-w-0"
-          title="Search CRM or ask Natural Language query (Press ⌘K)"
+          className="w-full h-9 sm:h-9.5 md:h-10 flex items-center justify-between px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs min-w-0"
+          title="Search CRM or ask Natural Language query (Press ⌘K or Ctrl+K)"
         >
-          <div className="flex items-center gap-1.5 sm:gap-2 truncate">
-            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
-            <span className="truncate">
+          <div className="flex items-center gap-2 truncate">
+            <Search className="w-4 h-4 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
+            <span className="truncate font-medium text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
               Search CRM or ask AI...
-              <span className="hidden xl:inline text-slate-400 font-normal ml-1.5 opacity-80">
+              <span className="hidden xl:inline text-slate-400/80 dark:text-slate-500 font-normal ml-1.5">
                 (e.g. "Deals at risk")
               </span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 pl-1.5">
-            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-white dark:bg-surface-dark rounded border border-slate-200 dark:border-border-dark">
+          <div className="flex items-center gap-1.5 shrink-0 pl-1.5">
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-400 bg-white dark:bg-surface-dark rounded-md border border-slate-200 dark:border-border-dark shadow-2xs">
               <Command className="w-2.5 h-2.5" />K
             </kbd>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-purple-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/20 text-[10px] font-semibold">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:via-cyan-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/25 dark:border-cyan-500/30 text-[10px] font-semibold tracking-wide shadow-2xs group-hover:scale-105 transition-transform">
               <Sparkles className="w-2.5 h-2.5 text-brand-purple dark:text-cyan-400 animate-pulse" />
               AI
             </span>
