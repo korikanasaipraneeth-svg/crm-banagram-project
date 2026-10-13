@@ -16,7 +16,6 @@ import {
   CheckSquare,
   UserCheck,
   ExternalLink,
-  Layers,
   Command,
   CornerDownLeft,
   Loader2
@@ -28,13 +27,10 @@ interface NLQueryModalProps {
   onClose: () => void;
 }
 
-type CategoryFilter = 'ALL' | 'LEAD' | 'CUSTOMER' | 'DEAL' | 'TICKET' | 'TASK' | 'EMPLOYEE';
-
 export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) => {
   const { tenantId, currentUser, isPlatformAdmin } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('ALL');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [resultData, setResultData] = useState<{
     results: GlobalSearchResult[];
@@ -50,7 +46,6 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
   useEffect(() => {
     if (isOpen) {
       setQuery('');
-      setActiveCategory('ALL');
       setSelectedIndex(-1);
       // Run initial search showing available records in tenant
       const initial = crmStorage.universalGlobalSearch('', tenantId, isPlatformAdmin, currentUser?.role);
@@ -77,15 +72,6 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
   }, [selectedIndex]);
 
   if (!isOpen) return null;
-
-  const sampleQueries = [
-    'Apex Cloud',
-    'Deals at risk',
-    'High value leads',
-    'Open tickets',
-    'David Chen',
-    'Overdue tasks',
-  ];
 
   const handleExecute = (searchQuery: string) => {
     const q = searchQuery.trim();
@@ -136,29 +122,27 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
 
   // Keyboard Navigation: Arrow Up / Down and Enter
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    const filteredResults =
-      resultData?.results.filter((r) => activeCategory === 'ALL' || r.type === activeCategory) || [];
+    const items = resultData?.results || [];
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev < filteredResults.length - 1 ? prev + 1 : 0));
+      setSelectedIndex((prev) => (prev < items.length - 1 ? prev + 1 : 0));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filteredResults.length - 1));
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : items.length - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (selectedIndex >= 0 && filteredResults[selectedIndex]) {
-        handleNavigateToResult(filteredResults[selectedIndex].targetUrl);
-      } else if (filteredResults.length > 0) {
-        handleNavigateToResult(filteredResults[0].targetUrl);
+      if (selectedIndex >= 0 && items[selectedIndex]) {
+        handleNavigateToResult(items[selectedIndex].targetUrl);
+      } else if (items.length > 0) {
+        handleNavigateToResult(items[0].targetUrl);
       }
     } else if (e.key === 'Escape') {
       onClose();
     }
   };
 
-  const filteredItems =
-    resultData?.results.filter((r) => activeCategory === 'ALL' || r.type === activeCategory) || [];
+  const filteredItems = resultData?.results || [];
 
   const getEntityIcon = (type: GlobalSearchResult['type']) => {
     switch (type) {
@@ -277,70 +261,10 @@ export const NLQueryModal: React.FC<NLQueryModalProps> = ({ isOpen, onClose }) =
             </div>
           </div>
 
-          {/* Category Filter Pills (No native scrollbar!) */}
-          <div className="flex items-center gap-2 overflow-x-auto pt-3 pb-1 text-xs no-scrollbar scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none">
-            {[
-              { id: 'ALL', label: 'All Records', count: resultData?.categoryCounts.ALL || 0, icon: <Layers className="w-3.5 h-3.5" /> },
-              { id: 'LEAD', label: 'Leads', count: resultData?.categoryCounts.LEAD || 0, icon: <UserCheck className="w-3.5 h-3.5" /> },
-              { id: 'CUSTOMER', label: 'Customers', count: resultData?.categoryCounts.CUSTOMER || 0, icon: <Building2 className="w-3.5 h-3.5" /> },
-              { id: 'DEAL', label: 'Deals', count: resultData?.categoryCounts.DEAL || 0, icon: <TrendingUp className="w-3.5 h-3.5" /> },
-              { id: 'TICKET', label: 'Tickets', count: resultData?.categoryCounts.TICKET || 0, icon: <LifeBuoy className="w-3.5 h-3.5" /> },
-              { id: 'TASK', label: 'Tasks', count: resultData?.categoryCounts.TASK || 0, icon: <CheckSquare className="w-3.5 h-3.5" /> },
-              { id: 'EMPLOYEE', label: 'Team', count: resultData?.categoryCounts.EMPLOYEE || 0, icon: <Users className="w-3.5 h-3.5" /> },
-            ].map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  setActiveCategory(cat.id as CategoryFilter);
-                  setSelectedIndex(-1);
-                }}
-                className={`px-3 py-1.5 rounded-xl font-medium shrink-0 transition-all cursor-pointer flex items-center gap-2 text-xs select-none ${
-                  activeCategory === cat.id
-                    ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400/50 font-semibold'
-                    : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white border border-white/10 hover:border-white/20'
-                }`}
-              >
-                <span className={activeCategory === cat.id ? 'text-white' : 'text-slate-400'}>
-                  {cat.icon}
-                </span>
-                <span>{cat.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold tabular-nums ${
-                    activeCategory === cat.id ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-400'
-                  }`}
-                >
-                  {cat.count}
-                </span>
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Quick Suggestion Chips */}
-        {query === '' && (
-          <div className="px-6 py-2.5 bg-white/[0.02] border-b border-white/5 flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
-              <Sparkles className="w-3 h-3 text-cyan-400" />
-              <span>Quick Suggestions:</span>
-            </div>
-            {sampleQueries.map((sq, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  setQuery(sq);
-                  handleExecute(sq);
-                }}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-gradient-to-r hover:from-blue-600/20 hover:to-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-slate-300 hover:text-cyan-300 transition-all cursor-pointer flex items-center gap-1 group shadow-2xs"
-              >
-                <span className="text-slate-500 group-hover:text-cyan-400 font-mono">#</span>
-                <span>{sq}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Results List Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-2.5 max-h-[50vh] custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-6 space-y-2.5 max-h-[60vh] custom-scrollbar">
           {resultData?.explanation && query.trim() !== '' && (
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200 flex items-start gap-2 mb-3">
               <FileCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
