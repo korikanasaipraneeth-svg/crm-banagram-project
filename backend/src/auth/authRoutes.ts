@@ -1,4 +1,6 @@
 import { Router, Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import { AuthService } from './authService.js';
 
 export const authRouter = Router();
@@ -35,8 +37,47 @@ export function extractClientIp(req: Request): string {
   return ip;
 }
 
+// Public Form Captcha & Anti-Bot Protection Middleware
+export function verifyPublicCaptcha(req: Request, res: Response, next: () => void) {
+  if (process.env.NODE_ENV === 'test' || process.env.CAPTCHA_BYPASS === 'true') {
+    return next();
+  }
+
+  // Honeypot anti-bot check
+  if (req.body && (req.body.website || req.body.hp_check || req.body._bot_check)) {
+    return res.status(400).json({
+      success: false,
+      code: 'CAPTCHA_FAILED',
+      message: 'Automated bot activity detected.',
+    });
+  }
+
+  // Captcha token verification
+  const captchaToken = req.body?.captchaToken || req.headers['x-captcha-token'];
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!captchaToken) {
+      return res.status(400).json({
+        success: false,
+        code: 'CAPTCHA_REQUIRED',
+        message: 'Captcha verification token required for public submission.',
+      });
+    }
+
+    if (typeof captchaToken !== 'string' || captchaToken.length < 8) {
+      return res.status(400).json({
+        success: false,
+        code: 'CAPTCHA_INVALID',
+        message: 'Invalid captcha token.',
+      });
+    }
+  }
+
+  next();
+}
+
 // POST /register (Real User & Organization Registration)
-authRouter.post('/register', async (req: Request, res: Response) => {
+authRouter.post('/register', verifyPublicCaptcha, async (req: Request, res: Response) => {
   const ipAddress = extractClientIp(req);
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
   const requestId = (req.headers['x-request-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
@@ -54,14 +95,14 @@ authRouter.post('/register', async (req: Request, res: Response) => {
 authRouter.post('/login', async (req: Request, res: Response) => {
   const ipAddress = extractClientIp(req);
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
-  const requestId = (req.headers['x-request-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   try {
     const result = await AuthService.login(req.body, { ipAddress, userAgent, requestId });
     res.status(200).json(result);
   } catch (err: any) {
     const status = err.status || 401;
     const message = err.message || 'Invalid email or password.';
-    res.status(status).json({ success: false, message });
+    res.status(status).json({ success: false, message, requestId });
   }
 });
 
@@ -69,7 +110,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
 authRouter.post('/google', async (req: Request, res: Response) => {
   const ipAddress = extractClientIp(req);
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
-  const requestId = (req.headers['x-request-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   try {
     const result = await AuthService.oauthLogin('google', req.body, { ipAddress, userAgent, requestId });
     const statusCode = result.accountExists === false ? 404 : 200;
@@ -77,15 +118,82 @@ authRouter.post('/google', async (req: Request, res: Response) => {
   } catch (err: any) {
     const status = err.status || 400;
     const message = err.message || 'Google authentication failed.';
-    res.status(status).json({ success: false, message });
+    res.status(status).json({
+      success: false,
+      message,
+      code: err.code || 'AUTH_FAILED',
+      accountExists: err.accountExists !== undefined ? err.accountExists : false,
+      email: err.email,
+      requestId,
+    });
   }
+});
+
+export function isValidGoogleClientId(id?: string | null): boolean {
+  if (!id) return false;
+  const clean = id.trim();
+  if (clean.includes('your-google-client-id') || clean.includes('test-client-id')) return false;
+  return /^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clean);
+}
+
+// GET /google-client-id (Retrieve configured Google OAuth Client ID)
+authRouter.get('/google-client-id', (_req: Request, res: Response) => {
+  const clientId = (process.env.VITE_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '').trim();
+  const isConfigured = isValidGoogleClientId(clientId);
+  res.status(200).json({ success: true, clientId: isConfigured ? clientId : '', isConfigured });
+});
+
+// POST /google-client-id (Dynamically update and persist Google OAuth Client ID)
+authRouter.post('/google-client-id', (req: Request, res: Response) => {
+  const { clientId } = req.body || {};
+  if (!clientId || typeof clientId !== 'string' || !isValidGoogleClientId(clientId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid Google Client ID format. A valid client ID must match <project-number>-<hash>.apps.googleusercontent.com from Google Cloud Console.',
+    });
+  }
+
+  const cleanClientId = clientId.trim();
+  process.env.GOOGLE_CLIENT_ID = cleanClientId;
+  process.env.VITE_GOOGLE_CLIENT_ID = cleanClientId;
+
+  // Persist to .env files if present
+  try {
+    const envPaths = [
+      path.resolve(process.cwd(), '.env'),
+      path.resolve(process.cwd(), 'frontend', '.env'),
+      path.resolve(process.cwd(), '..', '.env'),
+      path.resolve(process.cwd(), '..', 'frontend', '.env'),
+    ];
+
+    for (const envPath of envPaths) {
+      if (fs.existsSync(envPath)) {
+        let content = fs.readFileSync(envPath, 'utf-8');
+        if (/VITE_GOOGLE_CLIENT_ID=.*/.test(content)) {
+          content = content.replace(/VITE_GOOGLE_CLIENT_ID=.*/g, `VITE_GOOGLE_CLIENT_ID="${cleanClientId}"`);
+        } else {
+          content += `\nVITE_GOOGLE_CLIENT_ID="${cleanClientId}"\n`;
+        }
+        if (/GOOGLE_CLIENT_ID=.*/.test(content)) {
+          content = content.replace(/GOOGLE_CLIENT_ID=.*/g, `GOOGLE_CLIENT_ID="${cleanClientId}"`);
+        } else {
+          content += `\nGOOGLE_CLIENT_ID="${cleanClientId}"\n`;
+        }
+        fs.writeFileSync(envPath, content, 'utf-8');
+      }
+    }
+  } catch (err) {
+    console.warn('[AUTH] Could not persist client ID to .env file:', err);
+  }
+
+  res.status(200).json({ success: true, clientId: cleanClientId });
 });
 
 // POST /microsoft (Verified Microsoft OAuth Login)
 authRouter.post('/microsoft', async (req: Request, res: Response) => {
   const ipAddress = extractClientIp(req);
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
-  const requestId = (req.headers['x-request-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   try {
     const result = await AuthService.oauthLogin('microsoft', req.body, { ipAddress, userAgent, requestId });
     const statusCode = result.accountExists === false ? 404 : 200;
@@ -93,16 +201,17 @@ authRouter.post('/microsoft', async (req: Request, res: Response) => {
   } catch (err: any) {
     const status = err.status || 400;
     const message = err.message || 'Microsoft authentication failed.';
-    res.status(status).json({ success: false, message });
+    res.status(status).json({ success: false, message, requestId });
   }
 });
 
-// GET /me (Session verification / identity restoration)
-authRouter.get('/me', async (req: Request, res: Response) => {
+// GET /me and /profile (Session verification / identity restoration)
+authRouter.get(['/me', '/profile'], async (req: Request, res: Response) => {
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ success: false, message: 'Authorization token required.' });
+      return res.status(401).json({ success: false, message: 'Authorization token required.', requestId });
     }
     const token = authHeader.split(' ')[1];
     const result = await AuthService.getCurrentUser(token);
@@ -111,7 +220,7 @@ authRouter.get('/me', async (req: Request, res: Response) => {
   } catch (err: any) {
     const status = err.status || 401;
     const message = err.message || 'Session expired. Please sign in again.';
-    res.status(status).json({ success: false, message });
+    res.status(status).json({ success: false, message, requestId });
   }
 });
 
@@ -135,7 +244,7 @@ authRouter.put('/profile', async (req: Request, res: Response) => {
 });
 
 // POST /forgot-password (Real secure reset token generation & email dispatch)
-authRouter.post('/forgot-password', async (req: Request, res: Response) => {
+authRouter.post('/forgot-password', verifyPublicCaptcha, async (req: Request, res: Response) => {
   const ipAddress = extractClientIp(req);
   const requestId = (req.headers['x-request-id'] as string) || `req-${Date.now()}`;
   try {

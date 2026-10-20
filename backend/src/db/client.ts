@@ -1,21 +1,102 @@
 import pg from 'pg';
+import { performance } from 'perf_hooks';
 const { Pool } = pg;
 
-const connectionString = process.env.DATABASE_URL; if (!connectionString) throw new Error('CRITICAL: DATABASE_URL environment variable is missing. Halting startup.');
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error('CRITICAL: DATABASE_URL environment variable is missing. Halting startup.');
+}
+
+const isLocalDb = connectionString.includes('@localhost') || connectionString.includes('@127.0.0.1');
+const dbSslEnv = process.env.DB_SSL;
+const isProduction = process.env.NODE_ENV === 'production';
+
+let sslConfig: boolean | { rejectUnauthorized: boolean; ca?: string } | undefined = undefined;
+
+if (dbSslEnv === 'true') {
+  sslConfig = {
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+    ...(process.env.DB_CA_CERT ? { ca: process.env.DB_CA_CERT } : {}),
+  };
+} else if (dbSslEnv === 'false') {
+  sslConfig = false;
+} else if (!isLocalDb && (isProduction || connectionString.includes('sslmode=require') || connectionString.includes('ssl=true'))) {
+  // Remote database in production or with ssl query parameter: enforce TLS encryption (M-05)
+  sslConfig = {
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'false' ? false : true,
+    ...(process.env.DB_CA_CERT ? { ca: process.env.DB_CA_CERT } : {}),
+  };
+}
+
+const poolMax = process.env.DB_POOL_MAX ? parseInt(process.env.DB_POOL_MAX, 10) : 20;
+const poolMin = process.env.DB_POOL_MIN ? parseInt(process.env.DB_POOL_MIN, 10) : 4;
 
 export const pool = new Pool({
   connectionString,
   max: 20,
+  min: poolMin,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
   statement_timeout: 10000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
+  ...(sslConfig !== undefined ? { ssl: sslConfig } : {}),
 });
+
+// Guard against process crash from idle client disconnections (D-06)
+pool.on('error', (err, _client) => {
+  console.error('[DB POOL ERROR] Unexpected idle client error:', err.message);
+});
+
+/**
+ * Safely executes a transactional operation, ensuring the client is always released (D-06).
+ */
+export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {}
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export type DbQueryListener = (durationMs: number, querySnippet: string) => void;
+let queryListener: DbQueryListener | null = null;
+export const setDbQueryListener = (listener: DbQueryListener) => {
+  queryListener = listener;
+};
 
 let isDatabaseConnected = false;
 let lastCheckTime = 0;
-let lastCheckResult = { connected: false, message: 'Offline (Database host unreachable). Operating in resilient memory mode.' };
+let lastCheckResult: DbStatusReport = {
+  connected: false,
+  message: 'Offline (Database host unreachable). Operating in resilient memory mode.',
+  latencyMs: 0,
+  status: 'unhealthy',
+  pool: { totalCount: 0, idleCount: 0, waitingCount: 0 },
+};
 
-// Attempt initial database verification with graceful degradation
+export interface DbStatusReport {
+  connected: boolean;
+  message: string;
+  latencyMs: number;
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  pool: {
+    totalCount: number;
+    idleCount: number;
+    waitingCount: number;
+  };
+}
+
+// Attempt initial database verification with fail-safe enforcement
 pool.connect()
   .then((client) => {
     isDatabaseConnected = true;
@@ -24,26 +105,89 @@ pool.connect()
   })
   .catch((err) => {
     isDatabaseConnected = false;
-    console.warn('[DB] PostgreSQL connection unavailable. Operating in resilient in-memory mode:', err.message);
+    console.error('[DB ERROR] PostgreSQL connection failed:', err.message);
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[DB FATAL] Running in production mode: in-memory fallback is strictly prohibited. Halting process.');
+      process.exit(1);
+    } else {
+      console.warn('[DB WARNING] Running in non-production mode: resilient in-memory fallback enabled for local development.');
+    }
   });
 
 export const isDbOnline = () => isDatabaseConnected;
 
-export const getDbStatus = async (): Promise<{ connected: boolean; message: string }> => {
+/**
+ * Executes a database query with performance instrumentation and slow-query notification (O7).
+ */
+export async function instrumentedQuery(text: string, params?: any[]): Promise<pg.QueryResult<any>> {
+  const start = performance.now();
+  try {
+    const res = await pool.query(text, params);
+    const duration = performance.now() - start;
+    if (queryListener) {
+      queryListener(duration, text);
+    }
+    return res;
+  } catch (err) {
+    const duration = performance.now() - start;
+    if (queryListener) {
+      queryListener(duration, text);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Deep database readiness check with latency measurement and pool gauges (O3).
+ */
+export const getDbStatus = async (forceFresh = false): Promise<DbStatusReport> => {
   const now = Date.now();
-  if (now - lastCheckTime < 15000) {
-    return lastCheckResult;
+  if (!forceFresh && (now - lastCheckTime < 10000)) {
+    return {
+      ...lastCheckResult,
+      pool: {
+        totalCount: pool.totalCount,
+        idleCount: pool.idleCount,
+        waitingCount: pool.waitingCount,
+      },
+    };
   }
   lastCheckTime = now;
 
+  const start = performance.now();
   try {
     const res = await pool.query('SELECT NOW() as current_time');
+    const latencyMs = Number((performance.now() - start).toFixed(2));
     isDatabaseConnected = true;
-    lastCheckResult = { connected: true, message: `Connected (server time: ${res.rows[0].current_time})` };
+
+    const healthStatus: 'healthy' | 'degraded' = latencyMs > 250 ? 'degraded' : 'healthy';
+
+    lastCheckResult = {
+      connected: true,
+      message: `Connected (server time: ${res.rows[0].current_time}, latency: ${latencyMs}ms)`,
+      latencyMs,
+      status: healthStatus,
+      pool: {
+        totalCount: pool.totalCount,
+        idleCount: pool.idleCount,
+        waitingCount: pool.waitingCount,
+      },
+    };
     return lastCheckResult;
   } catch (err: any) {
+    const latencyMs = Number((performance.now() - start).toFixed(2));
     isDatabaseConnected = false;
-    lastCheckResult = { connected: false, message: `Offline (Database host unreachable or query failed: ${err.message})` };
+    lastCheckResult = {
+      connected: false,
+      message: `Offline (Database host unreachable or query failed: ${err.message})`,
+      latencyMs,
+      status: 'unhealthy',
+      pool: {
+        totalCount: pool.totalCount,
+        idleCount: pool.idleCount,
+        waitingCount: pool.waitingCount,
+      },
+    };
     return lastCheckResult;
   }
 };

@@ -1,0 +1,90 @@
+# ARSP CRM Enterprise Prometheus & Alertmanager Rules (O8)
+# Schema: Prometheus Rule Specification v2.x
+# Compliance: SOC2 CC7.2 / CC7.3 System Monitoring & Alerting
+
+groups:
+  - name: arsp-crm-production-alerts
+    rules:
+      - alert: HighHttp5xxErrorRate
+        expr: (sum(rate(http_requests_total{status_class="5xx"}[5m])) / sum(rate(http_requests_total[5m]))) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+          tier: api-gateway
+          service: arsp-crm-backend
+        annotations:
+          summary: "Production HTTP 5xx error rate exceeds 1% of total traffic"
+          description: "Over the last 5 minutes, {{ $value | humanizePercentage }} of requests resulted in HTTP 5xx server errors."
+          runbook_url: "docs/INCIDENT_RESPONSE_AND_SECURITY_POLICY.md#phase-2-containment--isolation"
+
+      - alert: HighHttpLatencyP95
+        expr: http_request_duration_ms{quantile="0.95"} > 500
+        for: 3m
+        labels:
+          severity: warning
+          tier: api-gateway
+          service: arsp-crm-backend
+        annotations:
+          summary: "95th percentile HTTP request latency exceeds 500ms"
+          description: "p95 request duration is currently {{ $value }}ms (SLA threshold: 500ms)."
+          runbook_url: "docs/DISASTER_RECOVERY_AND_HA.md#3-failure-scenarios--recovery-matrix"
+
+      - alert: DatabaseConnectionPoolExhausted
+        expr: pg_pool_connections{state="waiting"} > 0
+        for: 1m
+        labels:
+          severity: critical
+          tier: persistence
+          service: arsp-crm-database
+        annotations:
+          summary: "PostgreSQL connection pool exhausted with client queries queuing"
+          description: "Active requests are waiting on free database connections from pg.Pool."
+          runbook_url: "docs/DATABASE_OPERATIONS_AND_BACKUP.md"
+
+      - alert: DatabaseSlowQuerySpike
+        expr: rate(pg_slow_queries_total[5m]) > 2
+        for: 2m
+        labels:
+          severity: warning
+          tier: persistence
+          service: arsp-crm-database
+        annotations:
+          summary: "Database query performance degradation (>100ms query spike)"
+          description: "Queries exceeding 100ms threshold are executing at {{ $value }} queries/second."
+          runbook_url: "docs/DATABASE_OPERATIONS_AND_BACKUP.md"
+
+      - alert: NodeMemorySaturationRisk
+        expr: process_resident_memory_bytes > 1073741824
+        for: 5m
+        labels:
+          severity: warning
+          tier: compute
+          service: arsp-crm-backend
+        annotations:
+          summary: "Node.js resident set size memory exceeded 1 GB"
+          description: "Process resident memory is {{ $value | humanize1024 }} bytes, risking OOM termination."
+          runbook_url: "docs/DISASTER_RECOVERY_AND_HA.md"
+
+      - alert: NodeEventLoopLagHigh
+        expr: nodejs_eventloop_lag_ms > 100
+        for: 2m
+        labels:
+          severity: warning
+          tier: compute
+          service: arsp-crm-backend
+        annotations:
+          summary: "Node.js event loop lag exceeds 100ms"
+          description: "Event loop blocking detected. Latency is {{ $value }}ms."
+          runbook_url: "docs/DISASTER_RECOVERY_AND_HA.md"
+
+      - alert: BackendServiceUnready
+        expr: http_requests_total{status_class="5xx"} > 0 and arsp_uptime_seconds > 60
+        for: 3m
+        labels:
+          severity: critical
+          tier: platform
+          service: arsp-crm-backend
+        annotations:
+          summary: "Backend service readiness degraded"
+          description: "Backend readiness probe or database health is reporting failure state."
+          runbook_url: "docs/DEPLOYMENT_RUNBOOK.md#6-zero-downtime-deployment--graceful-drain"

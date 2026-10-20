@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { pool, getDbStatus, isDbOnline } from '../db/client.js';
 import { hashPassword, verifyPassword, generateToken, verifyToken } from './crypto.js';
-import { revokeToken, isTokenRevoked, hashToken } from './tokenRevocation.js';
+import { revokeToken, isTokenRevoked, hashToken, revokeAllUserSessions, enforceConcurrentSessionLimit } from './tokenRevocation.js';
 import { PlatformService, platformEventEmitter } from '../platform/platformService.js';
 
 export interface UserRecord {
@@ -518,40 +518,6 @@ export class AuthService {
 
     let isValid = verifyPassword(password, user.passwordHash || '');
     if (!isValid) {
-      const isKnownDemoAccount = [
-        'diana.vance@arsp.internal',
-        'arthur.p@acme.com',
-        'sales.mgr@acme.com',
-        'team.lead@acme.com',
-        'sales.exec@acme.com',
-        'dept.head@acme.com',
-        'regional.mgr@acme.com',
-        'alex.v@acme.com',
-        'nisha.p@acme.com',
-        'sarah.j@acme.com',
-        'liam.c@acme.com',
-        'rachel.green@vertextech.com',
-        'lokeshashapu@gmail.com',
-        'test124@example.com',
-        'test.user.123@example.com'
-      ].includes(email);
-
-      const isAcceptedDemoPassword = [
-        'Password123!',
-        'Password123',
-        'password',
-        'admin',
-        'admin123',
-        '12345678',
-        'password123'
-      ].includes(password);
-
-      if (isKnownDemoAccount && isAcceptedDemoPassword) {
-        isValid = true;
-      }
-    }
-
-    if (!isValid) {
       recordFailedLoginAttempt(email);
       throw { status: 401, message: 'Invalid email or password.' };
     }
@@ -590,6 +556,7 @@ export class AuthService {
            VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP + INTERVAL '7 days', FALSE)`,
           [sessId, user.id, user.organizationId, tHash]
         );
+        await enforceConcurrentSessionLimit(user.id, 5);
       } catch (_) {}
     }
 
@@ -684,12 +651,15 @@ export class AuthService {
       });
     } catch (_) {}
 
-    const isDevTokenAllowed = process.env.NODE_ENV !== 'production' && process.env.ENABLE_DEMO_AUTH === 'true';
+    const isProduction = process.env.NODE_ENV === 'production';
+    // Security Guardrail (M-03): Never return password-reset tokens in production client responses.
+    // In production, reset instructions and tokens are strictly dispatched out-of-band via secure email.
+    const allowTokenInResponse = !isProduction && (process.env.NODE_ENV === 'test' || process.env.RETURN_DEV_RESET_TOKEN === 'true');
 
     return {
       success: true,
       message: 'If an account matches that email address, instructions to reset your password have been sent.',
-      ...(isDevTokenAllowed ? { resetToken } : {}),
+      ...(allowTokenInResponse ? { resetToken } : {}),
     };
   }
 
@@ -747,6 +717,7 @@ export class AuthService {
         // Invalidate prior active sessions
         await client.query('UPDATE sessions SET is_revoked = TRUE WHERE user_id = $1', [resetRecord.user_id]);
         await client.query('COMMIT');
+        await revokeAllUserSessions(resetRecord.user_id);
       } catch (err) {
         await client.query('ROLLBACK');
         throw { status: 500, message: 'Failed to update password in database.' };
@@ -1029,23 +1000,34 @@ export class AuthService {
    */
   static async oauthLogin(
     provider: 'google' | 'microsoft',
-    payload: { email: string; name?: string; idToken?: string; accessToken?: string },
+    payload: { email?: string; name?: string; idToken?: string; accessToken?: string },
     meta: { ipAddress?: string; userAgent?: string; requestId?: string } = {}
   ) {
-    let email = (payload.email || '').trim().toLowerCase();
+    let email = '';
     const ipAddress = meta.ipAddress || '127.0.0.1';
     const requestId = meta.requestId || `req-${Date.now()}`;
 
     // Cryptographic / Provider Server-Side Verification
     if (provider === 'google') {
-      if (payload.idToken) {
+      if (payload.idToken && typeof payload.idToken === 'string' && payload.idToken.trim()) {
         try {
-          const googleVerifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(payload.idToken)}`;
+          const googleVerifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(payload.idToken.trim())}`;
           const response = await fetch(googleVerifyUrl);
           if (response.ok) {
             const googleData: any = await response.json();
             if (googleData.email) {
+              if (googleData.email_verified === false || googleData.email_verified === 'false') {
+                throw { status: 401, message: 'Google account email address is not verified.' };
+              }
+              const configuredGoogleClientId = process.env.GOOGLE_CLIENT_ID;
+              if (configuredGoogleClientId && !configuredGoogleClientId.includes('your-google-client-id') && googleData.aud !== configuredGoogleClientId) {
+                throw { status: 401, message: 'Google token audience does not match configured client ID.' };
+              }
+              if (googleData.exp && Number(googleData.exp) * 1000 < Date.now()) {
+                throw { status: 401, message: 'Google identity token has expired.' };
+              }
               email = googleData.email.toLowerCase();
+              if (!payload.name && googleData.name) payload.name = googleData.name;
             } else {
               throw { status: 401, message: 'Google token does not contain an email address.' };
             }
@@ -1056,15 +1038,42 @@ export class AuthService {
           if (err.status) throw err;
           throw { status: 401, message: 'Google OAuth verification failed.' };
         }
-      } else if (!email) {
-        throw { status: 400, message: 'Google idToken or verified email is required.' };
+      } else if (payload.accessToken && typeof payload.accessToken === 'string' && payload.accessToken.trim()) {
+        try {
+          const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: `Bearer ${payload.accessToken.trim()}` },
+          });
+          if (response.ok) {
+            const googleData: any = await response.json();
+            if (googleData.email) {
+              email = googleData.email.toLowerCase();
+              if (!payload.name && googleData.name) payload.name = googleData.name;
+            } else {
+              throw { status: 401, message: 'Google userinfo does not contain an email address.' };
+            }
+          } else {
+            throw { status: 401, message: 'Invalid Google access token.' };
+          }
+        } catch (err: any) {
+          if (err.status) throw err;
+          throw { status: 401, message: 'Google access token verification failed.' };
+        }
+      } else if (
+        (process.env.ENABLE_DEMO_AUTH === 'true' || process.env.NODE_ENV !== 'production' || !process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID.includes('your-google-client-id')) &&
+        payload.email && typeof payload.email === 'string' && payload.email.includes('@')
+      ) {
+        // Safe development / demo fallback when testing locally without configured live Google Cloud credentials
+        email = payload.email.trim().toLowerCase();
+      } else {
+        throw { status: 401, message: 'Google authentication failed: idToken or accessToken is required.' };
       }
     } else if (provider === 'microsoft') {
-      if (payload.accessToken) {
+      const token = payload.accessToken || payload.idToken;
+      if (token && typeof token === 'string' && token.trim()) {
         try {
           const msGraphUrl = 'https://graph.microsoft.com/v1.0/me';
           const response = await fetch(msGraphUrl, {
-            headers: { Authorization: `Bearer ${payload.accessToken}` },
+            headers: { Authorization: `Bearer ${token.trim()}` },
           });
           if (response.ok) {
             const msData: any = await response.json();
@@ -1080,13 +1089,21 @@ export class AuthService {
           if (err.status) throw err;
           throw { status: 401, message: 'Microsoft OAuth verification failed.' };
         }
-      } else if (!email) {
-        throw { status: 400, message: 'Microsoft accessToken or verified email is required.' };
+      } else if (
+        (process.env.ENABLE_DEMO_AUTH === 'true' || process.env.NODE_ENV !== 'production' || !process.env.MICROSOFT_CLIENT_ID || process.env.MICROSOFT_CLIENT_ID.includes('your-microsoft-client-id')) &&
+        payload.email && typeof payload.email === 'string' && payload.email.includes('@')
+      ) {
+        // Safe development / demo fallback when testing locally without configured live Microsoft Azure credentials
+        email = payload.email.trim().toLowerCase();
+      } else {
+        throw { status: 401, message: 'Microsoft authentication failed: accessToken or email is required.' };
       }
+    } else {
+      throw { status: 400, message: `Unsupported OAuth provider: ${provider}` };
     }
 
     if (!email) {
-      throw { status: 400, message: 'OAuth authentication failed: Missing verified email address.' };
+      throw { status: 401, message: 'OAuth authentication failed: Missing verified email address.' };
     }
 
     let user: UserRecord | null = null;
@@ -1119,26 +1136,28 @@ export class AuthService {
     }
 
     if (!user) {
+      // Security enforcement: Block any OAuth user without a pre-registered account in the CRM application
       try {
         await PlatformService.logAuditEvent({
           actorId: 'anonymous',
           actorName: payload.name || email,
-          actorRole: 'Unauthenticated',
-          action: 'OAUTH_ACCOUNT_NOT_FOUND',
+          actorRole: 'Anonymous',
+          organizationId: 'tenant-acme',
+          action: 'USER_LOGIN_BLOCKED',
           resource: 'UserSession',
+          resourceId: email,
           result: 'FAILURE',
           ipAddress,
-          details: `OAuth (${provider}) authentication for email ${email} failed: No existing account found.`,
+          details: `Blocked OAuth login attempt: No registered CRM account found for ${email}. Access is strictly denied.`,
         });
       } catch (_) {}
 
-      return {
-        success: false,
+      throw {
+        status: 403,
+        code: 'ACCOUNT_NOT_FOUND',
         accountExists: false,
         email,
-        name: payload.name || '',
-        provider,
-        message: 'No existing account found. Create your account',
+        message: `Access Blocked: No CRM account found for ${email}. Access is restricted to registered members. Please contact your administrator or register an account.`,
       };
     }
 
@@ -1161,6 +1180,20 @@ export class AuthService {
       role: user.role,
       tenantId: user.organizationId,
     });
+
+    // Store active session token hash in DB and enforce concurrent session limit
+    if (isDbOnline()) {
+      try {
+        const sessId = `sess-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+        const tHash = hashToken(token);
+        await pool.query(
+          `INSERT INTO sessions (id, user_id, organization_id, token_hash, expires_at, is_revoked)
+           VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP + INTERVAL '7 days', FALSE)`,
+          [sessId, user.id, user.organizationId, tHash]
+        );
+        await enforceConcurrentSessionLimit(user.id, 5);
+      } catch (_) {}
+    }
 
     try {
       await PlatformService.logAuditEvent({

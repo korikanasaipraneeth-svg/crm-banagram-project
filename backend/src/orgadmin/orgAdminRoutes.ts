@@ -5,10 +5,47 @@ export const orgAdminRouter = Router();
 
 import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
 
+import { pool } from '../db/client.js';
+
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 orgAdminRouter.use(authenticateToken);
 orgAdminRouter.use(requireRoles(...['Organization Admin', 'Platform Admin']));
 orgAdminRouter.use(requireTenantIsolation);
+
+// Mutating Admin Action Audit Logger (records POST, PUT, PATCH, DELETE to platform_audit_logs)
+orgAdminRouter.use((req: any, res: Response, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const originalJson = res.json.bind(res);
+    res.json = function (body: any) {
+      try {
+        const user = req.user || {};
+        const actorId = user.id || 'system';
+        const actorName = user.name || user.email || 'Org Admin';
+        const actorRole = user.role || 'Org Admin';
+        const orgId = user.tenantId || req.tenantId || 'tenant-acme';
+        const action = `${req.method} ${req.baseUrl || ''}${req.path || ''}`;
+        const resource = (req.path || '').split('/').filter(Boolean)[0] || 'orgadmin';
+        const resourceId = req.params?.id || req.body?.id || '';
+        const ip = req.ip || req.socket?.remoteAddress || '127.0.0.1';
+        const result = res.statusCode < 400 ? 'SUCCESS' : 'FAILED';
+        const details = JSON.stringify({
+          path: req.path,
+          method: req.method,
+          statusCode: res.statusCode,
+          actor: actorName,
+        });
+
+        pool.query(
+          `INSERT INTO platform_audit_logs (id, actor_id, actor_name, actor_role, organization_id, action, resource, resource_id, result, ip_address, details, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())`,
+          [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, actorId, actorName, actorRole, orgId, action, resource, resourceId, result, ip, details]
+        ).catch(() => {});
+      } catch (_) {}
+      return originalJson(body);
+    };
+  }
+  next();
+});
 
 // Attach legacy properties expected by services
 orgAdminRouter.use((req: any, res, next) => {
@@ -37,7 +74,7 @@ orgAdminRouter.get('/events', (req: any, res: any) => {
 
   const eventListener = (event: any) => {
     try {
-      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (!event || ((event.organizationId || event.tenantId) && (event.organizationId || event.tenantId) !== tenantId)) return;
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch (_) {}
   };
@@ -53,7 +90,7 @@ orgAdminRouter.get('/events', (req: any, res: any) => {
 // ==============================================================================
 // 2. Dashboard Overview Aggregator
 // ==============================================================================
-orgAdminRouter.get(['/dashboard/overview', '/dashboard', '/overview'], async (req: Request, res: Response) => {
+orgAdminRouter.get(['/', '/dashboard/overview', '/dashboard', '/overview'], async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const overview = await OrgAdminService.getDashboardOverview(tenantId);
@@ -212,7 +249,8 @@ orgAdminRouter.post('/roles', async (req: Request, res: Response) => {
   try {
     const tenantId = (req as any).tenantId;
     const actor = (req as any).user;
-    const { roleName, initialPermissions } = req.body;
+    const roleName = req.body.roleName || req.body.name || req.body.role || ('Role ' + Date.now().toString(36));
+    const { initialPermissions } = req.body;
     const result = await OrgAdminService.createRole(tenantId, roleName, initialPermissions, actor);
     res.status(201).json({ success: true, data: result });
   } catch (err: any) {

@@ -1,0 +1,3900 @@
+{
+  "timestamp": "2026-10-20T04:57:35.202Z",
+  "results": {
+    "totalTested": 554,
+    "statusCounts": {
+      "2xx_OK": 554,
+      "3xx_Redirect": 0,
+      "400_BadRequest": 0,
+      "401_Unauthorized": 0,
+      "403_Forbidden": 0,
+      "404_NotFound": 0,
+      "422_Unprocessable": 0,
+      "429_RateLimited": 0,
+      "500_ServerError": 0,
+      "Other_4xx": 0
+    },
+    "endpointAudit": [
+      {
+        "method": "GET",
+        "path": "/health",
+        "resolved": "/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/health/live",
+        "resolved": "/health/live",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/health/live",
+        "resolved": "/api/v1/health/live",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/health",
+        "resolved": "/api/v1/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/health/ready",
+        "resolved": "/health/ready",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/metrics",
+        "resolved": "/metrics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/observability/alerts",
+        "resolved": "/api/v1/observability/alerts",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/observability/cache",
+        "resolved": "/api/v1/observability/cache",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/health/ready",
+        "resolved": "/api/v1/health/ready",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/observability/metrics",
+        "resolved": "/api/v1/observability/metrics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/openapi.json",
+        "resolved": "/openapi.json",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/leads",
+        "resolved": "/api/v1/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/leads/:id",
+        "resolved": "/api/v1/leads/lead-003",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/leads/:id",
+        "resolved": "/api/v1/leads/lead-003",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/leads/:id",
+        "resolved": "/api/v1/leads/lead-003",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/leads",
+        "resolved": "/api/v1/leads",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/leads/:id/score",
+        "resolved": "/api/v1/leads/lead-003/score",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/deals",
+        "resolved": "/api/v1/deals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/leads/:id/forward",
+        "resolved": "/api/v1/leads/lead-003/forward",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/core/sync-status",
+        "resolved": "/api/v1/core/sync-status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/deals/:id",
+        "resolved": "/api/v1/deals/deal-001",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/leads/:id/convert",
+        "resolved": "/api/v1/leads/lead-003/convert",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/deals/:id/stage",
+        "resolved": "/api/v1/deals/deal-001/stage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/deals",
+        "resolved": "/api/v1/deals",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/deals/:id/ai-rescue",
+        "resolved": "/api/v1/deals/deal-001/ai-rescue",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/deals/:id",
+        "resolved": "/api/v1/deals/deal-001",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/deals/:id",
+        "resolved": "/api/v1/deals/deal-001",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/products",
+        "resolved": "/api/v1/products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/products/:id",
+        "resolved": "/api/v1/products/prod-02",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/products",
+        "resolved": "/api/v1/products",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/products/:id",
+        "resolved": "/api/v1/products/prod-02",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/products/:id",
+        "resolved": "/api/v1/products/prod-02",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/products/:id",
+        "resolved": "/api/v1/products/prod-02",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orders",
+        "resolved": "/api/v1/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orders",
+        "resolved": "/api/v1/orders",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/invoices",
+        "resolved": "/api/v1/invoices",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/tickets",
+        "resolved": "/api/v1/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/invoices",
+        "resolved": "/api/v1/invoices",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/invoices/:id/pay",
+        "resolved": "/api/v1/invoices/inv-1791562385671/pay",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/tickets/:id",
+        "resolved": "/api/v1/tickets/tkt-mv3bw502",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/tickets",
+        "resolved": "/api/v1/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/tickets/:id",
+        "resolved": "/api/v1/tickets/tkt-mv3bw502",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/tickets/:id",
+        "resolved": "/api/v1/tickets/tkt-mv3bw502",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/quotations",
+        "resolved": "/api/v1/quotations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/tickets/:id",
+        "resolved": "/api/v1/tickets/tkt-mv3bw502",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/quotations",
+        "resolved": "/api/v1/quotations",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/tasks",
+        "resolved": "/api/v1/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/tasks/:id",
+        "resolved": "/api/v1/tasks/task-101",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "resolved": "/api/v1/tasks",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/documents",
+        "resolved": "/api/v1/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/documents/process",
+        "resolved": "/api/v1/documents/process",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/documents",
+        "resolved": "/api/v1/documents",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/documents/:id",
+        "resolved": "/api/v1/documents/doc-001",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/documents/:id/download",
+        "resolved": "/api/v1/documents/doc-001/download",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/analytics/kpis",
+        "resolved": "/api/v1/analytics/kpis",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/analytics/sales-growth",
+        "resolved": "/api/v1/analytics/sales-growth",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/analytics/lead-funnel",
+        "resolved": "/api/v1/analytics/lead-funnel",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/analytics/summary",
+        "resolved": "/api/v1/analytics/summary",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/notifications",
+        "resolved": "/api/v1/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/activities",
+        "resolved": "/api/v1/activities",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/activities",
+        "resolved": "/api/v1/activities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/notifications/:id/read",
+        "resolved": "/api/v1/notifications/notif-01/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/notifications",
+        "resolved": "/api/v1/notifications",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/notifications/:id/read",
+        "resolved": "/api/v1/notifications/notif-01/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/notifications/read-all",
+        "resolved": "/api/v1/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/notifications/mark-all-read",
+        "resolved": "/api/v1/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/notifications/read-all",
+        "resolved": "/api/v1/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/notifications/mark-all-read",
+        "resolved": "/api/v1/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/notifications/:id",
+        "resolved": "/api/v1/notifications/notif-01",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/notifications/read-all",
+        "resolved": "/api/v1/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/notifications/mark-all-read",
+        "resolved": "/api/v1/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ai/status",
+        "resolved": "/api/v1/ai/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ai/agents",
+        "resolved": "/api/v1/ai/agents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ai/hitl",
+        "resolved": "/api/v1/ai/hitl",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/ai/query",
+        "resolved": "/api/v1/ai/query",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/security/policy/evaluate",
+        "resolved": "/api/v1/security/policy/evaluate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/security/masking-demo",
+        "resolved": "/api/v1/security/masking-demo",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/ai/hitl/:id/action",
+        "resolved": "/api/v1/ai/hitl/appr-01/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/ai/copilot/query",
+        "resolved": "/api/v1/ai/copilot/query",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ai/audit-logs",
+        "resolved": "/api/v1/ai/audit-logs",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/ai/rag/search",
+        "resolved": "/api/v1/ai/rag/search",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/ai/copilot/action",
+        "resolved": "/api/v1/ai/copilot/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/approvals",
+        "resolved": "/api/v1/approvals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/approvals",
+        "resolved": "/api/v1/approvals",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/approvals/:id/action",
+        "resolved": "/api/v1/approvals/appr-01/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/realtime/ticket",
+        "resolved": "/api/v1/realtime/ticket",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/data-quality/health",
+        "resolved": "/api/v1/data-quality/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/data-quality/duplicates",
+        "resolved": "/api/v1/data-quality/duplicates",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/data-quality/merge/preview",
+        "resolved": "/api/v1/data-quality/merge/preview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/sse-ticket",
+        "resolved": "/api/v1/auth/sse-ticket",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/google-client-id",
+        "resolved": "/api/v1/auth/google-client-id",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google-client-id",
+        "resolved": "/api/v1/auth/google-client-id",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/data-quality/merge",
+        "resolved": "/api/v1/data-quality/merge",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/register",
+        "resolved": "/api/v1/auth/register",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/login",
+        "resolved": "/api/v1/auth/login",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/google",
+        "resolved": "/api/v1/auth/google",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/microsoft",
+        "resolved": "/api/v1/auth/microsoft",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/me",
+        "resolved": "/api/v1/auth/me",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/auth/profile",
+        "resolved": "/api/v1/auth/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/forgot-password",
+        "resolved": "/api/v1/auth/forgot-password",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/auth/profile",
+        "resolved": "/api/v1/auth/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/logout",
+        "resolved": "/api/v1/auth/logout",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers",
+        "resolved": "/api/v1/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/dashboard",
+        "resolved": "/api/v1/customers/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/change-password",
+        "resolved": "/api/v1/auth/change-password",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/overview",
+        "resolved": "/api/v1/customers/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/auth/reset-password",
+        "resolved": "/api/v1/auth/reset-password",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/profile",
+        "resolved": "/api/v1/customers/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/quotations",
+        "resolved": "/api/v1/customers/quotations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/me",
+        "resolved": "/api/v1/customers/me",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/orders",
+        "resolved": "/api/v1/customers/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/quotes",
+        "resolved": "/api/v1/customers/quotes",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/products",
+        "resolved": "/api/v1/customers/products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/tickets",
+        "resolved": "/api/v1/customers/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/invoices",
+        "resolved": "/api/v1/customers/invoices",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/support-tickets",
+        "resolved": "/api/v1/customers/support-tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/purchased-products",
+        "resolved": "/api/v1/customers/purchased-products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers",
+        "resolved": "/api/v1/customers",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts",
+        "resolved": "/api/v1/customers/accounts",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts",
+        "resolved": "/api/v1/customers/accounts",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/customers/accounts/:id",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/customers/accounts/:id",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/overview",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/details",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/details",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/contacts",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contacts",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/contacts",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contacts",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contacts/cnt-101",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contacts/cnt-101",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/products",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/catalog",
+        "resolved": "/api/v1/customers/catalog",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/catalog",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/catalog",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/pricing",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/pricing",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/pricing",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/pricing",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/purchased",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/purchased",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/subscriptions",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/subscriptions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/subscriptions",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/subscriptions",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/customers/accounts/:id/subscriptions/:subId/status",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/subscriptions/sub-acme-101/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/orders",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/orders",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/orders",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/invoices",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/invoices",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/invoices/:invoiceId/pay",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/invoices/inv-acme-1/pay",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/payments",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/payments",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/contracts",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contracts",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/invoices/:invoiceId/pay",
+        "resolved": "/api/v1/customers/invoices/inv-1791562385671/pay",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/invoices",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/invoices",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/contracts",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/contracts",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/quotes",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/quotes",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/quotes",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/quotes",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/sales-history",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/sales-history",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/communication",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/communication",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/communication",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/communication",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/communication/touchpoints",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/communication/touchpoints",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/activities",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/activities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/activities",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/activities",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/customers/accounts/:id/activities/:activityId/status",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/activities/act-1/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/tickets",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/tickets",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/customers/accounts/:id/tickets/:ticketId",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/tickets/tkt-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/tickets",
+        "resolved": "/api/v1/customers/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/customers/tickets/:ticketId",
+        "resolved": "/api/v1/customers/tickets/tkt-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/usage",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/usage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/feedback",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/feedback",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/feedback",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/feedback",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/documents",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/renewals",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/renewals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/documents",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/documents",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/documents/:docId/download",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/documents/doc-1/download",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/documents/:docId/download",
+        "resolved": "/api/v1/customers/documents/doc-1/download",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/notes",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/notes",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/notes",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/notes",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/customers/accounts/:id/notes/:noteId/pin",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/notes/note-1/pin",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/customers/accounts/:id/notes/:noteId",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/notes/note-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/team",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/team",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/ai-insights",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/ai-insights",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/audit",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/history",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/history",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/permissions",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/permissions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/account-team",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/account-team",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/health",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/reports",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/accounts/:id/timeline",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/timeline",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/customers/accounts/:id/tasks/:taskId/complete",
+        "resolved": "/api/v1/customers/accounts/cust-acme-1/tasks/:taskId/complete",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform",
+        "resolved": "/api/v1/platform",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/dashboard/overview",
+        "resolved": "/api/v1/platform/dashboard/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/dashboard",
+        "resolved": "/api/v1/platform/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/overview",
+        "resolved": "/api/v1/platform/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/customers/directory",
+        "resolved": "/api/v1/customers/directory",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/organizations",
+        "resolved": "/api/v1/platform/organizations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/organizations",
+        "resolved": "/api/v1/platform/organizations",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/organizations/:id/status",
+        "resolved": "/api/v1/platform/organizations/tenant-acme/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/users",
+        "resolved": "/api/v1/platform/users",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/security",
+        "resolved": "/api/v1/platform/security",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/security/event",
+        "resolved": "/api/v1/platform/security/event",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/users/:id/status",
+        "resolved": "/api/v1/platform/users/u-2/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/users/:id/block",
+        "resolved": "/api/v1/platform/users/u-2/block",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/users/:id/unblock",
+        "resolved": "/api/v1/platform/users/u-2/unblock",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/configuration",
+        "resolved": "/api/v1/platform/configuration",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/configurations",
+        "resolved": "/api/v1/platform/configurations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/audit",
+        "resolved": "/api/v1/platform/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/audit-logs",
+        "resolved": "/api/v1/platform/audit-logs",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/configuration",
+        "resolved": "/api/v1/platform/configuration",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/monitoring",
+        "resolved": "/api/v1/platform/monitoring",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/configurations",
+        "resolved": "/api/v1/platform/configurations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/configuration/:key",
+        "resolved": "/api/v1/platform/configuration/maintenance_mode",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/crm",
+        "resolved": "/api/v1/platform/crm",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/crm/summary",
+        "resolved": "/api/v1/platform/crm/summary",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/crm-summary",
+        "resolved": "/api/v1/platform/crm-summary",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/application-functionality",
+        "resolved": "/api/v1/platform/application-functionality",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/application-creator",
+        "resolved": "/api/v1/platform/application-creator",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/applications",
+        "resolved": "/api/v1/platform/applications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/application-functionality/:id",
+        "resolved": "/api/v1/platform/application-functionality/mod-leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/application-creator/module",
+        "resolved": "/api/v1/platform/application-creator/module",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/applications/:id/modules",
+        "resolved": "/api/v1/platform/applications/app-crm-core/modules",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/applications/:appId/modules",
+        "resolved": "/api/v1/platform/applications/app-crm-core/modules",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/applications/:id/deploy",
+        "resolved": "/api/v1/platform/applications/app-crm-core/deploy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/applications/:appId/deploy",
+        "resolved": "/api/v1/platform/applications/app-crm-core/deploy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/application-creator/:id/deploy",
+        "resolved": "/api/v1/platform/application-creator/app-crm-core/deploy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/application-creator/:appId/deploy",
+        "resolved": "/api/v1/platform/application-creator/app-crm-core/deploy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/tickets",
+        "resolved": "/api/v1/platform/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/support/tickets",
+        "resolved": "/api/v1/platform/support/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/tickets/:id",
+        "resolved": "/api/v1/platform/tickets/TCK-901",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/permissions",
+        "resolved": "/api/v1/platform/permissions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/permissions/roles",
+        "resolved": "/api/v1/platform/permissions/roles",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/roles",
+        "resolved": "/api/v1/platform/roles",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/support/tickets/:id",
+        "resolved": "/api/v1/platform/support/tickets/TCK-901",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/permissions",
+        "resolved": "/api/v1/platform/permissions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/permissions/save-role",
+        "resolved": "/api/v1/platform/permissions/save-role",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/backend/health",
+        "resolved": "/api/v1/platform/backend/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/health/connection",
+        "resolved": "/api/v1/platform/health/connection",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/permissions/reset-role",
+        "resolved": "/api/v1/platform/permissions/reset-role",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/backend/connection",
+        "resolved": "/api/v1/platform/backend/connection",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/database/diagnostics",
+        "resolved": "/api/v1/platform/database/diagnostics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/backend/diagnostics",
+        "resolved": "/api/v1/platform/backend/diagnostics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/ai/status",
+        "resolved": "/api/v1/platform/ai/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/ai/config",
+        "resolved": "/api/v1/platform/ai/config",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/ai/configuration",
+        "resolved": "/api/v1/platform/ai/configuration",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/health/test-db",
+        "resolved": "/api/v1/platform/health/test-db",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/backend/test-db",
+        "resolved": "/api/v1/platform/backend/test-db",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/realtime",
+        "resolved": "/api/v1/platform/realtime",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/ai/sync",
+        "resolved": "/api/v1/platform/ai/sync",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/telemetry/realtime",
+        "resolved": "/api/v1/platform/telemetry/realtime",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/telemetry",
+        "resolved": "/api/v1/platform/telemetry",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/platform/ai/config",
+        "resolved": "/api/v1/platform/ai/config",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/realtime/metrics",
+        "resolved": "/api/v1/platform/realtime/metrics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/health",
+        "resolved": "/api/v1/platform/health",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/reports",
+        "resolved": "/api/v1/platform/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/reports/generate",
+        "resolved": "/api/v1/platform/reports/generate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/email/status",
+        "resolved": "/api/v1/platform/email/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/email/test-connection",
+        "resolved": "/api/v1/platform/email/test-connection",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/email/send-test",
+        "resolved": "/api/v1/platform/email/send-test",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/platform/omnichannel/status",
+        "resolved": "/api/v1/platform/omnichannel/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/omnichannel/test-connection",
+        "resolved": "/api/v1/platform/omnichannel/test-connection",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/platform/omnichannel/send-test",
+        "resolved": "/api/v1/platform/omnichannel/send-test",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/profile",
+        "resolved": "/api/v1/orgadmin/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/profile",
+        "resolved": "/api/v1/orgadmin/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin",
+        "resolved": "/api/v1/orgadmin",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/dashboard/overview",
+        "resolved": "/api/v1/orgadmin/dashboard/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/dashboard",
+        "resolved": "/api/v1/orgadmin/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/overview",
+        "resolved": "/api/v1/orgadmin/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/users",
+        "resolved": "/api/v1/orgadmin/users",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/users",
+        "resolved": "/api/v1/orgadmin/users",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/users/:id",
+        "resolved": "/api/v1/orgadmin/users/u-2",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/users/:id/lock",
+        "resolved": "/api/v1/orgadmin/users/u-2/lock",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/users/:id/unlock",
+        "resolved": "/api/v1/orgadmin/users/u-2/unlock",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/departments",
+        "resolved": "/api/v1/orgadmin/departments",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/departments",
+        "resolved": "/api/v1/orgadmin/departments",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/departments/:id",
+        "resolved": "/api/v1/orgadmin/departments/dept-sales",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/roles",
+        "resolved": "/api/v1/orgadmin/roles",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/orgadmin/departments/:id",
+        "resolved": "/api/v1/orgadmin/departments/dept-sales",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/roles",
+        "resolved": "/api/v1/orgadmin/roles",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/orgadmin/roles",
+        "resolved": "/api/v1/orgadmin/roles",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/roles/:roleName",
+        "resolved": "/api/v1/orgadmin/roles/:roleName",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/crm-config",
+        "resolved": "/api/v1/orgadmin/crm-config",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/crm-config",
+        "resolved": "/api/v1/orgadmin/crm-config",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/security/policy",
+        "resolved": "/api/v1/orgadmin/security/policy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/security",
+        "resolved": "/api/v1/orgadmin/security",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/integrations",
+        "resolved": "/api/v1/orgadmin/integrations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/sales-analytics",
+        "resolved": "/api/v1/orgadmin/sales-analytics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/integrations/:key",
+        "resolved": "/api/v1/orgadmin/integrations/smtp_gateway",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/audit",
+        "resolved": "/api/v1/orgadmin/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/audit-logs",
+        "resolved": "/api/v1/orgadmin/audit-logs",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/workflows",
+        "resolved": "/api/v1/orgadmin/workflows",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/workflows/:id/toggle",
+        "resolved": "/api/v1/orgadmin/workflows/wf-1/toggle",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/workflows",
+        "resolved": "/api/v1/orgadmin/workflows",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/governance",
+        "resolved": "/api/v1/orgadmin/governance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/governance/deduplicate",
+        "resolved": "/api/v1/orgadmin/governance/deduplicate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/support",
+        "resolved": "/api/v1/orgadmin/support",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/support-tickets",
+        "resolved": "/api/v1/orgadmin/support-tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/support/tickets",
+        "resolved": "/api/v1/orgadmin/support/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/workforce",
+        "resolved": "/api/v1/orgadmin/workforce",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/support/tickets",
+        "resolved": "/api/v1/orgadmin/support/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/leads",
+        "resolved": "/api/v1/orgadmin/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/customers",
+        "resolved": "/api/v1/orgadmin/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/customers",
+        "resolved": "/api/v1/orgadmin/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/customers/:id/status",
+        "resolved": "/api/v1/orgadmin/customers/cust-acme-1/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/leads",
+        "resolved": "/api/v1/orgadmin/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/leads-sales",
+        "resolved": "/api/v1/orgadmin/leads-sales",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/deals/:id",
+        "resolved": "/api/v1/orgadmin/deals/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/tasks",
+        "resolved": "/api/v1/orgadmin/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/products",
+        "resolved": "/api/v1/orgadmin/products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/deals/:id/stage",
+        "resolved": "/api/v1/orgadmin/deals/cust-acme-1/stage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/orders",
+        "resolved": "/api/v1/orgadmin/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/orders-and-purchases",
+        "resolved": "/api/v1/orgadmin/orders-and-purchases",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/orgadmin/tasks/:id/status",
+        "resolved": "/api/v1/orgadmin/tasks/cust-acme-1/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/finance",
+        "resolved": "/api/v1/orgadmin/finance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/purchases",
+        "resolved": "/api/v1/orgadmin/purchases",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/billing",
+        "resolved": "/api/v1/orgadmin/billing",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/billing-and-finance",
+        "resolved": "/api/v1/orgadmin/billing-and-finance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/invoices",
+        "resolved": "/api/v1/orgadmin/invoices",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/payroll/run",
+        "resolved": "/api/v1/orgadmin/payroll/run",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/profit-commission",
+        "resolved": "/api/v1/orgadmin/profit-commission",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/orgadmin/reports/generate",
+        "resolved": "/api/v1/orgadmin/reports/generate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/realtime",
+        "resolved": "/api/v1/orgadmin/realtime",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/documents",
+        "resolved": "/api/v1/orgadmin/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/reports",
+        "resolved": "/api/v1/orgadmin/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/orgadmin/reports/export",
+        "resolved": "/api/v1/orgadmin/reports/export",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/employees",
+        "resolved": "/api/v1/department/employees",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/employees",
+        "resolved": "/api/v1/department/employees",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/hierarchy",
+        "resolved": "/api/v1/department/hierarchy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/department/hierarchy",
+        "resolved": "/api/v1/department/hierarchy",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/assignments",
+        "resolved": "/api/v1/department/assignments",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/assignments",
+        "resolved": "/api/v1/department/assignments",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/overview",
+        "resolved": "/api/v1/department/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/tasks",
+        "resolved": "/api/v1/department/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/dashboard",
+        "resolved": "/api/v1/department/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/department/tasks/:id/status",
+        "resolved": "/api/v1/department/tasks/dtsk-101/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department",
+        "resolved": "/api/v1/department",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/tasks",
+        "resolved": "/api/v1/department/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/leads-sales",
+        "resolved": "/api/v1/department/leads-sales",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/customers",
+        "resolved": "/api/v1/department/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/orders",
+        "resolved": "/api/v1/department/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/leads/assign",
+        "resolved": "/api/v1/department/leads/assign",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/orders",
+        "resolved": "/api/v1/department/orders",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/orders-products",
+        "resolved": "/api/v1/department/orders-products",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/commerce",
+        "resolved": "/api/v1/department/commerce",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/performance",
+        "resolved": "/api/v1/department/performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/tickets",
+        "resolved": "/api/v1/department/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/tickets",
+        "resolved": "/api/v1/department/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/attendance",
+        "resolved": "/api/v1/department/attendance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/documents",
+        "resolved": "/api/v1/department/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/finance",
+        "resolved": "/api/v1/department/finance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/attendance",
+        "resolved": "/api/v1/department/attendance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/audit",
+        "resolved": "/api/v1/department/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/department/documents",
+        "resolved": "/api/v1/department/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/workforce",
+        "resolved": "/api/v1/department/workforce",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/resource-allocation",
+        "resolved": "/api/v1/department/resource-allocation",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/reports",
+        "resolved": "/api/v1/department/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/budget",
+        "resolved": "/api/v1/department/budget",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional",
+        "resolved": "/api/v1/regional",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/overview",
+        "resolved": "/api/v1/regional/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/sales-customers",
+        "resolved": "/api/v1/regional/sales-customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/dashboard",
+        "resolved": "/api/v1/regional/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/approvals",
+        "resolved": "/api/v1/department/approvals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/sla-performance",
+        "resolved": "/api/v1/department/sla-performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/branches",
+        "resolved": "/api/v1/regional/branches",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/department/operations",
+        "resolved": "/api/v1/department/operations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/branches",
+        "resolved": "/api/v1/regional/branches",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/regional/branches/:id",
+        "resolved": "/api/v1/regional/branches/br-ny-01",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/territories",
+        "resolved": "/api/v1/regional/territories",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/targets",
+        "resolved": "/api/v1/regional/targets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/targets",
+        "resolved": "/api/v1/regional/targets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/regional/targets/:id",
+        "resolved": "/api/v1/regional/targets/tgt-na-q3",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/teams-performance",
+        "resolved": "/api/v1/regional/teams-performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/teams",
+        "resolved": "/api/v1/regional/teams",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/workforce",
+        "resolved": "/api/v1/regional/workforce",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/workforce/reassign",
+        "resolved": "/api/v1/regional/workforce/reassign",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/tickets",
+        "resolved": "/api/v1/regional/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/tickets/:id/escalate",
+        "resolved": "/api/v1/regional/tickets/cust-acme-1/escalate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/approvals",
+        "resolved": "/api/v1/regional/approvals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/approvals/:id/action",
+        "resolved": "/api/v1/regional/approvals/appr-301/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/operations",
+        "resolved": "/api/v1/regional/operations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/customer-intelligence",
+        "resolved": "/api/v1/regional/customer-intelligence",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/reports",
+        "resolved": "/api/v1/regional/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/ai-insights",
+        "resolved": "/api/v1/regional/ai-insights",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/notifications",
+        "resolved": "/api/v1/regional/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/regional/notifications/:id/read",
+        "resolved": "/api/v1/regional/notifications/cust-acme-1/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/regional/notifications/read-all",
+        "resolved": "/api/v1/regional/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/audit",
+        "resolved": "/api/v1/regional/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/regional/administration",
+        "resolved": "/api/v1/regional/administration",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/regional/administration/config",
+        "resolved": "/api/v1/regional/administration/config",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales",
+        "resolved": "/api/v1/sales",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/overview",
+        "resolved": "/api/v1/sales/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/dashboard",
+        "resolved": "/api/v1/sales/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/analytics",
+        "resolved": "/api/v1/sales/analytics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/overview/analytics",
+        "resolved": "/api/v1/sales/overview/analytics",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/leads",
+        "resolved": "/api/v1/sales/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/leads",
+        "resolved": "/api/v1/sales/leads",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/leads/:id/assign",
+        "resolved": "/api/v1/sales/leads/cust-acme-1/assign",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/opportunities",
+        "resolved": "/api/v1/sales/opportunities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/leads/:id/qualify",
+        "resolved": "/api/v1/sales/leads/cust-acme-1/qualify",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/deals",
+        "resolved": "/api/v1/sales/deals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/opportunities",
+        "resolved": "/api/v1/sales/opportunities",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/at-risk-deals",
+        "resolved": "/api/v1/sales/at-risk-deals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/deals/at-risk",
+        "resolved": "/api/v1/sales/deals/at-risk",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/opportunities/:id/stage",
+        "resolved": "/api/v1/sales/opportunities/opp-001/stage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/deals/:id/ai-rescue",
+        "resolved": "/api/v1/sales/deals/deal-001/ai-rescue",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/customers",
+        "resolved": "/api/v1/sales/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/teams",
+        "resolved": "/api/v1/sales/teams",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/reps",
+        "resolved": "/api/v1/sales/reps",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/deals/:id/stage",
+        "resolved": "/api/v1/sales/deals/deal-001/stage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/deals",
+        "resolved": "/api/v1/sales/deals",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/targets",
+        "resolved": "/api/v1/sales/targets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/teams/reps/:id/availability",
+        "resolved": "/api/v1/sales/teams/reps/u-liam/availability",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/targets",
+        "resolved": "/api/v1/sales/targets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/customers/:id/360",
+        "resolved": "/api/v1/sales/customers/cust-acme-1/360",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/pipeline",
+        "resolved": "/api/v1/sales/pipeline",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/performance",
+        "resolved": "/api/v1/sales/performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/approvals",
+        "resolved": "/api/v1/sales/approvals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/quotations",
+        "resolved": "/api/v1/sales/quotations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/quotations",
+        "resolved": "/api/v1/sales/quotations",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/quotations/:id/discount",
+        "resolved": "/api/v1/sales/quotations/quot-01/discount",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/followups",
+        "resolved": "/api/v1/sales/followups",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/approvals/:id/action",
+        "resolved": "/api/v1/sales/approvals/appr-sales-01/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/followups",
+        "resolved": "/api/v1/sales/followups",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/followups/:id/complete",
+        "resolved": "/api/v1/sales/followups/flw-01/complete",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/followups/:id/reschedule",
+        "resolved": "/api/v1/sales/followups/flw-01/reschedule",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/forecasting",
+        "resolved": "/api/v1/sales/forecasting",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/escalations",
+        "resolved": "/api/v1/sales/escalations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/escalations/:id/resolve",
+        "resolved": "/api/v1/sales/escalations/esc-01/resolve",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/notifications",
+        "resolved": "/api/v1/sales/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/sales/notifications/:id/read",
+        "resolved": "/api/v1/sales/notifications/notif-s-01/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/notifications/read-all",
+        "resolved": "/api/v1/sales/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/reports",
+        "resolved": "/api/v1/sales/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/ai-insights",
+        "resolved": "/api/v1/sales/ai-insights",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/reports/export",
+        "resolved": "/api/v1/sales/reports/export",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/permissions",
+        "resolved": "/api/v1/sales/permissions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/activities",
+        "resolved": "/api/v1/sales/activities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/sales/activities",
+        "resolved": "/api/v1/sales/activities",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/dashboard",
+        "resolved": "/api/v1/team/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/overview",
+        "resolved": "/api/v1/team/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team",
+        "resolved": "/api/v1/team",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/sales/audit",
+        "resolved": "/api/v1/sales/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/members",
+        "resolved": "/api/v1/team/members",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/members-workload",
+        "resolved": "/api/v1/team/members-workload",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/tasks",
+        "resolved": "/api/v1/team/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/tasks",
+        "resolved": "/api/v1/team/tasks",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+        "resolved": "/api/v1/team/tasks/task-101/checklists/chk-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+        "resolved": "/api/v1/team/tasks/task-101/checklists/chk-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/tasks/:id/status",
+        "resolved": "/api/v1/team/tasks/task-101/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/tasks/:id/status",
+        "resolved": "/api/v1/team/tasks/task-101/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/leads-opportunities",
+        "resolved": "/api/v1/team/leads-opportunities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/customers-followups",
+        "resolved": "/api/v1/team/customers-followups",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/leads",
+        "resolved": "/api/v1/team/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/leads/:id/reassign",
+        "resolved": "/api/v1/team/leads/lead-av-1/reassign",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/opportunities",
+        "resolved": "/api/v1/team/opportunities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/customers",
+        "resolved": "/api/v1/team/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/followups",
+        "resolved": "/api/v1/team/followups",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/customers/:id/360",
+        "resolved": "/api/v1/team/customers/cust-acme-1/360",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/followups",
+        "resolved": "/api/v1/team/followups",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/followups/:id/complete",
+        "resolved": "/api/v1/team/followups/flw-01/complete",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/followups/:id/complete",
+        "resolved": "/api/v1/team/followups/flw-01/complete",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/tickets-escalations",
+        "resolved": "/api/v1/team/tickets-escalations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/tickets",
+        "resolved": "/api/v1/team/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/escalations",
+        "resolved": "/api/v1/team/escalations",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/escalations",
+        "resolved": "/api/v1/team/escalations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/performance-targets",
+        "resolved": "/api/v1/team/performance-targets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/performance",
+        "resolved": "/api/v1/team/performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/targets",
+        "resolved": "/api/v1/team/targets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/performance/rep/:id",
+        "resolved": "/api/v1/team/performance/rep/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/performance/rep",
+        "resolved": "/api/v1/team/performance/rep",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/ai-insights",
+        "resolved": "/api/v1/team/ai-insights",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/ai-query",
+        "resolved": "/api/v1/team/ai-query",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/reports",
+        "resolved": "/api/v1/team/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/notifications",
+        "resolved": "/api/v1/team/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/reports/export",
+        "resolved": "/api/v1/team/reports/export",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/notifications/:id/read",
+        "resolved": "/api/v1/team/notifications/cust-acme-1/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/notifications/:id/read",
+        "resolved": "/api/v1/team/notifications/cust-acme-1/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/notifications/mark-all-read",
+        "resolved": "/api/v1/team/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/notifications/mark-all-read",
+        "resolved": "/api/v1/team/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/notifications/mark-all-read",
+        "resolved": "/api/v1/team/notifications/mark-all-read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/team/notifications/read-all",
+        "resolved": "/api/v1/team/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/team/notifications/read-all",
+        "resolved": "/api/v1/team/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/notifications/read-all",
+        "resolved": "/api/v1/team/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/calendar",
+        "resolved": "/api/v1/team/calendar",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/calendar",
+        "resolved": "/api/v1/team/calendar",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/team/notifications",
+        "resolved": "/api/v1/team/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/work-distribution",
+        "resolved": "/api/v1/team/work-distribution",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/work-assignment",
+        "resolved": "/api/v1/team/work-assignment",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/assignments",
+        "resolved": "/api/v1/team/assignments",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/work-distribution/rebalance",
+        "resolved": "/api/v1/team/work-distribution/rebalance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/work-distribution/auto-assign",
+        "resolved": "/api/v1/team/work-distribution/auto-assign",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/approvals",
+        "resolved": "/api/v1/team/approvals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/approvals/:id/action",
+        "resolved": "/api/v1/team/approvals/appr-01/action",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/communication",
+        "resolved": "/api/v1/team/communication",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/communication/messages",
+        "resolved": "/api/v1/team/communication/messages",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/audit",
+        "resolved": "/api/v1/team/audit",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/documents",
+        "resolved": "/api/v1/team/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/team/documents",
+        "resolved": "/api/v1/team/documents",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/documents/:id/download",
+        "resolved": "/api/v1/team/documents/doc-01/download",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/team/customers/:customerId/documents/:docId/download",
+        "resolved": "/api/v1/team/customers/cust-acme-1/documents/doc-01/download",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive",
+        "resolved": "/api/v1/executive",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/overview",
+        "resolved": "/api/v1/executive/overview",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/dashboard",
+        "resolved": "/api/v1/executive/dashboard",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/leads",
+        "resolved": "/api/v1/executive/leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/my-leads",
+        "resolved": "/api/v1/executive/my-leads",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/opportunities",
+        "resolved": "/api/v1/executive/opportunities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/leads",
+        "resolved": "/api/v1/executive/leads",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/my-deals",
+        "resolved": "/api/v1/executive/my-deals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/executive/leads/:id",
+        "resolved": "/api/v1/executive/leads/lead-003",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/leads/:id/convert",
+        "resolved": "/api/v1/executive/leads/lead-003/convert",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/deals",
+        "resolved": "/api/v1/executive/deals",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/deals",
+        "resolved": "/api/v1/executive/deals",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/executive/deals/:id",
+        "resolved": "/api/v1/executive/deals/cust-acme-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/executive/deals/:id/stage",
+        "resolved": "/api/v1/executive/deals/cust-acme-1/stage",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/customers/:id/360",
+        "resolved": "/api/v1/executive/customers/cust-acme-1/360",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/customers/:id/call",
+        "resolved": "/api/v1/executive/customers/cust-acme-1/call",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/customers/:id/task",
+        "resolved": "/api/v1/executive/customers/cust-acme-1/task",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/customers/:id/email",
+        "resolved": "/api/v1/executive/customers/cust-acme-1/email",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/customers",
+        "resolved": "/api/v1/executive/customers",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/tasks",
+        "resolved": "/api/v1/executive/tasks",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/tasks",
+        "resolved": "/api/v1/executive/tasks",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/tickets",
+        "resolved": "/api/v1/executive/tickets",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/tickets",
+        "resolved": "/api/v1/executive/tickets",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/executive/tasks/:id/status",
+        "resolved": "/api/v1/executive/tasks/task-101/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/ai/status",
+        "resolved": "/api/v1/executive/ai/status",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/ai/query",
+        "resolved": "/api/v1/executive/ai/query",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/reports/generate",
+        "resolved": "/api/v1/executive/reports/generate",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/reports",
+        "resolved": "/api/v1/executive/reports",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/reports/export",
+        "resolved": "/api/v1/executive/reports/export",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/ai/query",
+        "resolved": "/api/v1/executive/ai/query",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/ai-assistant",
+        "resolved": "/api/v1/executive/ai-assistant",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/notifications",
+        "resolved": "/api/v1/executive/notifications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/executive/notifications/:id/read",
+        "resolved": "/api/v1/executive/notifications/cust-acme-1/read",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/notifications/read-all",
+        "resolved": "/api/v1/executive/notifications/read-all",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/calendar",
+        "resolved": "/api/v1/executive/calendar",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/contacts",
+        "resolved": "/api/v1/executive/contacts",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/calendar",
+        "resolved": "/api/v1/executive/calendar",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/pipeline",
+        "resolved": "/api/v1/executive/pipeline",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/quotations",
+        "resolved": "/api/v1/executive/quotations",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/contacts",
+        "resolved": "/api/v1/executive/contacts",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/quotations",
+        "resolved": "/api/v1/executive/quotations",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/activities",
+        "resolved": "/api/v1/executive/activities",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/activities/:id",
+        "resolved": "/api/v1/executive/activities/act-exec-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/executive/activities/:id",
+        "resolved": "/api/v1/executive/activities/act-exec-1",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/activities",
+        "resolved": "/api/v1/executive/activities",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/communications",
+        "resolved": "/api/v1/executive/communications",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/communication",
+        "resolved": "/api/v1/executive/communication",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/communications/:id/reply",
+        "resolved": "/api/v1/executive/communications/cust-acme-1/reply",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/documents",
+        "resolved": "/api/v1/executive/documents",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/documents",
+        "resolved": "/api/v1/executive/documents",
+        "status": 201,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/quota",
+        "resolved": "/api/v1/executive/quota",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/communications/:id/forward",
+        "resolved": "/api/v1/executive/communications/cust-acme-1/forward",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/performance",
+        "resolved": "/api/v1/executive/performance",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/history",
+        "resolved": "/api/v1/executive/history",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/executive/profile",
+        "resolved": "/api/v1/executive/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/v1/executive/profile/password",
+        "resolved": "/api/v1/executive/profile/password",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/profile",
+        "resolved": "/api/v1/executive/profile",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/executive/permissions/request",
+        "resolved": "/api/v1/executive/permissions/request",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/webhooks/omnichannel/whatsapp",
+        "resolved": "/api/v1/webhooks/omnichannel/whatsapp?hub.mode=subscribe&hub.verify_token=arsp_whatsapp_verify_token_2026&hub.challenge=VERIFIED",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/webhooks/omnichannel/whatsapp",
+        "resolved": "/api/v1/webhooks/omnichannel/whatsapp?hub.mode=subscribe&hub.verify_token=arsp_whatsapp_verify_token_2026&hub.challenge=VERIFIED",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/search",
+        "resolved": "/api/v1/search",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/executive/permissions",
+        "resolved": "/api/v1/executive/permissions",
+        "status": 200,
+        "statusCategory": "2xx"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/webhooks/omnichannel/sms",
+        "resolved": "/api/v1/webhooks/omnichannel/sms",
+        "status": 200,
+        "statusCategory": "2xx"
+      }
+    ],
+    "server500Errors": [],
+    "non200Endpoints": []
+  }
+}

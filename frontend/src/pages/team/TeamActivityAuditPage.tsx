@@ -3,7 +3,7 @@ import { teamApi, TeamAuditLog } from '../../services/teamApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
-import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { exportToCsv, exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { useAuth } from '../../context/AuthContext';
 import {
   Activity,
@@ -62,16 +62,16 @@ export const TeamActivityAuditPage: React.FC = () => {
 
   const handleExportCSV = () => {
     if (!logs?.length) return;
-    const csvContent = "data:text/csv;charset=utf-8,"
-      + "Timestamp,Actor,Action,TargetEntity,Details,IPAddress\n"
-      + logs.map(l => `"${l.timestamp}","${l.actorName}","${l.action}","${l.targetEntity}","${l.details}","${l.ipAddress}"`).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `alpha_velocity_audit_log.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const headers = ['Timestamp', 'Actor', 'Action', 'Target Entity', 'Details', 'IP Address'];
+    const rows = logs.map(l => [
+      new Date(l.timestamp).toLocaleString(),
+      l.actorName || 'System',
+      l.action || '',
+      l.targetEntity || '',
+      l.details || '',
+      l.ipAddress || ''
+    ]);
+    exportToCsv('alpha_velocity_audit_log.csv', headers, rows);
   };
 
   const filteredLogs = logs.filter(l =>
@@ -110,7 +110,7 @@ export const TeamActivityAuditPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+            <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} onExportCsv={handleExportCSV} />
             <Button
               variant="primary"
               size="sm"

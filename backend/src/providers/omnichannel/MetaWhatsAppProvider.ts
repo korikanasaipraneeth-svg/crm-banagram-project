@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import axios from 'axios';
 import { OmnichannelProvider, OutboundMessageOptions, MessageResponse } from './OmnichannelProvider.js';
 
@@ -5,15 +6,80 @@ export class MetaWhatsAppProvider implements OmnichannelProvider {
   private baseUrl: string;
   private token: string;
   private phoneNumberId: string;
+  private appSecret: string;
+  private verifyToken: string;
 
   constructor() {
     this.baseUrl = process.env.WHATSAPP_API_BASE_URL || 'https://graph.facebook.com/v17.0';
     this.token = process.env.WHATSAPP_ACCESS_TOKEN || '';
     this.phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+    this.appSecret = process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET || '';
+    this.verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '';
 
     if (!this.token || !this.phoneNumberId) {
       throw new Error('WHATSAPP_NOT_CONFIGURED: Missing WHATSAPP_ACCESS_TOKEN or WHATSAPP_PHONE_NUMBER_ID');
     }
+  }
+
+  /**
+   * Cryptographically verifies incoming Meta WhatsApp webhook signatures (D-03).
+   * Validates the X-Hub-Signature-256 header using HMAC-SHA256 and constant-time comparison.
+   */
+  verifyWebhookSignature(
+    rawPayload: string | Buffer,
+    signatureHeader?: string,
+    appSecret?: string
+  ): boolean {
+    const secret = appSecret || this.appSecret;
+    if (!secret || !signatureHeader || !rawPayload) {
+      return false;
+    }
+
+    if (!signatureHeader.startsWith('sha256=')) {
+      return false;
+    }
+
+    const providedHash = signatureHeader.substring(7).trim();
+    if (providedHash.length !== 64) {
+      return false;
+    }
+
+    try {
+      const hmac = crypto.createHmac('sha256', secret);
+      hmac.update(rawPayload);
+      const computedHash = hmac.digest('hex');
+
+      const computedBuf = Buffer.from(computedHash, 'utf8');
+      const providedBuf = Buffer.from(providedHash, 'utf8');
+
+      if (computedBuf.length !== providedBuf.length) {
+        return false;
+      }
+
+      return crypto.timingSafeEqual(computedBuf, providedBuf);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
+   * Validates Meta Webhook handshake challenge during subscription registration.
+   */
+  verifyWebhookSubscription(
+    mode?: string,
+    token?: string,
+    challenge?: string,
+    expectedVerifyToken?: string
+  ): string | null {
+    const expected = expectedVerifyToken || this.verifyToken;
+    if (mode === 'subscribe' && token && expected && challenge) {
+      const tokenBuf = Buffer.from(token);
+      const expectedBuf = Buffer.from(expected);
+      if (tokenBuf.length === expectedBuf.length && crypto.timingSafeEqual(tokenBuf, expectedBuf)) {
+        return challenge;
+      }
+    }
+    return null;
   }
 
   async sendMessage(options: OutboundMessageOptions): Promise<MessageResponse> {
@@ -35,9 +101,9 @@ export class MetaWhatsAppProvider implements OmnichannelProvider {
         components: [
           {
             type: 'body',
-            parameters: Object.keys(options.template.variables).map((key) => ({
+            parameters: Object.keys(options.template.variables || {}).map((key) => ({
               type: 'text',
-              text: options.template.variables![key]
+              text: (options.template?.variables as any)?.[key] || ''
             }))
           }
         ]
@@ -77,3 +143,4 @@ export class MetaWhatsAppProvider implements OmnichannelProvider {
     }
   }
 }
+

@@ -31,7 +31,47 @@ export function isValidPhone(phone: string): boolean {
   return phoneRegex.test(trimmed);
 }
 
-export function sanitizeString(val: any): string {
+export interface SanitizeOptions {
+  maxLength?: number;
+  escapeHtml?: boolean;
+}
+
+export function escapeHtml(str: string): string {
+  if (!str || typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sanitizeString(val: any, options: SanitizeOptions = {}): string {
   if (val === null || val === undefined) return '';
-  return String(val).trim();
+  let str = String(val).trim();
+
+  // Strip null bytes and non-printable ASCII control characters (preserving tab, newline, carriage return)
+  str = str.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+
+  // Unicode canonical decomposition & composition normalization (NFC)
+  try {
+    str = str.normalize('NFC');
+  } catch (_) {}
+
+  // Enforce maximum length limit (default 4000 characters)
+  const maxLength = options.maxLength || 4000;
+  if (str.length > maxLength) {
+    str = str.slice(0, maxLength);
+  }
+
+  // Neutralize dangerous script and iframe tags to prevent XSS injection
+  str = str.replace(/<\s*script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script\s*>/gi, '');
+  str = str.replace(/<\s*iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe\s*>/gi, '');
+
+  // If explicit HTML escaping is requested, apply context-specific encoding
+  if (options.escapeHtml) {
+    str = escapeHtml(str);
+  }
+
+  return str;
 }

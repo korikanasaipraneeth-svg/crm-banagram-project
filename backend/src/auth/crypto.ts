@@ -1,7 +1,9 @@
 import crypto from 'crypto';
+import { env } from '../config/env.js';
 
-const JWT_SECRET = process.env.JWT_SECRET; if (!JWT_SECRET) throw new Error('CRITICAL: JWT_SECRET environment variable is missing');
-const ENCRYPTION_SALT = process.env.ENCRYPTION_SALT; if (!ENCRYPTION_SALT) throw new Error('CRITICAL: ENCRYPTION_SALT environment variable is missing'); const ENCRYPTION_KEY = crypto.scryptSync(JWT_SECRET, ENCRYPTION_SALT, 32);
+const JWT_SECRET: string = env.JWT_SECRET;
+const ENCRYPTION_SALT: string = env.ENCRYPTION_SALT;
+const ENCRYPTION_KEY = crypto.scryptSync(JWT_SECRET, ENCRYPTION_SALT, 32);
 
 /**
  * Hashes a plaintext password using Node.js scrypt with a cryptographic salt.

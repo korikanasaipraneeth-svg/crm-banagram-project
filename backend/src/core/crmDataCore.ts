@@ -417,9 +417,7 @@ class CrmDataCore {
           query += ` LIMIT $${params.length}`;
         }
         const res = await pool.query(query, params);
-        if (res.rows.length > 0) {
-          return res.rows;
-        }
+        return res.rows;
       } catch (err: any) {
         console.warn('[crmDataCore] Error querying notifications from DB:', err.message);
       }
@@ -434,7 +432,10 @@ class CrmDataCore {
 
   public async addNotification(notif: any): Promise<any> {
     const id = notif.id || `notif-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
-    const organizationId = notif.organizationId || notif.tenantId || 'tenant-acme';
+    const organizationId = notif.organizationId || notif.tenantId;
+    if (!organizationId) {
+      throw new Error('Tenant context (organizationId) is required to add notification.');
+    }
     const userId = notif.userId || null;
     const teamName = notif.teamName || 'Commercial Sales Squad';
     const title = notif.title || 'System Notification';
@@ -553,12 +554,14 @@ class CrmDataCore {
       }
     });
 
-    publishCrmEvent({
-      type: 'NOTIFICATION',
-      organizationId: orgId || 'tenant-acme',
-      actor: { id: userId || 'system', name: 'User', role: 'User' },
-      data: { allRead: true, organizationId: orgId, userId, count }
-    });
+    if (orgId) {
+      publishCrmEvent({
+        type: 'NOTIFICATION',
+        organizationId: orgId,
+        actor: { id: userId || 'system', name: 'User', role: 'User' },
+        data: { allRead: true, organizationId: orgId, userId, count }
+      });
+    }
 
     return count;
   }
@@ -584,10 +587,10 @@ class CrmDataCore {
     this.memoryNotifications = this.memoryNotifications.filter(n => !(n.id === id && (!orgId || orgId === 'global' || n.organizationId === orgId)));
     if (this.memoryNotifications.length < prevLen) deleted = true;
 
-    if (deleted) {
+    if (deleted && orgId) {
       publishCrmEvent({
         type: 'NOTIFICATION',
-        organizationId: orgId || 'tenant-acme',
+        organizationId: orgId,
         actor: { id: 'system', name: 'User', role: 'User' },
         data: { id, deleted: true, organizationId: orgId }
       });

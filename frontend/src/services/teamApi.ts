@@ -4,6 +4,8 @@
  */
 
 export interface TeamOverviewData {
+  isError?: boolean;
+  isFallback?: boolean;
   teamName: string;
   department: string;
   organizationId: string;
@@ -256,84 +258,57 @@ const getAuthHeaders = () => {
 };
 
 export const getFallbackTeamOverview = (): TeamOverviewData => ({
-  teamName: 'Commercial Sales Squad',
-  department: 'Enterprise Sales',
+  isError: true,
+  isFallback: true,
+  teamName: 'Enterprise Sales Team',
+  department: 'Sales',
   organizationId: 'tenant-acme',
   teamLead: {
-    id: 'u-sarah',
-    name: 'Sarah Jenkins',
-    email: 'team.lead@enterprise.com',
+    id: '',
+    name: 'Unassigned',
+    email: '',
     role: 'Team Lead',
   },
   manager: {
-    id: 'user-sales-mgr',
-    name: 'David Kim',
-    email: 'sales.mgr@enterprise.com',
+    id: '',
+    name: 'Unassigned',
+    email: '',
     role: 'Sales Manager',
   },
   kpis: {
     dailyCalls: {
-      current: 42,
-      target: 50,
-      percentage: 84,
-      subtitle: 'Outbound & follow-up outreach',
+      current: 0,
+      target: 0,
+      percentage: 0,
+      subtitle: 'Data unavailable',
     },
     meetingsToday: {
-      total: 6,
-      completed: 4,
-      pending: 2,
-      subtitle: 'Enterprise product demos',
+      total: 0,
+      completed: 0,
+      pending: 0,
+      subtitle: 'Data unavailable',
     },
     pendingFollowups: {
-      total: 5,
+      total: 0,
       overdue: 0,
-      subtitle: 'All follow-ups on track',
+      subtitle: 'Data unavailable',
     },
     squadPerformanceIndex: {
-      score: '93.5%',
-      badge: 'High Velocity',
-      subtitle: 'Based on deal progression & SLA compliance',
-      status: 'OPTIMAL',
+      score: '0%',
+      badge: 'Offline',
+      subtitle: 'Performance data offline',
+      status: 'OFFLINE',
     },
   },
-  members: [
-    {
-      id: 'u-liam',
-      name: 'Liam Cooper',
-      role: 'Sales Executive',
-      email: 'liam.c@acme.com',
-      status: 'Active Now',
-      callsToday: 18,
-      callsTarget: 20,
-      meetings: 2,
-      tasksPending: 3,
-      performancePct: 92,
-      activeDealsCount: 3,
-      activeLeadsCount: 8,
-    },
-    {
-      id: 'u-sarah',
-      name: 'Sarah Jenkins',
-      role: 'Team Lead',
-      email: 'sarah.j@acme.com',
-      status: 'In Meeting',
-      callsToday: 14,
-      callsTarget: 15,
-      meetings: 3,
-      tasksPending: 2,
-      performancePct: 95,
-      activeDealsCount: 2,
-      activeLeadsCount: 5,
-    },
-  ],
+  members: [],
   escalationPanel: {
-    managerName: 'David Kim',
+    managerName: 'Unassigned',
     managerRole: 'Sales Manager',
-    managerEmail: 'sales.mgr@enterprise.com',
+    managerEmail: '',
     pendingCount: 0,
-    description: 'Direct SLA Escalation Line Active',
+    description: 'No active escalations',
   },
-  pendingApprovalsCount: 1,
+  pendingApprovalsCount: 0,
   recentActivities: [],
 });
 

@@ -25,7 +25,8 @@ import {
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
-import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { exportToExcel, exportToPdf, exportToCsv } from '../../utils/exportUtils';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 
 interface TaskItem {
   id: string;
@@ -42,6 +43,8 @@ interface TaskItem {
 export const OrgTasksWorkflowPage: React.FC = () => {
   const { tenantId: authTenantId, currentUser } = useAuth();
   const tenantId = currentUser?.organizationId || authTenantId || 'tenant-acme';
+
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog();
 
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -96,49 +99,29 @@ export const OrgTasksWorkflowPage: React.FC = () => {
             type: 'Approval',
             assignedTo: 'Marcus Sterling',
             priority: 'HIGH',
-            dueDate: '2026-10-05',
+            dueDate: '2026-10-02',
             status: 'COMPLETED',
             description: 'Final governance sign-off for multi-year enterprise license deal worth $1.2M.'
           },
           {
             id: 'tsk-02',
-            title: 'Security Compliance Audit & ISO27001 Verification',
-            type: 'Compliance',
-            assignedTo: 'Rachel Adams',
+            title: 'Contract SLA Review with Vertex Global',
+            type: 'Meeting',
+            assignedTo: 'Arthur Pendelton',
             priority: 'URGENT',
-            dueDate: '2026-10-08',
-            status: 'IN_PROGRESS',
+            dueDate: '2026-10-01',
+            status: 'PENDING',
             description: 'Validate custom uptime guarantee clauses and security credentials.'
           },
           {
             id: 'tsk-03',
-            title: 'Q4 Enterprise License Renewal Verification',
-            type: 'Renewal',
-            assignedTo: 'Arthur Pendelton',
+            title: 'Automated Dues Escalation Reminder Trigger',
+            type: 'Automated Rule',
+            assignedTo: 'Workflow Engine',
             priority: 'MEDIUM',
-            dueDate: '2026-10-12',
-            status: 'PENDING',
-            description: 'Verify quarterly renewal quotes for strategic tier enterprise clients.'
-          },
-          {
-            id: 'tsk-04',
-            title: 'Custom RAG Vector Pipeline Setup: Globex Corp',
-            type: 'Technical',
-            assignedTo: 'Elena Rostova',
-            priority: 'HIGH',
-            dueDate: '2026-10-01',
+            dueDate: '2026-09-28',
             status: 'COMPLETED',
-            description: 'Audit semantic embedding index freshness for regional documentation.'
-          },
-          {
-            id: 'tsk-05',
-            title: 'Customer Onboarding Kickoff: Zenith Systems',
-            type: 'Onboarding',
-            assignedTo: 'David Kalu',
-            priority: 'MEDIUM',
-            dueDate: '2026-10-06',
-            status: 'IN_PROGRESS',
-            description: 'Initial customer kickoff session and account provisioning setup.'
+            description: 'Automated workflow notification rule triggered for pending invoice reminders.'
           }
         ]);
       }
@@ -172,12 +155,48 @@ export const OrgTasksWorkflowPage: React.FC = () => {
     }
   };
 
-  const handleCreateTask = (e: React.FormEvent) => {
+  const handleApproveWithConfirmation = async (task: TaskItem) => {
+    const confirmed = await confirm({
+      title: 'Confirm Approval & Completion',
+      description: 'Are you sure you want to proceed with approving and completing this workflow item?',
+      consequence: `Task "${task.title}" (${task.id}) will transition to COMPLETED status and downstream operational milestones will be marked as fulfilled.`,
+      confirmLabel: 'Yes, Approve & Complete',
+      cancelLabel: 'Cancel',
+      variant: 'success'
+    });
+    if (!confirmed) return;
+    await handleUpdateStatus(task.id, 'COMPLETED');
+  };
+
+  const handleRevertWithConfirmation = async (task: TaskItem) => {
+    const confirmed = await confirm({
+      title: 'Confirm Workflow Reversion',
+      description: 'Are you sure you want to proceed with reverting this completed workflow?',
+      consequence: `Task "${task.title}" (${task.id}) will be returned to PENDING status and will require review and action again.`,
+      confirmLabel: 'Yes, Revert to Pending',
+      cancelLabel: 'Cancel',
+      variant: 'warning'
+    });
+    if (!confirmed) return;
+    await handleUpdateStatus(task.id, 'PENDING');
+  };
+
+  const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim()) {
       showToast('Task title is required.');
       return;
     }
+
+    const confirmed = await confirm({
+      title: 'Confirm New Action Item',
+      description: 'Are you sure you want to proceed with creating and assigning this task?',
+      consequence: `Action item "${formData.title.trim()}" will be assigned to ${formData.assignedTo} with ${formData.priority} priority.`,
+      confirmLabel: 'Yes, Create Task',
+      cancelLabel: 'Review Details',
+      variant: 'info'
+    });
+    if (!confirmed) return;
 
     const newTask: TaskItem = {
       id: `tsk-${Math.floor(10 + Math.random() * 90)}`,
@@ -220,6 +239,22 @@ export const OrgTasksWorkflowPage: React.FC = () => {
   const pendingCount = tasks.filter(t => t.status === 'PENDING').length;
   const urgentCount = tasks.filter(t => t.priority === 'URGENT' && t.status !== 'COMPLETED').length;
 
+  const handleExportCsv = () => {
+    const headers = ['Task ID', 'Title', 'Type', 'Assignee', 'Priority', 'Due Date', 'Status', 'Description'];
+    const rows = filteredTasks.map(t => [
+      t.id,
+      t.title,
+      t.type,
+      t.assignedTo,
+      t.priority,
+      t.dueDate,
+      t.status,
+      t.description || ''
+    ]);
+    exportToCsv('Tasks_Workflows_Log.csv', headers, rows);
+    showToast('Exported Tasks & Workflows to CSV.');
+  };
+
   const handleExportExcel = () => {
     const headers = ['Task ID', 'Title', 'Type', 'Assignee', 'Priority', 'Due Date', 'Status', 'Description'];
     const rows = filteredTasks.map(t => [
@@ -233,6 +268,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
       t.description || ''
     ]);
     exportToExcel('Tasks_Workflows_Log', headers, rows);
+    showToast('Exported Tasks & Workflows to Excel.');
   };
 
   const handleExportPdf = () => {
@@ -246,6 +282,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
       t.status
     ]);
     exportToPdf('Action Items & Operational Workflows Log', 'Authoritative list of tasks, approval requests, and event automation rules', headers, rows, 'Tasks_Workflows_Log');
+    showToast('Exported Tasks & Workflows to PDF.');
   };
 
   return (
@@ -275,6 +312,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
 
         <div className="relative z-10 flex items-center gap-2.5">
           <ExportButtons
+            onExportCsv={handleExportCsv}
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
             disabled={tasks.length === 0}
@@ -446,8 +484,9 @@ export const OrgTasksWorkflowPage: React.FC = () => {
 
                         {t.status !== 'COMPLETED' ? (
                           <button
-                            onClick={() => handleUpdateStatus(t.id, 'COMPLETED')}
-                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center justify-center"
+                            onClick={() => handleApproveWithConfirmation(t)}
+                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all flex items-center justify-center cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                            title="Approve & Complete this workflow"
                           >
                             Approve &amp; Complete
                           </button>
@@ -455,8 +494,9 @@ export const OrgTasksWorkflowPage: React.FC = () => {
 
                         {t.status !== 'PENDING' ? (
                           <button
-                            onClick={() => handleUpdateStatus(t.id, 'PENDING')}
-                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors flex items-center justify-center gap-1"
+                            onClick={() => handleRevertWithConfirmation(t)}
+                            className="w-full px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center justify-center gap-1 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                            title="Revert workflow back to Pending"
                           >
                             <RotateCcw className="w-3 h-3" /> Revert
                           </button>
@@ -537,7 +577,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleUpdateStatus(viewingTask.id, 'PENDING')}
+                    onClick={() => handleRevertWithConfirmation(viewingTask)}
                     icon={<RotateCcw className="w-3.5 h-3.5" />}
                   >
                     Revert to Pending
@@ -548,7 +588,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => handleUpdateStatus(viewingTask.id, 'COMPLETED')}
+                    onClick={() => handleApproveWithConfirmation(viewingTask)}
                     icon={<Check className="w-4 h-4" />}
                   >
                     Approve &amp; Complete
@@ -695,6 +735,9 @@ export const OrgTasksWorkflowPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Two-Step Verification Confirmation Dialog */}
+      {ConfirmDialogComponent}
     </div>
   );
 };

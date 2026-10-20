@@ -26,6 +26,12 @@ export async function revokeToken(token: string, userId?: string, organizationId
   }
 }
 
+export function isTokenRevokedSync(token: string): boolean {
+  if (!token) return true;
+  const tokenHash = hashToken(token);
+  return revokedHashes.has(tokenHash);
+}
+
 export async function isTokenRevoked(token: string): Promise<boolean> {
   if (!token) return true;
   const tokenHash = hashToken(token);
@@ -48,3 +54,83 @@ export async function isTokenRevoked(token: string): Promise<boolean> {
 
   return false;
 }
+
+export async function revokeAllUserSessions(userId: string): Promise<void> {
+  if (!userId) return;
+  if (isDbOnline()) {
+    try {
+      const res = await pool.query(
+        'UPDATE sessions SET is_revoked = TRUE WHERE user_id = $1 AND is_revoked = FALSE RETURNING token_hash',
+        [userId]
+      );
+      for (const row of res.rows) {
+        if (row.token_hash) {
+          revokedHashes.add(row.token_hash);
+        }
+      }
+    } catch (err) {
+      console.warn('[AUTH REVOCATION] Failed to revoke all sessions for user:', err);
+    }
+  }
+}
+
+export async function enforceConcurrentSessionLimit(userId: string, maxSessions = 5): Promise<void> {
+  if (!userId || maxSessions < 1) return;
+  if (isDbOnline()) {
+    try {
+      // Find active sessions beyond the allowed limit (oldest first)
+      const res = await pool.query(
+        `WITH active_sessions AS (
+           SELECT id, token_hash,
+                  ROW_NUMBER() OVER (ORDER BY created_at DESC) as rn
+           FROM sessions
+           WHERE user_id = $1 AND is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP
+         )
+         UPDATE sessions
+         SET is_revoked = TRUE
+         WHERE id IN (SELECT id FROM active_sessions WHERE rn > $2)
+         RETURNING token_hash`,
+        [userId, maxSessions]
+      );
+      for (const row of res.rows) {
+        if (row.token_hash) {
+          revokedHashes.add(row.token_hash);
+        }
+      }
+    } catch (err) {
+      console.warn('[AUTH REVOCATION] Failed to enforce concurrent session limit:', err);
+    }
+  }
+}
+
+export async function getActiveSessionCount(userId: string): Promise<number> {
+  if (!userId) return 0;
+  if (isDbOnline()) {
+    try {
+      const res = await pool.query(
+        'SELECT COUNT(*) as count FROM sessions WHERE user_id = $1 AND is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP',
+        [userId]
+      );
+      return parseInt(res.rows[0]?.count || '0', 10);
+    } catch (_) {
+      return 0;
+    }
+  }
+  return 0;
+}
+
+export async function initRevocationsFromDb(): Promise<void> {
+  if (isDbOnline()) {
+    try {
+      const res = await pool.query('SELECT token_hash FROM sessions WHERE is_revoked = TRUE');
+      for (const row of res.rows) {
+        if (row.token_hash) {
+          revokedHashes.add(row.token_hash);
+        }
+      }
+    } catch (_) {
+      // Ignore if table not yet created
+    }
+  }
+}
+

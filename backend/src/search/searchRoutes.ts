@@ -1,0 +1,437 @@
+import { Router, Request, Response } from 'express';
+import { pool } from '../db/client.js';
+import {
+  authenticateToken,
+  requireTenantIsolation,
+  extractSecurityContext,
+  UserRole
+} from '../security/authorizationPolicy.js';
+import { sanitizeString } from '../security/validation.js';
+
+export const searchRouter = Router();
+
+// Require JWT authentication and Tenant Isolation
+searchRouter.use(authenticateToken);
+searchRouter.use(requireTenantIsolation);
+
+function isCustomerRole(role?: string): boolean {
+  if (!role) return false;
+  return role === 'Customer' ||
+         role === 'Customer / Client' ||
+         role === 'Customer Account' ||
+         role === UserRole.CUSTOMER;
+}
+
+export interface SearchResultItem {
+  id: string;
+  type: 'LEAD' | 'CUSTOMER' | 'DEAL' | 'TICKET' | 'TASK' | 'EMPLOYEE';
+  typeLabel: string;
+  title: string;
+  subtitle: string;
+  details: string;
+  status?: string;
+  badge?: string;
+  badgeVariant?: string;
+  targetUrl: string;
+  entityId: string;
+  createdAt?: string;
+}
+
+searchRouter.get('/', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Authentication required.' });
+  }
+
+  const queryRaw = typeof req.query.q === 'string' ? req.query.q : (typeof req.query.search === 'string' ? req.query.search : '');
+  const q = sanitizeString(queryRaw).trim();
+  if (!q) {
+    return res.json({
+      success: true,
+      query: '',
+      totalCount: 0,
+      counts: {
+        ALL: 0,
+        LEAD: 0,
+        CUSTOMER: 0,
+        DEAL: 0,
+        TICKET: 0,
+        TASK: 0,
+        EMPLOYEE: 0,
+      },
+      results: [],
+    });
+  }
+
+  const category = (typeof req.query.category === 'string' ? req.query.category.toUpperCase() : 'ALL');
+  
+  const parsedLimit = parseInt(req.query.limit as string, 10);
+  const limit = (!isNaN(parsedLimit) && parsedLimit > 0 && parsedLimit <= 50) ? parsedLimit : 20;
+
+  const tenantId = user.role === UserRole.PLATFORM_ADMIN
+    ? ((req.headers['x-tenant-id'] as string) || (req.query.tenantId as string) || user.tenantId || 'tenant-acme')
+    : (user.tenantId || 'tenant-acme');
+
+  const effectiveRole = user.role || '';
+  const isCustomer = isCustomerRole(effectiveRole);
+  const customerId = user.customerId;
+
+  // Determine dynamic target URLs per role
+  const leadRoute =
+    effectiveRole === 'Sales Executive' ? '/app/executive/leads' :
+    effectiveRole === 'Sales Manager' ? '/app/sales/leads' :
+    effectiveRole === 'Team Lead' ? '/app/team/leads' :
+    effectiveRole === 'Organization Admin' ? '/app/org/leads-sales' : '/app/leads';
+
+  const customerRoute = '/app/customers';
+
+  const dealRoute =
+    effectiveRole === 'Sales Executive' ? '/app/executive/deals' :
+    effectiveRole === 'Sales Manager' ? '/app/sales/deals' : '/app/pipeline';
+
+  const ticketRoute =
+    effectiveRole === 'Team Lead' ? '/app/team/tickets' :
+    effectiveRole === 'Sales Executive' ? '/app/executive/tickets' :
+    effectiveRole === 'Organization Admin' ? '/app/org/support' : '/app/support';
+
+  const taskRoute =
+    effectiveRole === 'Sales Executive' ? '/app/executive/tasks' :
+    effectiveRole === 'Team Lead' ? '/app/team/tasks' :
+    effectiveRole === 'Organization Admin' ? '/app/org/tasks-workflows' : '/app/executive/tasks';
+
+  const userRoute =
+    effectiveRole === 'Department Manager' || effectiveRole === 'Department Head' ? '/app/department/employees' :
+    effectiveRole === 'Regional Manager' ? '/app/regional/workforce' :
+    '/app/org/workforce';
+
+  const results: SearchResultItem[] = [];
+  const searchPattern = `%${q}%`;
+
+  try {
+    // 1. LEADS (Internal staff only)
+    if (!isCustomer && (category === 'ALL' || category === 'LEAD' || category === 'LEADS')) {
+      const leadSql = q
+        ? `SELECT id, company, name, contact_person, email, phone, status, score, created_at 
+           FROM leads 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+             AND (company ILIKE $2 OR name ILIKE $2 OR contact_person ILIKE $2 OR email ILIKE $2 OR phone ILIKE $2 OR status ILIKE $2)
+           ORDER BY created_at DESC 
+           LIMIT $3`
+        : `SELECT id, company, name, contact_person, email, phone, status, score, created_at 
+           FROM leads 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+           ORDER BY created_at DESC 
+           LIMIT $2`;
+
+      const leadParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      const leadRes = await pool.query(leadSql, leadParams);
+
+      for (const row of leadRes.rows) {
+        const contact = row.contact_person || row.name || '';
+        const title = row.company || contact || 'Lead Record';
+        const subtitle = contact && row.company ? `${contact} • ${row.company}` : contact || row.email || 'Lead Contact';
+        const details = `Email: ${row.email || 'N/A'} • AI Score: ${row.score || 0}/100 • Status: ${row.status || 'New'}`;
+
+        results.push({
+          id: `lead-${row.id}`,
+          type: 'LEAD',
+          typeLabel: 'Lead',
+          title,
+          subtitle,
+          details,
+          status: row.status || 'New',
+          badge: row.status || 'New',
+          badgeVariant: 'blue',
+          targetUrl: `${leadRoute}?id=${row.id}`,
+          entityId: row.id,
+          createdAt: row.created_at,
+        });
+      }
+    }
+
+    // 2. CUSTOMERS (Scoped to customerId if Customer role)
+    if (category === 'ALL' || category === 'CUSTOMER' || category === 'CUSTOMERS') {
+      let custSql: string;
+      let custParams: any[];
+
+      if (isCustomer) {
+        if (customerId) {
+          custSql = q
+            ? `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
+               FROM customers 
+               WHERE (organization_id = $1 OR tenant_id = $1) AND id = $2 
+                 AND (name ILIKE $3 OR company ILIKE $3 OR email ILIKE $3)
+               LIMIT 1`
+            : `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
+               FROM customers 
+               WHERE (organization_id = $1 OR tenant_id = $1) AND id = $2 
+               LIMIT 1`;
+          custParams = q ? [tenantId, customerId, searchPattern] : [tenantId, customerId];
+        } else {
+          custSql = '';
+          custParams = [];
+        }
+      } else {
+        custSql = q
+          ? `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
+             FROM customers 
+             WHERE (organization_id = $1 OR tenant_id = $1)
+               AND (name ILIKE $2 OR company ILIKE $2 OR email ILIKE $2 OR industry ILIKE $2 OR status ILIKE $2)
+             ORDER BY created_at DESC 
+             LIMIT $3`
+          : `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
+             FROM customers 
+             WHERE (organization_id = $1 OR tenant_id = $1)
+             ORDER BY created_at DESC 
+             LIMIT $2`;
+        custParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      }
+
+      if (custSql) {
+        const custRes = await pool.query(custSql, custParams);
+        for (const row of custRes.rows) {
+          const title = row.name || row.company || 'Customer Account';
+          const subtitle = `${row.company || row.name}${row.industry ? ` • ${row.industry}` : ''}`;
+          const arrNum = Number(row.arr || 0);
+          const details = `ARR: $${arrNum.toLocaleString()} • Health: ${row.health_score || 90}% • Status: ${row.status || 'Active'}`;
+
+          results.push({
+            id: `cust-${row.id}`,
+            type: 'CUSTOMER',
+            typeLabel: 'Customer',
+            title,
+            subtitle,
+            details,
+            status: row.status || 'Active',
+            badge: row.status || 'Active',
+            badgeVariant: 'emerald',
+            targetUrl: `/app/customers/${row.id}`,
+            entityId: row.id,
+            createdAt: row.created_at,
+          });
+        }
+      }
+    }
+
+    // 3. DEALS (Internal staff only)
+    if (!isCustomer && (category === 'ALL' || category === 'DEAL' || category === 'DEALS')) {
+      const dealSql = q
+        ? `SELECT id, deal_number, title, customer_name, value, stage, status, risk_score, win_probability, created_at 
+           FROM deals 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+             AND (title ILIKE $2 OR customer_name ILIKE $2 OR deal_number ILIKE $2 OR stage ILIKE $2)
+           ORDER BY created_at DESC 
+           LIMIT $3`
+        : `SELECT id, deal_number, title, customer_name, value, stage, status, risk_score, win_probability, created_at 
+           FROM deals 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+           ORDER BY created_at DESC 
+           LIMIT $2`;
+
+      const dealParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      const dealRes = await pool.query(dealSql, dealParams);
+
+      for (const row of dealRes.rows) {
+        const dealVal = Number(row.value || 0);
+        const title = row.title || 'Enterprise Deal';
+        const subtitle = `Account: ${row.customer_name || 'Client'} • Stage: ${row.stage || 'Discovery'}`;
+        const details = `Value: $${dealVal.toLocaleString()} • Win Probability: ${row.win_probability || 70}% • Risk: ${row.risk_score || 15}/100`;
+
+        results.push({
+          id: `deal-${row.id}`,
+          type: 'DEAL',
+          typeLabel: 'Deal',
+          title,
+          subtitle,
+          details,
+          status: row.stage || row.status || 'Active',
+          badge: `$${dealVal.toLocaleString()}`,
+          badgeVariant: 'amber',
+          targetUrl: `${dealRoute}?id=${row.id}`,
+          entityId: row.id,
+          createdAt: row.created_at,
+        });
+      }
+    }
+
+    // 4. TICKETS (Scoped if customer)
+    if (category === 'ALL' || category === 'TICKET' || category === 'TICKETS') {
+      let tktSql: string;
+      let tktParams: any[];
+
+      if (isCustomer) {
+        if (customerId) {
+          tktSql = q
+            ? `SELECT id, subject, description, status, priority, customer_id, created_at 
+               FROM tickets 
+               WHERE (organization_id = $1 OR tenant_id = $1) AND customer_id = $2
+                 AND (subject ILIKE $3 OR description ILIKE $3 OR id ILIKE $3)
+               ORDER BY created_at DESC 
+               LIMIT $4`
+            : `SELECT id, subject, description, status, priority, customer_id, created_at 
+               FROM tickets 
+               WHERE (organization_id = $1 OR tenant_id = $1) AND customer_id = $2
+               ORDER BY created_at DESC 
+               LIMIT $3`;
+          tktParams = q ? [tenantId, customerId, searchPattern, limit] : [tenantId, customerId, Math.min(limit, 5)];
+        } else {
+          tktSql = '';
+          tktParams = [];
+        }
+      } else {
+        tktSql = q
+          ? `SELECT id, subject, description, status, priority, customer_id, assigned_to, created_at 
+             FROM tickets 
+             WHERE (organization_id = $1 OR tenant_id = $1)
+               AND (subject ILIKE $2 OR description ILIKE $2 OR id ILIKE $2 OR status ILIKE $2 OR priority ILIKE $2)
+             ORDER BY created_at DESC 
+             LIMIT $3`
+          : `SELECT id, subject, description, status, priority, customer_id, assigned_to, created_at 
+             FROM tickets 
+             WHERE (organization_id = $1 OR tenant_id = $1)
+             ORDER BY created_at DESC 
+             LIMIT $2`;
+        tktParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      }
+
+      if (tktSql) {
+        const tktRes = await pool.query(tktSql, tktParams);
+        for (const row of tktRes.rows) {
+          const title = `${row.id}: ${row.subject}`;
+          const subtitle = `Priority: ${row.priority || 'Medium'} • Status: ${row.status || 'Open'}`;
+          const details = `${row.description ? row.description.slice(0, 80) : 'Support ticket case'}...`;
+
+          results.push({
+            id: `tkt-${row.id}`,
+            type: 'TICKET',
+            typeLabel: 'Ticket',
+            title,
+            subtitle,
+            details,
+            status: row.status || 'Open',
+            badge: row.priority || 'Medium',
+            badgeVariant: 'rose',
+            targetUrl: `${ticketRoute}?id=${row.id}`,
+            entityId: row.id,
+            createdAt: row.created_at,
+          });
+        }
+      }
+    }
+
+    // 5. TASKS (Internal staff only)
+    if (!isCustomer && (category === 'ALL' || category === 'TASK' || category === 'TASKS')) {
+      const taskSql = q
+        ? `SELECT id, title, description, priority, status, assignee_name, due_date, related_entity, created_at 
+           FROM tasks 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+             AND (title ILIKE $2 OR description ILIKE $2 OR assignee_name ILIKE $2 OR priority ILIKE $2 OR status ILIKE $2)
+           ORDER BY created_at DESC 
+           LIMIT $3`
+        : `SELECT id, title, description, priority, status, assignee_name, due_date, related_entity, created_at 
+           FROM tasks 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+           ORDER BY created_at DESC 
+           LIMIT $2`;
+
+      const taskParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      const taskRes = await pool.query(taskSql, taskParams);
+
+      for (const row of taskRes.rows) {
+        const title = row.title || 'CRM Operational Task';
+        const subtitle = `Assignee: ${row.assignee_name || 'Unassigned'}${row.due_date ? ` • Due: ${new Date(row.due_date).toLocaleDateString()}` : ''}`;
+        const details = `Priority: ${row.priority || 'Normal'} • Status: ${row.status || 'Pending'} • Entity: ${row.related_entity || 'General'}`;
+
+        results.push({
+          id: `tsk-${row.id}`,
+          type: 'TASK',
+          typeLabel: 'Task',
+          title,
+          subtitle,
+          details,
+          status: row.status || 'Pending',
+          badge: row.priority || 'Normal',
+          badgeVariant: 'purple',
+          targetUrl: `${taskRoute}?id=${row.id}`,
+          entityId: row.id,
+          createdAt: row.created_at,
+        });
+      }
+    }
+
+    // 6. USERS / WORKFORCE (Internal staff only)
+    if (!isCustomer && (category === 'ALL' || category === 'EMPLOYEE' || category === 'USERS' || category === 'EMPLOYEES')) {
+      const userSql = q
+        ? `SELECT id, name, email, role, department, region, status, created_at 
+           FROM users 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+             AND (name ILIKE $2 OR email ILIKE $2 OR role ILIKE $2 OR department ILIKE $2)
+           ORDER BY name ASC 
+           LIMIT $3`
+        : `SELECT id, name, email, role, department, region, status, created_at 
+           FROM users 
+           WHERE (organization_id = $1 OR tenant_id = $1)
+           ORDER BY name ASC 
+           LIMIT $2`;
+
+      const userParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
+      const userRes = await pool.query(userSql, userParams);
+
+      for (const row of userRes.rows) {
+        const title = row.name;
+        const subtitle = `${row.role} • ${row.department || 'Enterprise CRM'}`;
+        const details = `Email: ${row.email} • Status: ${row.status || 'Active'}`;
+
+        results.push({
+          id: `usr-${row.id}`,
+          type: 'EMPLOYEE',
+          typeLabel: 'Employee',
+          title,
+          subtitle,
+          details,
+          status: row.status || 'Active',
+          badge: row.role,
+          badgeVariant: 'cyan',
+          targetUrl: `${userRoute}?id=${row.id}`,
+          entityId: row.id,
+          createdAt: row.created_at,
+        });
+      }
+    }
+
+    // Deduplicate records by unique stable entity id
+    const uniqueMap = new Map<string, SearchResultItem>();
+    for (const item of results) {
+      if (!uniqueMap.has(item.id)) {
+        uniqueMap.set(item.id, item);
+      }
+    }
+    const deduplicatedResults = Array.from(uniqueMap.values());
+
+    // Compute category counts
+    const counts: Record<string, number> = {
+      ALL: deduplicatedResults.length,
+      LEAD: deduplicatedResults.filter(r => r.type === 'LEAD').length,
+      CUSTOMER: deduplicatedResults.filter(r => r.type === 'CUSTOMER').length,
+      DEAL: deduplicatedResults.filter(r => r.type === 'DEAL').length,
+      TICKET: deduplicatedResults.filter(r => r.type === 'TICKET').length,
+      TASK: deduplicatedResults.filter(r => r.type === 'TASK').length,
+      EMPLOYEE: deduplicatedResults.filter(r => r.type === 'EMPLOYEE').length,
+    };
+
+    return res.json({
+      success: true,
+      query: q,
+      totalCount: deduplicatedResults.length,
+      counts,
+      results: deduplicatedResults,
+    });
+  } catch (err: any) {
+    console.error('[Search API Error]', err);
+    return res.status(500).json({
+      success: false,
+      error: 'Search operation failed. Please try again.',
+      details: process.env.NODE_ENV === 'development' ? err.message : undefined,
+    });
+  }
+});

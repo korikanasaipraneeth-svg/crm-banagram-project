@@ -11,7 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password?: string, legacyRole?: UserRole) => Promise<{ success: boolean; error?: string }>;
   googleLogin: (
-    email: string,
+    emailOrOptions: string | { email?: string; name?: string; idToken?: string; accessToken?: string },
     name?: string,
     idToken?: string
   ) => Promise<{ success: boolean; accountExists?: boolean; email?: string; provider?: string; error?: string }>;
@@ -206,19 +206,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const googleLogin = async (
-    email: string,
+    emailOrOptions: string | { email?: string; name?: string; idToken?: string; accessToken?: string },
     name?: string,
     idToken?: string
   ): Promise<{ success: boolean; accountExists?: boolean; email?: string; provider?: string; error?: string }> => {
+    const payload = typeof emailOrOptions === 'object'
+      ? emailOrOptions
+      : { email: emailOrOptions, name, idToken };
+
     try {
-      const resp = await authApi.googleLogin({ email, name, idToken });
+      const resp = await authApi.googleLogin(payload);
       if (resp.success && resp.user) {
         const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === resp.user!.email.toLowerCase());
         const userObj: User = {
           id: resp.user.id,
-          name: resp.user.name || name || (matchDemo ? matchDemo.name : 'Enterprise User'),
+          name: resp.user.name || payload.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
           email: resp.user.email,
-          role: (resp.user.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
+          role: (resp.user.role as UserRole) || matchDemo?.role || ('Organization Admin' as UserRole),
           organizationId: resp.user.organizationId || matchDemo?.organizationId || 'tenant-acme',
           organizationName: matchDemo?.organizationName || 'Acme Enterprise Solutions',
           departmentId: matchDemo?.departmentId,
@@ -239,17 +243,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         success: false,
         accountExists: false,
-        email: email.trim().toLowerCase(),
+        email: (payload.email || '').trim().toLowerCase(),
         provider: 'Google',
-        error: 'No existing account found. Create your account',
+        error: resp.message || 'No existing account found. Create your account',
       };
     } catch (err: any) {
       return {
         success: false,
         accountExists: false,
-        email: email.trim().toLowerCase(),
+        email: (payload.email || '').trim().toLowerCase(),
         provider: 'Google',
-        error: 'No existing account found. Create your account',
+        error: err.message || 'Failed to authenticate with Google.',
       };
     }
   };

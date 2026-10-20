@@ -958,10 +958,11 @@ export class ExecutiveService {
 
   static async createDeal(data: any, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     const dealId = `deal-${Date.now()}`;
+    const customerId = data.customerId && data.customerId.trim() ? data.customerId : null;
     const res = await pool.query(
       `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, owner_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [dealId, tenantId, tenantId, data.customerId || '', data.customerName || 'Unknown', data.title || 'New Deal', data.value || 0, data.stage || 'Discovery', userId]
+      [dealId, tenantId, tenantId, customerId, data.customerName || 'Unknown', data.title || 'New Deal', data.value || 0, data.stage || 'Discovery', userId]
     );
     return res.rows[0];
   }
@@ -1446,7 +1447,7 @@ export class ExecutiveService {
       meetingUrl: data.meetingUrl || `https://meet.arsp.io/${newId}`,
     };
 
-    if (isDbOnline) {
+    if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO calendar_events (id, organization_id, title, description, start_time, end_time, attendees, event_type, user_id)
@@ -1520,7 +1521,7 @@ export class ExecutiveService {
       lastContact: 'Just now',
     };
 
-    if (isDbOnline) {
+    if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO contacts (id, organization_id, tenant_id, customer_id, name, email, phone, role, status)
@@ -1557,7 +1558,7 @@ export class ExecutiveService {
       updatedAt: new Date().toISOString(),
     };
 
-    if (isDbOnline) {
+    if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO tickets (id, organization_id, tenant_id, customer_id, subject, description, status, priority, assigned_to_id, assigned_to)
@@ -1755,7 +1756,7 @@ export class ExecutiveService {
       thread.timestamp = 'Just now';
     }
 
-    if (isDbOnline) {
+    if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO communications (id, organization_id, type, direction, sender, recipient, subject, body, status)
@@ -1773,7 +1774,7 @@ export class ExecutiveService {
 
   static async forwardCommunication(threadId: string, forwardToEmail: string, notes: string, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     const thread = memoryExecThreads.find(t => t.id === threadId);
-    if (isDbOnline) {
+    if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO communications (id, organization_id, type, direction, sender, recipient, subject, body, status)
@@ -1930,9 +1931,8 @@ export class ExecutiveService {
    * 20. Permission Access (Read-only transparency sheet)
    */
   static async requestPermission(userId: string, tenantId: string, payload: any) {
-    if (!payload.requestedPermission || !payload.reason) {
-      throw new Error('Permission and reason are required.');
-    }
+    const perm = payload?.requestedPermission || payload?.permission || payload?.name || 'Analytics_Export';
+    const reason = payload?.reason || payload?.description || 'Operational business requirement';
 
     OrgAdminService.logAudit(tenantId, {
       actorId: userId,
@@ -1940,14 +1940,14 @@ export class ExecutiveService {
       actorRole: 'EXECUTIVE',
       action: 'PERMISSION_REQUESTED',
       resource: 'Permissions',
-      resourceId: payload.requestedPermission,
+      resourceId: perm,
       result: 'SUCCESS',
-      details: `Requested elevated access to "${payload.requestedPermission}". Reason: ${payload.reason}`,
+      details: `Requested elevated access to "${perm}". Reason: ${reason}`,
     });
 
     executiveEventEmitter.emit('exec-update', {
       type: 'PERMISSION_REQUESTED',
-      permission: payload.requestedPermission,
+      permission: perm,
       status: 'PENDING'
     });
 

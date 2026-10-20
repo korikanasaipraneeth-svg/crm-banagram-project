@@ -24,3 +24,7 @@ Thumbs.db
 coverage
 *.tmp
 temp
+backups
+scratch
+*.dump
+*.sha256

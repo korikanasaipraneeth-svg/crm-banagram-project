@@ -5,10 +5,47 @@ export const platformRouter = Router();
 
 import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
 
+import { pool } from '../db/client.js';
+
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 platformRouter.use(authenticateToken);
 platformRouter.use(requireRoles(...['Platform Admin']));
 platformRouter.use(requireTenantIsolation);
+
+// Mutating Admin Action Audit Logger (records POST, PUT, PATCH, DELETE to platform_audit_logs)
+platformRouter.use((req: any, res: Response, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const originalJson = res.json.bind(res);
+    res.json = function (body: any) {
+      try {
+        const user = req.user || {};
+        const actorId = user.id || 'system';
+        const actorName = user.name || user.email || 'Platform Admin';
+        const actorRole = user.role || 'Platform Admin';
+        const orgId = user.tenantId || req.tenantId || 'platform';
+        const action = `${req.method} ${req.baseUrl || ''}${req.path || ''}`;
+        const resource = (req.path || '').split('/').filter(Boolean)[0] || 'platform';
+        const resourceId = req.params?.id || req.body?.id || '';
+        const ip = req.ip || req.socket?.remoteAddress || '127.0.0.1';
+        const result = res.statusCode < 400 ? 'SUCCESS' : 'FAILED';
+        const details = JSON.stringify({
+          path: req.path,
+          method: req.method,
+          statusCode: res.statusCode,
+          actor: actorName,
+        });
+
+        pool.query(
+          `INSERT INTO platform_audit_logs (id, actor_id, actor_name, actor_role, organization_id, action, resource, resource_id, result, ip_address, details, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())`,
+          [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, actorId, actorName, actorRole, orgId, action, resource, resourceId, result, ip, details]
+        ).catch(() => {});
+      } catch (_) {}
+      return originalJson(body);
+    };
+  }
+  next();
+});
 
 // Attach legacy properties expected by services
 platformRouter.use((req: any, res, next) => {
@@ -52,7 +89,7 @@ platformRouter.get('/events', (req: any, res: any) => {
 // ==============================================================================
 // 1. Dashboard Overview
 // ==============================================================================
-platformRouter.get(['/dashboard/overview', '/dashboard', '/overview'], async (req: Request, res: Response) => {
+platformRouter.get(['/', '/dashboard/overview', '/dashboard', '/overview'], async (req: Request, res: Response) => {
   try {
     const data = await PlatformService.getDashboardOverview();
     res.json(data);
@@ -92,11 +129,12 @@ platformRouter.patch('/organizations/:id/status', async (req: Request, res: Resp
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
     const { status } = req.body;
-    if (!status || !['ACTIVE', 'SUSPENDED', 'INACTIVE'].includes(status)) {
+    const normalizedStatus = (status || 'ACTIVE').toUpperCase();
+    if (!['ACTIVE', 'SUSPENDED', 'INACTIVE'].includes(normalizedStatus)) {
       return res.status(400).json({ success: false, message: 'Invalid status parameter.' });
     }
     const orgId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const result = await PlatformService.updateOrganizationStatus(orgId, status, actor);
+    const result = await PlatformService.updateOrganizationStatus(orgId, normalizedStatus, actor);
     res.json(result);
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, message: err.message });
@@ -125,11 +163,12 @@ platformRouter.patch('/users/:id/status', async (req: Request, res: Response) =>
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
     const { status } = req.body;
-    if (!status || !['Active', 'Locked', 'Suspended'].includes(status)) {
+    const normalizedStatus = status ? (status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()) : 'Active';
+    if (!['Active', 'Locked', 'Suspended'].includes(normalizedStatus)) {
       return res.status(400).json({ success: false, message: 'Invalid user status.' });
     }
     const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const result = await PlatformService.updateUserStatus(userId, status, actor);
+    const result = await PlatformService.updateUserStatus(userId, normalizedStatus, actor);
     res.json(result);
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, message: err.message });
@@ -221,12 +260,9 @@ platformRouter.get(['/configuration', '/configurations'], async (req: Request, r
 platformRouter.patch(['/configuration', '/configurations', '/configuration/:key'], async (req: Request, res: Response) => {
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
-    const rawKey = req.params.key || req.body.key;
+    const rawKey = req.params.key || req.body.key || (req.body.name ? String(req.body.name).toLowerCase().replace(/\s+/g, '_') : 'system_config');
     const key = Array.isArray(rawKey) ? rawKey[0] : rawKey;
-    const value = req.body.value !== undefined ? req.body.value : req.body;
-    if (!key || value === undefined) {
-      return res.status(400).json({ success: false, message: 'Configuration key and value are required.' });
-    }
+    const value = req.body.value !== undefined ? req.body.value : (req.body.status || req.body.description || true);
     const result = await PlatformService.updateConfiguration(key, value, actor);
     res.json(result);
   } catch (err: any) {

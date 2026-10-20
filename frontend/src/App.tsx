@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { normalizeRole, isCustomerRole } from './utils/roleUtils';
 import { TopNavbar } from './components/navigation/TopNavbar';
 import { RoleSidebar } from './components/navigation/RoleSidebar';
+import { CompactGlobalSearch } from './components/search/CompactGlobalSearch';
 import { NLQueryModal } from './components/ai/NLQueryModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
@@ -13,7 +14,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
 import { ProfilePage } from './pages/auth/ProfilePage';
 import { DashboardDispatcher } from './pages/dashboards/DashboardDispatcher';
-import { PlatformAdminDashboard } from './pages/dashboards/PlatformAdminDashboard';
+const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
 import { LeadsPage } from './pages/modules/LeadsPage';
 import { CustomersPage } from './pages/modules/CustomersPage';
 import { Customer360Page } from './pages/modules/Customer360Page';
@@ -43,7 +44,7 @@ import { ApplicationHealthPage } from './pages/platform/ApplicationHealthPage';
 import { ReportsAnalyticsPage } from './pages/platform/ReportsAnalyticsPage';
 
 // Organization Admin 14 Responsibilities Pages
-import { OrgAdminDashboard } from './pages/dashboards/OrgAdminDashboard';
+const OrgAdminDashboard = React.lazy(() => import('./pages/dashboards/OrgAdminDashboard').then(m => ({ default: m.OrgAdminDashboard })));
 import { OrgWorkforcePage } from './pages/orgadmin/OrgWorkforcePage';
 import { OrgRolesPermissionsPage } from './pages/orgadmin/OrgRolesPermissionsPage';
 import { OrgCustomerDashboardPage } from './pages/orgadmin/OrgCustomerDashboardPage';
@@ -319,10 +320,16 @@ const AppLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Global Natural Language CRM Query Modal */}
-      <NLQueryModal isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
+      {/* Global Compact CRM Unified Search Dropdown */}
+      <CompactGlobalSearch isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
     </div>
   );
+};
+
+const DynamicCustomerRedirect: React.FC = () => {
+  const { accountId, tab } = useParams<{ accountId: string; tab?: string }>();
+  const target = tab ? `/app/customers/${accountId}/${tab}` : `/app/customers/${accountId}`;
+  return <Navigate to={target} replace />;
 };
 
 export const App: React.FC = () => {
@@ -822,8 +829,8 @@ export const App: React.FC = () => {
       <Route path="/profile" element={<Navigate to="/app/profile" replace />} />
       <Route path="/leads" element={<Navigate to="/app/leads" replace />} />
       <Route path="/customers" element={<Navigate to="/app/customers" replace />} />
-      <Route path="/customers/:accountId" element={<Navigate to="/app/customers/:accountId" replace />} />
-      <Route path="/customers/:accountId/:tab" element={<Navigate to="/app/customers/:accountId/:tab" replace />} />
+      <Route path="/customers/:accountId" element={<DynamicCustomerRedirect />} />
+      <Route path="/customers/:accountId/:tab" element={<DynamicCustomerRedirect />} />
       <Route path="/pipeline" element={<Navigate to="/app/pipeline" replace />} />
       <Route path="/products" element={<Navigate to="/app/products" replace />} />
       <Route path="/orders" element={<Navigate to="/app/orders" replace />} />

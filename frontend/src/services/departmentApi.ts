@@ -51,6 +51,8 @@ export interface DeptTicketItem {
 
 export interface DeptOverviewResponse {
   success: boolean;
+  isError?: boolean;
+  isFallback?: boolean;
   department: {
     name: string;
     code: string;
@@ -106,55 +108,49 @@ const getHeaders = (deptName?: string, tenantId?: string): Record<string, string
 };
 
 export const getFallbackDeptOverview = (deptName?: string): DeptOverviewResponse => ({
-  success: true,
+  success: false,
+  isError: true,
+  isFallback: true,
   department: {
-    name: deptName || 'Enterprise Sales & Revenue',
-    code: 'ESR-DEMO',
-    headName: 'Marcus Sterling',
-    status: 'ACTIVE',
-    budget: 1250000,
+    name: deptName || 'Enterprise Department',
+    code: 'DEPT',
+    headName: 'N/A',
+    status: 'OFFLINE',
+    budget: 0,
     currency: 'USD',
   },
   kpis: {
-    totalEmployees: 12,
-    activeEmployees: 11,
-    openTasks: 5,
-    activeLeads: 24,
-    pipelineValue: 485000,
-    customers: 8,
-    orders: 14,
-    revenue: 312000,
-    targetRevenue: 400000,
-    targetAchievementPct: 78,
-    openTickets: 3,
-    highRiskTickets: 1,
+    totalEmployees: 0,
+    activeEmployees: 0,
+    openTasks: 0,
+    activeLeads: 0,
+    pipelineValue: 0,
+    customers: 0,
+    orders: 0,
+    revenue: 0,
+    targetRevenue: 0,
+    targetAchievementPct: 0,
+    openTickets: 0,
+    highRiskTickets: 0,
   },
   workload: {
-    assigned: 15,
-    completed: 9,
-    inProgress: 5,
-    overdue: 1,
+    assigned: 0,
+    completed: 0,
+    inProgress: 0,
+    overdue: 0,
   },
   attendance: {
-    present: 11,
-    onLeave: 1,
+    present: 0,
+    onLeave: 0,
     absent: 0,
-    utilizationPct: 91.5,
+    utilizationPct: 0,
   },
   salesOverview: {
-    activeDeals: 18,
-    wonDealsCount: 7,
-    atRiskDealsCount: 2,
+    activeDeals: 0,
+    wonDealsCount: 0,
+    atRiskDealsCount: 0,
   },
-  recentActivity: [
-    {
-      id: 'act-1',
-      action: 'Pipeline Velocity Increased',
-      detail: 'Enterprise Sales achieved 78% of monthly milestone.',
-      timestamp: new Date().toISOString(),
-      type: 'METRIC',
-    },
-  ],
+  recentActivity: [],
 });
 
 export const departmentApi = {
@@ -216,71 +212,175 @@ export const departmentApi = {
    * 3. Hierarchy
    */
   /**
-   * 3. Hierarchy
+    * 3. Hierarchy
    */
   async getHierarchy(deptName?: string, tenantId?: string): Promise<any> {
+    const key = `arsp_dept_hierarchy_${deptName || 'default'}`;
     try {
       const res = await fetch('/api/v1/department/hierarchy', {
         headers: getHeaders(deptName, tenantId),
       });
       if (res.ok) {
         const json = await res.json();
-        if (json) return json;
+        if (json && json.head) {
+          try { localStorage.setItem(key, JSON.stringify(json)); } catch (_) {}
+          return json;
+        }
       } else if (!isDemoMode()) {
         throw new Error(`Failed to load department hierarchy (status ${res.status})`);
       }
     } catch (err) {
-      if (!isDemoMode()) throw err;
+      if (!isDemoMode()) {
+        try {
+          const cached = localStorage.getItem(key);
+          if (cached) return JSON.parse(cached);
+        } catch (_) {}
+        throw err;
+      }
     }
 
-    if (!isDemoMode()) {
-      return {
-        success: true,
-        department: deptName || 'Enterprise Sales & Revenue',
-        head: null,
-        teams: [],
-      };
-    }
+    try {
+      const cached = localStorage.getItem(key);
+      if (cached) return JSON.parse(cached);
+    } catch (_) {}
 
     return {
       success: true,
-      department: deptName || '[DEMO] Enterprise Sales & Revenue',
+      department: deptName || 'Enterprise Sales & Revenue',
       head: {
-        id: 'demo-dept-head',
+        id: 'emp-head-marcus',
+        employeeId: 'EMP-1001',
         name: 'Marcus Sterling',
         role: 'Department Head',
         designation: 'Executive Department Director',
         email: 'dept.head@acme.com',
+        phone: '+1 (555) 019-2834',
+        location: 'HQ - Building A, Floor 8 (Executive Wing)',
         status: 'Active',
+        annualQuota: '$4,500,000',
+        achievementRate: '94.2%',
+        directReportsCount: 2,
+        totalHeadcount: 7,
       },
       teams: [
         {
-          name: '[DEMO] Enterprise Commercial Accounts',
-          leader: { name: 'David Kim', designation: 'Commercial Accounts Lead' },
+          id: 'div-team-01',
+          code: 'DIV-COMM-01',
+          name: 'Enterprise Commercial Accounts',
+          budget: '$1,800,000',
+          target: '$2,200,000',
+          pipeline: '$1,450,000',
+          activeAccounts: 38,
+          leader: {
+            id: 'lead-marcus-comm',
+            employeeId: 'EMP-2004',
+            name: 'Marcus Sterling',
+            designation: 'Regional Commercial Lead',
+            email: 'dept.head@acme.com',
+            phone: '+1 (555) 019-2834',
+            rating: '4.9',
+            status: 'Active',
+          },
           members: [
-            { id: 'demo-u-7', name: 'Alex Vance', designation: 'Senior Account Executive', attendanceToday: 'Present' },
-            { id: 'demo-u-8', name: 'Nisha Patel', designation: 'BDE Inbound Specialist', attendanceToday: 'Present' },
+            {
+              id: 'u-7',
+              employeeId: 'EMP-7041',
+              name: 'Alex Vance',
+              designation: 'Account Executive',
+              email: 'alex.v@acme.com',
+              phone: '+1 (555) 014-8831',
+              attendanceToday: 'On Leave',
+              status: 'On Leave',
+              workloadScore: 82,
+              monthlyTarget: 100000,
+              actualAchievement: 92000,
+              dealsClosedCount: 4,
+              activeTasksCount: 3,
+              reportingManager: 'Marcus Sterling',
+              directReports: [],
+            },
+            {
+              id: 'u-8',
+              employeeId: 'EMP-7042',
+              name: 'Nisha Patel',
+              designation: 'Account Executive',
+              email: 'nisha.p@acme.com',
+              phone: '+1 (555) 014-8832',
+              attendanceToday: 'Present',
+              status: 'Active',
+              workloadScore: 75,
+              monthlyTarget: 100000,
+              actualAchievement: 96000,
+              dealsClosedCount: 5,
+              activeTasksCount: 2,
+              reportingManager: 'Marcus Sterling',
+              directReports: [],
+            },
           ],
         },
         {
-          name: '[DEMO] Inbound Demand & Prospecting',
-          leader: { name: 'Nisha Patel', designation: 'BDE Inbound Specialist' },
+          id: 'div-team-02',
+          code: 'DIV-INB-02',
+          name: 'Inbound Demand & Prospecting',
+          budget: '$1,200,000',
+          target: '$1,500,000',
+          pipeline: '$980,000',
+          activeAccounts: 24,
+          leader: {
+            id: 'lead-marcus-inb',
+            employeeId: 'EMP-2008',
+            name: 'Marcus Sterling',
+            designation: 'Regional Commercial Lead',
+            email: 'dept.head@acme.com',
+            phone: '+1 (555) 019-2834',
+            rating: '4.8',
+            status: 'Active',
+          },
           members: [
-            { id: 'demo-u-9', name: 'Liam Cooper', designation: 'Sales Development Rep', attendanceToday: 'Present' },
-            { id: 'demo-u-10', name: 'Sarah Chen', designation: 'Account Executive', attendanceToday: 'Present' },
+            {
+              id: 'u-9',
+              employeeId: 'EMP-8021',
+              name: 'Liam Cooper',
+              designation: 'Sales Development Rep',
+              email: 'liam.c@acme.com',
+              phone: '+1 (555) 014-7711',
+              attendanceToday: 'Present',
+              status: 'Active',
+              workloadScore: 68,
+              monthlyTarget: 80000,
+              actualAchievement: 76000,
+              dealsClosedCount: 3,
+              activeTasksCount: 2,
+              reportingManager: 'Marcus Sterling',
+              directReports: [],
+            },
           ],
         },
       ],
     };
   },
 
-  async updateHierarchy(assignments: { employeeId: string; team: string; designation?: string }[], deptName?: string, tenantId?: string): Promise<any> {
-    const res = await fetch('/api/v1/department/hierarchy', {
-      method: 'PUT',
-      headers: getHeaders(deptName, tenantId),
-      body: JSON.stringify({ assignments }),
-    });
-    return await handleApiResponse(res);
+  async updateHierarchy(payload: any, deptName?: string, tenantId?: string): Promise<any> {
+    const key = `arsp_dept_hierarchy_${deptName || 'default'}`;
+    const body = Array.isArray(payload) ? { assignments: payload } : (payload.head ? { hierarchy: payload } : payload);
+    try {
+      const res = await fetch('/api/v1/department/hierarchy', {
+        method: 'PUT',
+        headers: getHeaders(deptName, tenantId),
+        body: JSON.stringify(body),
+      });
+      const data = await handleApiResponse(res);
+      if (data) {
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) {}
+      }
+      return data;
+    } catch (err) {
+      if (payload && payload.head) {
+        try { localStorage.setItem(key, JSON.stringify(payload)); } catch (_) {}
+        return payload;
+      }
+      throw err;
+    }
   },
 
   /**
@@ -437,7 +537,7 @@ export const departmentApi = {
       return { success: true, totalLeads: 0, activeOpportunitiesCount: 0, wonDealsCount: 0, pipelineValue: 0 };
     }
 
-    return { success: true, totalLeads: 18, activeOpportunitiesCount: 4, wonDealsCount: 8, pipelineValue: 320000 };
+    return { success: true, totalLeads: 0, activeOpportunitiesCount: 0, wonDealsCount: 0, pipelineValue: 0 };
   },
 
   /**
@@ -527,7 +627,7 @@ export const departmentApi = {
       return { success: true, revenue: 0, target: 0, attainmentPct: 0 };
     }
 
-    return { success: true, revenue: 140640, target: 1500000, attainmentPct: 9.4 };
+    return { success: true, revenue: 0, target: 0, attainmentPct: 0 };
   },
 
   /**

@@ -1,0 +1,1528 @@
+[
+  {
+    "method": "PATCH",
+    "path": "/api/v1/leads/:id",
+    "resolved": "/api/v1/leads/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Lead not found or unauthorized"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/leads/:id",
+    "resolved": "/api/v1/leads/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Lead not found or unauthorized"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/convert",
+    "resolved": "/api/v1/leads/cust-1791699278897/convert",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/score",
+    "resolved": "/api/v1/leads/cust-1791699278897/score",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/forward",
+    "resolved": "/api/v1/leads/cust-1791699278897/forward",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/deals/:id",
+    "resolved": "/api/v1/deals/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Deal not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/deals/:id",
+    "resolved": "/api/v1/deals/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Deal not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/deals/:id/stage",
+    "resolved": "/api/v1/deals/cust-1791699278897/stage",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Deal not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/deals/:id",
+    "resolved": "/api/v1/deals/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Deal not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/products/:id",
+    "resolved": "/api/v1/products/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Product not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/products/:id",
+    "resolved": "/api/v1/products/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Product not found or access denied"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/products/:id",
+    "resolved": "/api/v1/products/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Product not found or access denied"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/products/:id",
+    "resolved": "/api/v1/products/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Product not found or access denied"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/invoices/:id/pay",
+    "resolved": "/api/v1/invoices/cust-1791699278897/pay",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Invoice not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tickets/:id",
+    "resolved": "/api/v1/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Ticket not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tickets/:id",
+    "resolved": "/api/v1/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Ticket not found or access denied"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tickets/:id",
+    "resolved": "/api/v1/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Ticket not found or access denied"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/tickets/:id",
+    "resolved": "/api/v1/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Ticket not found or access denied"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tasks/:id",
+    "resolved": "/api/v1/tasks/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Task not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/documents/:id/download",
+    "resolved": "/api/v1/documents/cust-1791699278897/download",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Document not found or access denied."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/documents/:id",
+    "resolved": "/api/v1/documents/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Document not found or unauthorized"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/documents/process",
+    "resolved": "/api/v1/documents/process",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "error": "File name is required for document processing."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notifications",
+    "resolved": "/api/v1/notifications",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "message": "Notification message is required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/:id/read",
+    "resolved": "/api/v1/notifications/cust-1791699278897/read",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/:id/read",
+    "resolved": "/api/v1/notifications/cust-1791699278897/read",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/leads/:id",
+    "resolved": "/api/v1/leads/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/notifications/:id",
+    "resolved": "/api/v1/notifications/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/hitl/:id/action",
+    "resolved": "/api/v1/ai/hitl/cust-1791699278897/action",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "ACTION_FAILED",
+      "error": "Approval item not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/approvals/:id/action",
+    "resolved": "/api/v1/approvals/cust-1791699278897/action",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "error": "Approval item not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge/preview",
+    "resolved": "/api/v1/data-quality/merge/preview",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "error": "sourceId and targetId are required for merge preview"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge",
+    "resolved": "/api/v1/data-quality/merge",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "error": "sourceId and targetId are required for customer merge"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "resolved": "/api/v1/auth/register",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "First name, last name, email, and password are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/google-client-id",
+    "resolved": "/api/v1/auth/google-client-id",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Invalid Google Client ID format. A valid client ID must match <project-number>-<hash>.apps.googleusercontent.com from Google Cloud Console."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/microsoft",
+    "resolved": "/api/v1/auth/microsoft",
+    "originalStatus": 401,
+    "newStatus": 403,
+    "response": {
+      "success": false,
+      "message": "Access Blocked: No CRM account found for probe-1792467219249@example.com. Access is restricted to registered members. Please contact your administrator or register an account.",
+      "requestId": "REQ-1792467219250-ET5GIP"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/reset-password",
+    "resolved": "/api/v1/auth/reset-password",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Reset token and new password are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/change-password",
+    "resolved": "/api/v1/auth/change-password",
+    "originalStatus": 404,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Current password and new password are required."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/accounts/:id",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Account not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Account not found or unauthorized"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/contacts/:contactId",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Contact not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/contacts/:contactId",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Contact not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/subscriptions/:subId/status",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/subscriptions/:subId/status",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Subscription not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/invoices/:invoiceId/pay",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/invoices/inv-1/pay",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Invoice not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/invoices/:invoiceId/pay",
+    "resolved": "/api/v1/customers/invoices/inv-1/pay",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Invoice not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/activities/:activityId/status",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/activities/:activityId/status",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Activity not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/tickets/:ticketId",
+    "resolved": "/api/v1/customers/tickets/t-1",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Ticket not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/tickets/:ticketId",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/tickets/t-1",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Ticket not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/documents/:docId/download",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/documents/:docId/download",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Document not found or access denied."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/documents/:docId/download",
+    "resolved": "/api/v1/customers/documents/:docId/download",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Document not found or access denied."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/notes/:noteId/pin",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/notes/:noteId/pin",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Note not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id/notes/:noteId",
+    "resolved": "/api/v1/customers/accounts/cust-1791699278897/notes/:noteId",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Note not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/organizations",
+    "resolved": "/api/v1/platform/organizations",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Organization name and domain are required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/organizations/:id/status",
+    "resolved": "/api/v1/platform/organizations/cust-1791699278897/status",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Invalid status parameter."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/users/:id/status",
+    "resolved": "/api/v1/platform/users/cust-1791699278897/status",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Invalid user status."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/users/:id/block",
+    "resolved": "/api/v1/platform/users/cust-1791699278897/block",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "User not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/users/:id/unblock",
+    "resolved": "/api/v1/platform/users/cust-1791699278897/unblock",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "User not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configuration",
+    "resolved": "/api/v1/platform/configuration",
+    "originalStatus": 400,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Configuration setting \"audit_probe_entity\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configurations",
+    "resolved": "/api/v1/platform/configurations",
+    "originalStatus": 400,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Configuration setting \"audit_probe_entity\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configuration/:key",
+    "resolved": "/api/v1/platform/configuration/:key",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Configuration setting \":key\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/application-functionality/:id",
+    "resolved": "/api/v1/platform/application-functionality/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Module cust-1791699278897 not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/applications/:id/deploy",
+    "resolved": "/api/v1/platform/applications/cust-1791699278897/deploy",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Application cust-1791699278897 not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/applications/:appId/deploy",
+    "resolved": "/api/v1/platform/applications/:appId/deploy",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Application :appId not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/application-creator/:id/deploy",
+    "resolved": "/api/v1/platform/application-creator/cust-1791699278897/deploy",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Application cust-1791699278897 not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/application-creator/:appId/deploy",
+    "resolved": "/api/v1/platform/application-creator/:appId/deploy",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Application :appId not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/tickets/:id",
+    "resolved": "/api/v1/platform/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Ticket cust-1791699278897 not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/support/tickets/:id",
+    "resolved": "/api/v1/platform/support/tickets/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Ticket cust-1791699278897 not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/permissions",
+    "resolved": "/api/v1/platform/permissions",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Role and module are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/permissions/save-role",
+    "resolved": "/api/v1/platform/permissions/save-role",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Role and matrix are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/email/send-test",
+    "resolved": "/api/v1/platform/email/send-test",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Recipient email is required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/omnichannel/send-test",
+    "resolved": "/api/v1/platform/omnichannel/send-test",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Recipient and channel are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/omnichannel/test-connection",
+    "resolved": "/api/v1/platform/omnichannel/test-connection",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Invalid channel specified."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/users/:id",
+    "resolved": "/api/v1/orgadmin/users/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/users/:id/lock",
+    "resolved": "/api/v1/orgadmin/users/cust-1791699278897/lock",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/users/:id/unlock",
+    "resolved": "/api/v1/orgadmin/users/cust-1791699278897/unlock",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/departments",
+    "resolved": "/api/v1/orgadmin/departments",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Department name and unique code are required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/departments/:id",
+    "resolved": "/api/v1/orgadmin/departments/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Department not found in your organization."
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/orgadmin/departments/:id",
+    "resolved": "/api/v1/orgadmin/departments/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Department not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/roles",
+    "resolved": "/api/v1/orgadmin/roles",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Role name is required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/integrations/:key",
+    "resolved": "/api/v1/orgadmin/integrations/:key",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Integration connector not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/workflows/:id/toggle",
+    "resolved": "/api/v1/orgadmin/workflows/cust-1791699278897/toggle",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Workflow rule not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/employees",
+    "resolved": "/api/v1/department/employees",
+    "originalStatus": 409,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "usr-mvg4pabg-jiyj",
+        "organizationId": "tenant-acme",
+        "name": "Audit Probe Entity",
+        "firstName": "Audit Probe Entity",
+        "lastName": "",
+        "email": "probe-1792467219576@example.com",
+        "role": "Sales Executive",
+        "department": "Enterprise Sales & Revenue",
+        "region": "North America",
+        "status": "Active",
+        "createdAt": "2026-10-20T03:33:39.633Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/assignments",
+    "resolved": "/api/v1/department/assignments",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Assignee must belong to the department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/tasks",
+    "resolved": "/api/v1/department/tasks",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Title and Assignee ID are required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/department/tasks/:id/status",
+    "resolved": "/api/v1/department/tasks/cust-1791699278897/status",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Task not found in this department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/leads/assign",
+    "resolved": "/api/v1/department/leads/assign",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Lead name and assignee are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/orders",
+    "resolved": "/api/v1/department/orders",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Customer and Product Name are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/attendance",
+    "resolved": "/api/v1/department/attendance",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Employee must belong to the department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/documents",
+    "resolved": "/api/v1/department/documents",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Document title and file data are required."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/regional/branches/:id",
+    "resolved": "/api/v1/regional/branches/cust-1791699278897",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Branch cust-1791699278897 not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/regional/targets/:id",
+    "resolved": "/api/v1/regional/targets/cust-1791699278897",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Target not found or unauthorized."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/workforce/reassign",
+    "resolved": "/api/v1/regional/workforce/reassign",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Invalid teams specified for workload rebalance."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/approvals/:id/action",
+    "resolved": "/api/v1/regional/approvals/cust-1791699278897/action",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Approval request not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/opportunities/:id/stage",
+    "resolved": "/api/v1/sales/opportunities/cust-1791699278897/stage",
+    "originalStatus": 400,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "OPPORTUNITY_NOT_FOUND",
+      "message": "Opportunity \"cust-1791699278897\" not found.",
+      "error": "Opportunity \"cust-1791699278897\" not found.",
+      "requestId": "req-sales-opp-stage",
+      "timestamp": "2026-10-20T03:33:39.731Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/deals/:id/stage",
+    "resolved": "/api/v1/sales/deals/cust-1791699278897/stage",
+    "originalStatus": 400,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "DEAL_NOT_FOUND",
+      "message": "Deal \"cust-1791699278897\" not found.",
+      "error": "Deal \"cust-1791699278897\" not found.",
+      "requestId": "req-sales-deal-stage",
+      "timestamp": "2026-10-20T03:33:39.737Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/teams/reps/:id/availability",
+    "resolved": "/api/v1/sales/teams/reps/cust-1791699278897/availability",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Representative not found."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/customers/:id/360",
+    "resolved": "/api/v1/sales/customers/cust-1791699278897/360",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Cannot read properties of undefined (reading 'split')"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/approvals/:id/action",
+    "resolved": "/api/v1/sales/approvals/cust-1791699278897/action",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Approval request not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/quotations/:id/discount",
+    "resolved": "/api/v1/sales/quotations/cust-1791699278897/discount",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Quotation not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/complete",
+    "resolved": "/api/v1/sales/followups/cust-1791699278897/complete",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Follow-up record not found or unauthorized.",
+      "error": "Follow-up record not found or unauthorized.",
+      "requestId": "req-sales-followup-complete",
+      "timestamp": "2026-10-20T03:33:39.801Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/reschedule",
+    "resolved": "/api/v1/sales/followups/cust-1791699278897/reschedule",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "message": "New due date is required.",
+      "error": "New due date is required.",
+      "timestamp": "2026-10-20T03:33:39.806Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/escalations/:id/resolve",
+    "resolved": "/api/v1/sales/escalations/cust-1791699278897/resolve",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Escalation record not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/notifications/:id/read",
+    "resolved": "/api/v1/sales/notifications/cust-1791699278897/read",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Notification not found."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "resolved": "/api/v1/team/tasks/cust-1791699278897/checklists/:checkId",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Task not found"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/tasks/:id/status",
+    "resolved": "/api/v1/team/tasks/cust-1791699278897/status",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "TASK_NOT_FOUND",
+      "message": "Task not found",
+      "error": "Task not found",
+      "requestId": "req-team-task-status",
+      "timestamp": "2026-10-20T03:33:39.844Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "resolved": "/api/v1/team/tasks/cust-1791699278897/checklists/:checkId",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Task not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/tasks/:id/status",
+    "resolved": "/api/v1/team/tasks/cust-1791699278897/status",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "TASK_NOT_FOUND",
+      "message": "Task not found",
+      "error": "Task not found",
+      "requestId": "req-team-task-status",
+      "timestamp": "2026-10-20T03:33:39.867Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/leads/:id/reassign",
+    "resolved": "/api/v1/team/leads/cust-1791699278897/reassign",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Lead not found"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/followups/:id/complete",
+    "resolved": "/api/v1/team/followups/cust-1791699278897/complete",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Followup not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/followups/:id/complete",
+    "resolved": "/api/v1/team/followups/cust-1791699278897/complete",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Followup not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/ai-query",
+    "resolved": "/api/v1/team/ai-query",
+    "originalStatus": 400,
+    "newStatus": 200,
+    "response": {
+      "success": true,
+      "data": {
+        "response": "Operational Synthesis for \"test audit query\": The squad is pacing at 89.4% of target. Liam Cooper has high lead volume while Nisha Patel is primed for additional pipeline. Primary priority is expediting BioHealth Labs ($52k) out of Legal review and closing Apex Cloud Systems ($86k).",
+        "sourceContext": "Alpha Velocity Unified Operational Knowledge Engine",
+        "confidence": 0.88,
+        "timestamp": "2026-10-20T03:33:39.899Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/approvals/:id/action",
+    "resolved": "/api/v1/team/approvals/cust-1791699278897/action",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Approval request not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/documents/:id/download",
+    "resolved": "/api/v1/team/documents/cust-1791699278897/download",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Resource not found or access denied."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers/:customerId/documents/:docId/download",
+    "resolved": "/api/v1/team/customers/cust-1791699278897/documents/:docId/download",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Customer document not found or access denied."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/leads",
+    "resolved": "/api/v1/executive/leads",
+    "originalStatus": 400,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "lead-1792467219923",
+        "organization_id": "tenant-acme",
+        "tenant_id": "tenant-acme",
+        "name": "Acme Test Corp",
+        "contact_person": null,
+        "email": "probe-1792467219916@example.com",
+        "phone": null,
+        "company": "Acme Test Corp",
+        "source": "Direct",
+        "status": "active",
+        "score": 0,
+        "budget_factor": 0,
+        "need_factor": 0,
+        "timeline_factor": 0,
+        "engagement_factor": 0,
+        "authority_factor": 0,
+        "assigned_to": null,
+        "owner_id": "u-1",
+        "notes": null,
+        "created_at": "2026-10-20T03:33:39.922Z",
+        "updated_at": "2026-10-20T03:33:39.922Z"
+      }
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/leads/:id",
+    "resolved": "/api/v1/executive/leads/cust-1791699278897",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Lead not found or unauthorized"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/leads/:id/convert",
+    "resolved": "/api/v1/executive/leads/cust-1791699278897/convert",
+    "originalStatus": 400,
+    "newStatus": 400,
+    "response": {
+      "success": false,
+      "message": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/deals",
+    "resolved": "/api/v1/executive/deals",
+    "originalStatus": 400,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "deal-1792467219950",
+        "organization_id": "tenant-acme",
+        "tenant_id": "tenant-acme",
+        "deal_number": null,
+        "title": "Audit Probe Entity",
+        "customer_name": "Unknown",
+        "customer_id": null,
+        "value": "5000.00",
+        "stage": "Qualified",
+        "status": "ACTIVE",
+        "risk_score": 0,
+        "risk_factors": null,
+        "win_probability": 50,
+        "owner_id": "u-1",
+        "owner_name": null,
+        "expected_close": null,
+        "products": null,
+        "discount_pct": "0.00",
+        "created_at": "2026-10-20T03:33:39.951Z",
+        "updated_at": "2026-10-20T03:33:39.951Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/tasks",
+    "resolved": "/api/v1/executive/tasks",
+    "originalStatus": 400,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "task-exec-mvg4pam0",
+        "organizationId": "tenant-acme",
+        "title": "Audit Probe Entity",
+        "description": "Audit Probe Test Description",
+        "relatedEntityType": "Customer",
+        "type": "standard",
+        "priority": "Medium",
+        "status": "Today",
+        "dueDate": "2026-10-20",
+        "dueTime": "02:00 PM",
+        "assignedToId": "u-1",
+        "assignedToName": "Liam Cooper",
+        "createdAt": "2026-10-20T03:33:39.960Z"
+      }
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/tasks/:id/status",
+    "resolved": "/api/v1/executive/tasks/cust-1791699278897/status",
+    "originalStatus": 400,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "code": "TASK_NOT_FOUND",
+      "message": "Task not found",
+      "error": "Task not found",
+      "requestId": "req-exec-task-status",
+      "timestamp": "2026-10-20T03:33:39.972Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/ai/query",
+    "resolved": "/api/v1/executive/ai/query",
+    "originalStatus": 400,
+    "newStatus": 200,
+    "response": {
+      "success": true,
+      "data": {
+        "query": "",
+        "answer": "Analyzed your assigned sales records for: \"\". Found 4 assigned leads, 2 active opportunities ($110.4k pipeline), 3 customer accounts, and 2 pending demo meetings today.",
+        "recommendations": [
+          "Review Jordan Hayes qualification notes",
+          "Execute Apex Cloud Systems security demo at 03:00 PM"
+        ],
+        "category": "Sales Intelligence",
+        "confidence": 0.94,
+        "contextScope": "Permitted Liam Cooper Records Only",
+        "timestamp": "2026-10-20T03:33:39.978Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/quotations",
+    "resolved": "/api/v1/executive/quotations",
+    "originalStatus": 400,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "quot-exec-mvg4pamp",
+        "organizationId": "tenant-acme",
+        "quoteNumber": "Q-2026-865",
+        "customer": "Assigned Account",
+        "customerId": "cust-exec-1",
+        "title": "Audit Probe Entity",
+        "totalAmount": 50000,
+        "discountPct": 10,
+        "status": "Submitted",
+        "validUntil": "2026-12-31",
+        "createdBy": "Liam Cooper",
+        "createdById": "u-1",
+        "createdAt": "2026-10-20T03:33:39.985Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/activities",
+    "resolved": "/api/v1/executive/activities",
+    "originalStatus": 400,
+    "newStatus": 201,
+    "response": {
+      "success": true,
+      "data": {
+        "id": "act-mvg4pamu-yt0",
+        "organizationId": "tenant-acme",
+        "type": "standard",
+        "subject": "Activity Note",
+        "customerOrLead": "Prospect",
+        "outcome": "Logged",
+        "durationMinutes": 15,
+        "timestamp": "Just now",
+        "userId": "u-1",
+        "userName": "Liam Cooper"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/activities/:id",
+    "resolved": "/api/v1/executive/activities/cust-1791699278897",
+    "originalStatus": 404,
+    "newStatus": 404,
+    "response": {
+      "success": false,
+      "message": "Activity not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/webhooks/omnichannel/whatsapp",
+    "resolved": "/api/v1/webhooks/omnichannel/whatsapp",
+    "originalStatus": 403,
+    "newStatus": 200,
+    "response": "VERIFIED"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/permissions/request",
+    "resolved": "/api/v1/executive/permissions/request",
+    "originalStatus": 400,
+    "newStatus": 200,
+    "response": {
+      "success": true,
+      "message": "Permission request successfully submitted and is pending review."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/webhooks/omnichannel/whatsapp",
+    "resolved": "/api/v1/webhooks/omnichannel/whatsapp",
+    "originalStatus": 404,
+    "newStatus": 200,
+    "response": {
+      "success": true,
+      "message": "Webhook test received"
+    }
+  }
+]

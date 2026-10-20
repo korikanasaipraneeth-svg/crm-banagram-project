@@ -47,6 +47,15 @@ export function useUniversalNotifications() {
     await universalNotificationService.markAllAsRead(activeTenant);
   }, [activeTenant]);
 
+  const markAsDone = useCallback(
+    async (id: string) => {
+      // Optimistic local removal
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+      await universalNotificationService.deleteNotification(id, activeTenant);
+    },
+    [activeTenant]
+  );
+
   const openNotification = useCallback(
     async (notification: CRMNotification) => {
       // 1. Mark as read immediately (completing the unread -> open -> read lifecycle)
@@ -73,6 +82,8 @@ export function useUniversalNotifications() {
     loading,
     markAsRead,
     markAllAsRead,
+    markAsDone,
+    dismissNotification: markAsDone,
     openNotification,
     refresh: loadNotifications,
   };

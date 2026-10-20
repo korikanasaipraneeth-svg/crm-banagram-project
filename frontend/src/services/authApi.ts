@@ -210,50 +210,13 @@ export const authApi = {
           err.message.includes('502') ||
           err.message.includes('ECONNREFUSED'))
       ) {
-        const normalizedEmail = (email || '').trim().toLowerCase();
-        const demoAccounts: Record<string, { role: string; name: string; orgId: string; dept?: string; region?: string }> = {
-          'diana.vance@arsp.internal': { role: 'Platform Admin', name: 'Diana Vance', orgId: 'tenant-acme', dept: 'Executive Infrastructure', region: 'Global' },
-          'arthur.p@acme.com': { role: 'Organization Admin', name: 'Arthur Pendelton', orgId: 'tenant-acme', dept: 'Executive Governance', region: 'North America' },
-          'team.lead@acme.com': { role: 'Team Lead', name: 'Elena Rostova', orgId: 'tenant-acme', dept: 'Direct Commercial Sales', region: 'North America' },
-          'sales.exec@acme.com': { role: 'Sales Executive', name: 'Jordan Hayes', orgId: 'tenant-acme', dept: 'Enterprise Sales', region: 'North America' },
-          'sales.mgr@acme.com': { role: 'Sales Manager', name: 'David Kim', orgId: 'tenant-acme', dept: 'Enterprise Sales', region: 'North America' },
-          'dept.head@acme.com': { role: 'Department Head', name: 'Marcus Sterling', orgId: 'tenant-acme', dept: 'Enterprise Sales & Revenue', region: 'North America' },
-          'regional.mgr@acme.com': { role: 'Regional Manager', name: 'Sophia Chen', orgId: 'tenant-acme', dept: 'Commercial Regional Operations', region: 'North America' },
-          'lokeshashapu@gmail.com': { role: 'Organization Admin', name: 'Ashapu Lokesh', orgId: 'tenant-acme', dept: 'Enterprise Revenue & Strategy', region: 'North America' },
-          'liam.c@acme.com': { role: 'Sales Executive', name: 'Liam Cooper', orgId: 'tenant-acme', dept: 'Direct Commercial Sales', region: 'North America' },
-        };
-        const demo = demoAccounts[normalizedEmail];
-        const isDemoPassword = !password || password === 'Password123!' || password === 'Password123' || password === 'admin' || password === 'password';
-        if (demo && isDemoPassword) {
-          const offlineUser: AuthUser = {
-            id: `u-${normalizedEmail.split('@')[0]}`,
-            organizationId: demo.orgId,
-            name: demo.name,
-            firstName: demo.name.split(' ')[0],
-            lastName: demo.name.split(' ').slice(1).join(' '),
-            email: normalizedEmail,
-            role: demo.role,
-            department: demo.dept,
-            region: demo.region,
-            status: 'Active',
-            createdAt: new Date().toISOString(),
-          };
-          const offlineToken = `offline-demo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-          this.setSession(offlineToken, offlineUser);
-          return {
-            success: true,
-            message: 'Connected via resilient offline demo session.',
-            token: offlineToken,
-            user: offlineUser,
-          };
-        }
-        throw new Error('Unable to connect to the authentication server. Please check connection.');
+        throw new Error('Unable to connect to the authentication server. Please check your network connection.');
       }
       throw err;
     }
   },
 
-  async googleLogin(payload: { email: string; name?: string; idToken?: string }): Promise<AuthResponse & { accountExists?: boolean }> {
+  async googleLogin(payload: { email?: string; name?: string; idToken?: string; accessToken?: string }): Promise<AuthResponse & { accountExists?: boolean }> {
     try {
       const res = await fetch('/api/v1/auth/google', {
         method: 'POST',
@@ -269,6 +232,32 @@ export const authApi = {
       return data || { success: false, message: error || 'Google login failed.' };
     } catch (err: any) {
       throw new Error(err.message || 'Unable to complete Google authentication.');
+    }
+  },
+
+  async getGoogleClientId(): Promise<{ clientId: string; isConfigured: boolean }> {
+    try {
+      const res = await fetch('/api/v1/auth/google-client-id');
+      if (res.ok) {
+        const data = await res.json();
+        return { clientId: data.clientId || '', isConfigured: !!data.isConfigured };
+      }
+    } catch {
+      // fallback
+    }
+    return { clientId: '', isConfigured: false };
+  },
+
+  async setGoogleClientId(clientId: string): Promise<boolean> {
+    try {
+      const res = await fetch('/api/v1/auth/google-client-id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId }),
+      });
+      return res.ok;
+    } catch {
+      return false;
     }
   },
 

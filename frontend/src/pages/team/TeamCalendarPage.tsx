@@ -17,6 +17,7 @@ import {
   CalendarDays
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { sanitizeMeetingUrl } from '../../utils/urlSecurity';
 
 export const TeamCalendarPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -246,10 +247,10 @@ export const TeamCalendarPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {evt.meetingLink && (
+                  {sanitizeMeetingUrl(evt.meetingLink) && (
                     <div className="shrink-0 flex sm:flex-col justify-end gap-2">
                       <a
-                        href={evt.meetingLink}
+                        href={sanitizeMeetingUrl(evt.meetingLink)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-4 py-2 rounded-xl bg-brand-blue hover:bg-blue-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-md shadow-brand-blue/20"

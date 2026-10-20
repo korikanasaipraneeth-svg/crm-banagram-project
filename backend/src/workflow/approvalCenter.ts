@@ -205,6 +205,15 @@ export class ApprovalCenter {
       throw { status: 404, message: 'Approval item not found.' };
     }
 
+    // Multi-tenant check: non-platform-admins can only action their own tenant's approvals
+    if (actor.role !== UserRole.PLATFORM_ADMIN && item.organizationId !== actor.tenantId) {
+      throw {
+        status: 403,
+        code: 'CROSS_TENANT_VIOLATION',
+        message: 'Forbidden: Cannot action approval belonging to another organization.',
+      };
+    }
+
     // Check authorization: must be of sufficient rank to approve
     const actorRank = ROLE_HIERARCHY[actor.role] || 0;
     const requiredRank = ROLE_HIERARCHY[item.assignedApproverRole] || ROLE_HIERARCHY[UserRole.SALES_MANAGER];
@@ -212,6 +221,7 @@ export class ApprovalCenter {
     if (actorRank < requiredRank && actor.role !== UserRole.PLATFORM_ADMIN) {
       throw {
         status: 403,
+        code: 'FORBIDDEN',
         message: `Forbidden: Approver must be at least ${item.assignedApproverRole} to action this item.`,
       };
     }

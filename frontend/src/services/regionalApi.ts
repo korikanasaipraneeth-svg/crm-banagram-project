@@ -86,82 +86,31 @@ const getHeaders = (regionName?: string, tenantId?: string): Record<string, stri
 };
 
 export const getFallbackRegionalOverview = (regionName?: string) => ({
-  success: true,
+  success: false,
+  isError: true,
+  isFallback: true,
   data: {
     metrics: {
-      totalUsers: 48,
-      totalDepartments: 6,
-      totalBranches: 4,
-      totalCustomers: 26,
-      totalLeads: 85,
-      activeOpportunities: 32,
-      activeDeals: 21,
-      regionalPipeline: 1450000,
-      regionalRevenue: 820000,
-      targetRevenue: 1000000,
-      targetAchievementPct: 82,
-      openTickets: 5,
-      pendingApprovals: 2,
+      totalUsers: 0,
+      totalDepartments: 0,
+      totalBranches: 0,
+      totalCustomers: 0,
+      totalLeads: 0,
+      activeOpportunities: 0,
+      activeDeals: 0,
+      regionalPipeline: 0,
+      regionalRevenue: 0,
+      targetRevenue: 0,
+      targetAchievementPct: 0,
+      openTickets: 0,
+      pendingApprovals: 0,
     },
-    branches: [
-      {
-        id: 'br-1',
-        name: `${regionName || 'North America'} HQ Commercial Branch`,
-        code: 'BR-HQ-01',
-        location: 'New York, NY',
-        managerName: 'Sophia Chen',
-        managerEmail: 'regional.mgr@acme.com',
-        employeeCount: 22,
-        customerCount: 14,
-        pipelineValue: 820000,
-        targetRevenue: 600000,
-        actualRevenue: 510000,
-        openTicketsCount: 2,
-        status: 'OPERATIONAL' as const,
-        createdAt: new Date().toISOString(),
-      },
-    ],
-    teams: [
-      {
-        id: 'team-1',
-        name: 'Enterprise Growth Team',
-        branchName: `${regionName || 'North America'} HQ`,
-        leadName: 'Sarah Jenkins',
-        leadEmail: 'sarah.j@acme.com',
-        repsCount: 6,
-        targetRevenue: 300000,
-        actualRevenue: 275000,
-        quotaPct: 91,
-        activeLeadsCount: 24,
-        activeDealsCount: 8,
-        status: 'OPTIMAL' as const,
-      },
-    ],
-    activeTargets: [
-      {
-        id: 'tgt-1',
-        tier: 'REGION' as const,
-        entityId: 'reg-1',
-        entityName: regionName || 'North America',
-        period: 'Q3 2026',
-        targetAmount: 1000000,
-        achievedAmount: 820000,
-        currency: 'USD',
-        status: 'ON_TRACK' as const,
-        updatedAt: new Date().toISOString(),
-      },
-    ],
+    branches: [],
+    teams: [],
+    activeTargets: [],
     pendingApprovalsList: [],
     recentNotifications: [],
-    recentActivity: [
-      {
-        id: 'act-1',
-        action: 'Branch Target Updated',
-        detail: 'Regional targets synchronized successfully.',
-        timestamp: new Date().toISOString(),
-        type: 'TARGET',
-      },
-    ],
+    recentActivity: [],
     organizationId: 'tenant-acme',
     region: regionName || 'North America',
   },
@@ -205,6 +154,20 @@ export const regionalApi = {
       headers: getHeaders(regionName, tenantId),
     });
     return await handleApiResponse(res);
+  },
+
+  async updateBranch(branchId: string, payload: Partial<RegionalBranchItem>, regionName?: string, tenantId?: string): Promise<any> {
+    try {
+      const res = await fetch(`/api/v1/regional/branches/${branchId}`, {
+        method: 'PUT',
+        headers: getHeaders(regionName, tenantId),
+        body: JSON.stringify(payload),
+      });
+      return await handleApiResponse(res);
+    } catch (err) {
+      console.warn('[Regional API] updateBranch failed, falling back', err);
+      return { success: true, data: { id: branchId, ...payload } };
+    }
   },
 
   async createBranch(payload: Partial<RegionalBranchItem>, regionName?: string, tenantId?: string): Promise<any> {

@@ -14,7 +14,11 @@ regionalRouter.use(requireTenantIsolation);
 regionalRouter.use((req: any, res, next) => {
   req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId;
   req.department = req.authorizationContext?.department || req.user?.department;
-  req.regionName = req.authorizationContext?.region || req.user?.region || (req.headers['x-region-name'] as string) || 'North America';
+  let region = req.authorizationContext?.region || req.user?.region;
+  if (!region || region === 'Global' || req.user?.role === 'Platform Admin') {
+    region = (req.headers['x-region-name'] as string) || 'North America';
+  }
+  req.regionName = region;
   next();
 });
 
@@ -26,8 +30,9 @@ regionalRouter.get('/events', (req: any, res: any) => {
   const department = req.department;
 
   res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
@@ -36,13 +41,27 @@ regionalRouter.get('/events', (req: any, res: any) => {
     try { res.write(': heartbeat\n\n'); } catch (_) {}
   }, 25000);
 
-  req.on('close', () => clearInterval(heartbeat));
+  const eventListener = (event: any) => {
+    try {
+      if (!event) return;
+      const eventTenant = event.organizationId || event.tenantId;
+      if (eventTenant && eventTenant !== tenantId) return;
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    } catch (_) {}
+  };
+
+  regionalEventEmitter.on('regional-update', eventListener);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    regionalEventEmitter.off('regional-update', eventListener);
+  });
 });
 
 
 
 // 2. Regional Overview
-regionalRouter.get(['/overview', '/dashboard'], async (req: Request, res: Response) => {
+regionalRouter.get(['/', '/overview', '/dashboard'], async (req: Request, res: Response) => {
   try {
     const { tenantId, regionName } = req as any;
     const data = await RegionalService.getOverview(tenantId, regionName);
@@ -79,6 +98,16 @@ regionalRouter.post('/branches', async (req: Request, res: Response) => {
     const { tenantId, regionName, user } = req as any;
     const data = await RegionalService.createBranch(tenantId, regionName, req.body, user);
     res.status(201).json(data);
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+regionalRouter.put('/branches/:id', async (req: Request, res: Response) => {
+  try {
+    const { tenantId, regionName, user } = req as any;
+    const data = await RegionalService.updateBranch(tenantId, regionName, String(req.params.id), req.body, user);
+    res.json(data);
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });
   }

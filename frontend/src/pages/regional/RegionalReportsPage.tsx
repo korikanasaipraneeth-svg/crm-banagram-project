@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { exportToCsv } from '../../utils/exportUtils';
 
 export const RegionalReportsPage: React.FC = () => {
   const { currentUser, tenantId: authTenantId } = useAuth();
@@ -41,16 +42,15 @@ export const RegionalReportsPage: React.FC = () => {
   }, [period, regionName, tenantId]);
 
   const handleExport = () => {
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + "Branch,Pipeline,Revenue,Target,Attainment\n"
-      + (data?.branchPerformance || []).map((b: any) => `"${b.branch}",${b.pipeline},${b.revenue},${b.target},${b.attainment}%`).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `regional_report_${regionName.toLowerCase().replace(/\s+/g, '_')}_${period}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const headers = ['Branch', 'Pipeline', 'Revenue', 'Target', 'Attainment'];
+    const rows = (data?.branchPerformance || []).map((b: any) => [
+      b.branch || 'Unknown Branch',
+      b.pipeline || 0,
+      b.revenue || 0,
+      b.target || 0,
+      `${b.attainment || 0}%`,
+    ]);
+    exportToCsv(`regional_report_${regionName.toLowerCase().replace(/\s+/g, '_')}_${period}.csv`, headers, rows);
   };
 
   const branchPerf = data?.branchPerformance || [];

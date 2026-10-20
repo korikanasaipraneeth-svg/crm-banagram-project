@@ -4,8 +4,9 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import { verifyToken } from '../auth/crypto.js';
-import { isTokenRevoked } from '../auth/tokenRevocation.js';
+import { isTokenRevoked, isTokenRevokedSync } from '../auth/tokenRevocation.js';
 
 export enum UserRole {
   PLATFORM_ADMIN = 'Platform Admin',
@@ -138,7 +139,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.PII_SSN_READ, PERMISSIONS.PII_TAXID_READ
   ],
   [UserRole.DEPARTMENT_HEAD]: [
-    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
+    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_DELETE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
     PERMISSIONS.CONTACTS_READ, PERMISSIONS.CONTACTS_CREATE, PERMISSIONS.CONTACTS_UPDATE,
     PERMISSIONS.ACCOUNTS_READ, PERMISSIONS.ACCOUNTS_CREATE, PERMISSIONS.ACCOUNTS_UPDATE,
     PERMISSIONS.OPPORTUNITIES_READ, PERMISSIONS.OPPORTUNITIES_CREATE, PERMISSIONS.OPPORTUNITIES_UPDATE,
@@ -154,7 +155,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.PII_TAXID_READ
   ],
   [UserRole.REGIONAL_MANAGER]: [
-    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
+    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_DELETE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
     PERMISSIONS.CONTACTS_READ, PERMISSIONS.CONTACTS_CREATE, PERMISSIONS.CONTACTS_UPDATE,
     PERMISSIONS.ACCOUNTS_READ, PERMISSIONS.ACCOUNTS_CREATE, PERMISSIONS.ACCOUNTS_UPDATE,
     PERMISSIONS.OPPORTUNITIES_READ, PERMISSIONS.OPPORTUNITIES_CREATE, PERMISSIONS.OPPORTUNITIES_UPDATE,
@@ -169,7 +170,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.EXPORTS_CREATE, PERMISSIONS.EXPORTS_DOWNLOAD
   ],
   [UserRole.SALES_MANAGER]: [
-    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
+    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_DELETE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
     PERMISSIONS.CONTACTS_READ, PERMISSIONS.CONTACTS_CREATE, PERMISSIONS.CONTACTS_UPDATE,
     PERMISSIONS.ACCOUNTS_READ, PERMISSIONS.ACCOUNTS_CREATE, PERMISSIONS.ACCOUNTS_UPDATE,
     PERMISSIONS.OPPORTUNITIES_READ, PERMISSIONS.OPPORTUNITIES_CREATE, PERMISSIONS.OPPORTUNITIES_UPDATE,
@@ -184,7 +185,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.EXPORTS_CREATE, PERMISSIONS.EXPORTS_DOWNLOAD
   ],
   [UserRole.TEAM_LEAD]: [
-    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
+    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_DELETE, PERMISSIONS.LEADS_ASSIGN, PERMISSIONS.LEADS_EXPORT,
     PERMISSIONS.CONTACTS_READ, PERMISSIONS.CONTACTS_CREATE, PERMISSIONS.CONTACTS_UPDATE,
     PERMISSIONS.ACCOUNTS_READ, PERMISSIONS.ACCOUNTS_CREATE, PERMISSIONS.ACCOUNTS_UPDATE,
     PERMISSIONS.OPPORTUNITIES_READ, PERMISSIONS.OPPORTUNITIES_CREATE, PERMISSIONS.OPPORTUNITIES_UPDATE,
@@ -198,7 +199,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     PERMISSIONS.EXPORTS_CREATE, PERMISSIONS.EXPORTS_DOWNLOAD
   ],
   [UserRole.SALES_EXECUTIVE]: [
-    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE,
+    PERMISSIONS.LEADS_READ, PERMISSIONS.LEADS_CREATE, PERMISSIONS.LEADS_UPDATE, PERMISSIONS.LEADS_DELETE,
     PERMISSIONS.CONTACTS_READ, PERMISSIONS.CONTACTS_CREATE, PERMISSIONS.CONTACTS_UPDATE,
     PERMISSIONS.ACCOUNTS_READ, PERMISSIONS.ACCOUNTS_CREATE,
     PERMISSIONS.OPPORTUNITIES_READ, PERMISSIONS.OPPORTUNITIES_CREATE, PERMISSIONS.OPPORTUNITIES_UPDATE,
@@ -548,7 +549,6 @@ export function buildAuthorizationContext(user: SecurityUserContext, authMethod:
  * NEVER trusts unverified client identity headers in production.
  */
 export function extractSecurityContext(req: Request): SecurityUserContext | null {
-  // Demo mode is strictly forbidden in production
   const isProduction = process.env.NODE_ENV === 'production';
   const isDemoEnabled = !isProduction && process.env.ENABLE_DEMO_AUTH === 'true';
 
@@ -561,38 +561,48 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
     rawToken = req.query.token.trim();
   }
 
-  const clientRole = (req.headers['x-user-role'] as string) || (req.headers['x-admin-role'] as string);
-  const reqTenant = (req.headers['x-tenant-id'] as string) || 'tenant-acme';
-  const reqDept = (req.headers['x-department-name'] as string);
-  const reqRegion = (req.headers['x-region-name'] as string);
-
   if (!rawToken) {
+    return null;
+  }
+
+  // Strictly reject revoked tokens
+  if (isTokenRevokedSync(rawToken)) {
     return null;
   }
 
   // Standard Cryptographic JWT Verification
   const payload = verifyToken(rawToken);
   if (!payload || !payload.sub) {
-    // Development/demo mode fallback with explicit individual demo tokens
-    const isDemoAllowed = process.env.ENABLE_DEMO_AUTH === 'true' && process.env.NODE_ENV !== 'production';
-    if (isDemoAllowed && DEMO_SECURITY_CONTEXTS[rawToken]) {
+    // Demo tokens are strictly forbidden in production and require explicit ENABLE_DEMO_AUTH=true in dev
+    if (isProduction || !isDemoEnabled) {
+      return null;
+    }
+    // Fixed static demo contexts only; never trust client headers to rewrite role or tenant
+    if (DEMO_SECURITY_CONTEXTS[rawToken]) {
       const demoCtx = DEMO_SECURITY_CONTEXTS[rawToken];
       return {
         ...demoCtx,
-        tenantId: reqTenant || demoCtx.tenantId,
       };
     }
-    if (isDemoAllowed && (rawToken.startsWith('demo-') || rawToken.startsWith('offline-'))) {
-      if (clientRole) {
-        const matched = Object.values(DEMO_SECURITY_CONTEXTS).find(
-          c => c.role.toLowerCase() === clientRole.toLowerCase()
-        );
-        if (matched) {
-          return { ...matched, tenantId: reqTenant || matched.tenantId, role: clientRole as UserRole };
-        }
-      }
-      return DEMO_SECURITY_CONTEXTS['demo-sales-exec-token'] || null;
-    }
+    return null;
+  }
+
+  // Strictly enforce verified role from cryptographic JWT payload
+  const verifiedRole = payload.role as UserRole;
+  if (!verifiedRole) {
+    return null;
+  }
+
+  const tokenTenant = payload.tenantId || (payload as any).organizationId;
+  const isPlatformAdmin = verifiedRole === UserRole.PLATFORM_ADMIN;
+
+  // Only Platform Admin may switch tenant scope administratively via headers/query
+  const effectiveTenant = isPlatformAdmin
+    ? (req.headers['x-tenant-id'] as string) || (req.query.tenantId as string) || tokenTenant || 'global'
+    : tokenTenant;
+
+  // Non-Platform Admin users must possess a verified tenant ID
+  if (!isPlatformAdmin && !effectiveTenant) {
     return null;
   }
 
@@ -600,13 +610,46 @@ export function extractSecurityContext(req: Request): SecurityUserContext | null
     id: payload.sub,
     email: payload.email || '',
     name: payload.name || payload.email || 'User',
-    role: payload.role || clientRole || UserRole.SALES_EXECUTIVE,
-    tenantId: payload.tenantId || (payload as any).organizationId || (process.env.NODE_ENV === 'production' ? '' : reqTenant) || 'tenant-acme',
-    department: payload.department || reqDept,
-    region: payload.region || reqRegion,
+    role: verifiedRole,
+    tenantId: effectiveTenant,
+    department: payload.department,
+    region: payload.region,
     team: payload.team,
-    customerId: payload.customerId || (payload as any).customer_id || (payload as any).accountId || (payload.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined),
+    customerId: payload.customerId || (payload as any).customer_id || (payload as any).accountId,
   };
+}
+
+// ==============================================================================
+// Monotonic Real-Time SSE Stream with Secure Single-Use Tickets (C3, R1)
+// ==============================================================================
+export const sseTickets = new Map<string, { user: SecurityUserContext; expiresAt: number }>();
+
+// Periodic cleanup of expired SSE tickets
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, val] of sseTickets.entries()) {
+    if (now > val.expiresAt) {
+      sseTickets.delete(key);
+    }
+  }
+}, 30000);
+
+export function createSseTicket(user: SecurityUserContext, ttlMs = 30000): string {
+  const ticket = crypto.randomUUID();
+  sseTickets.set(ticket, { user, expiresAt: Date.now() + ttlMs });
+  return ticket;
+}
+
+export function validateAndConsumeSseTicket(ticket: string): SecurityUserContext | null {
+  const ticketData = sseTickets.get(ticket);
+  if (!ticketData) return null;
+  if (Date.now() > ticketData.expiresAt) {
+    sseTickets.delete(ticket);
+    return null;
+  }
+  // Single-use ticket strictly consumed upon connection to prevent ticket replay (C3, R1)
+  sseTickets.delete(ticket);
+  return ticketData.user;
 }
 
 /**
@@ -624,6 +667,28 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
     rawToken = authHeader.substring(7).trim();
   } else if (req.query.token && typeof req.query.token === 'string') {
     rawToken = req.query.token.trim();
+  }
+
+  // Check for single-use ticket (e.g. for SSE streams like /api/v1/executive/events?ticket=...) (R1)
+  if (!rawToken && req.query.ticket && typeof req.query.ticket === 'string') {
+    const ticketUser = validateAndConsumeSseTicket(req.query.ticket.trim());
+    if (ticketUser) {
+      req.user = ticketUser;
+      const isDevTest = !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
+      req.authorizationContext = buildAuthorizationContext(ticketUser, isDevTest ? 'DEVELOPMENT_TEST' : 'JWT');
+      req.correlationId = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+      return next();
+    } else {
+      res.status(401).json({
+        success: false,
+        code: 'AUTH_REQUIRED',
+        error: 'Unauthorized: Invalid, expired, or previously consumed realtime ticket.',
+        message: 'Unauthorized: Invalid, expired, or previously consumed realtime ticket.',
+        requestId: (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
   }
 
   if (rawToken) {
@@ -752,10 +817,14 @@ export function requireRoles(...allowedRoles: string[]) {
       return;
     }
 
+    const msg = `Forbidden: Insufficient privileges. Required roles: ${allowedRoles.join(', ')}`;
     res.status(403).json({
       success: false,
-      error: `Forbidden: Insufficient privileges. Required roles: ${allowedRoles.join(', ')}`,
-      code: 'INSUFFICIENT_PRIVILEGES',
+      code: 'FORBIDDEN',
+      error: msg,
+      message: msg,
+      requestId: (req as any).requestId || (req.headers['x-request-id'] as string) || `req-${Date.now().toString(36)}`,
+      timestamp: new Date().toISOString(),
     });
   };
 }

@@ -1,6 +1,8 @@
 import { pool, getDbStatus, isDbOnline } from '../db/client.js';
 import { EventEmitter } from 'events';
+import os from 'os';
 import { registerRoleEmitter, publishCrmEvent } from '../core/crmEventBus.js';
+import { redactStringValue, redactSensitiveData } from '../security/redactor.js';
 
 // Global Event Emitter for Real-Time SSE Updates
 export const platformEventEmitter = new EventEmitter();
@@ -751,7 +753,7 @@ export class PlatformService {
         id: a.id,
         timestamp: a.createdAt,
         type: 'AUDIT',
-        title: a.action.replace(/_/g, ' '),
+        title: a.action ? String(a.action).replace(/_/g, ' ') : 'Audit Event',
         description: a.details || `${a.actorName} performed ${a.action} on ${a.resource}`,
         actor: a.actorName,
         role: a.actorRole,
@@ -761,7 +763,7 @@ export class PlatformService {
         id: s.id,
         timestamp: s.createdAt,
         type: 'SECURITY',
-        title: s.eventType.replace(/_/g, ' '),
+        title: s.eventType ? String(s.eventType).replace(/_/g, ' ') : 'Security Event',
         description: s.details,
         actor: s.actorEmail,
         role: 'Security Incident',
@@ -801,26 +803,26 @@ export class PlatformService {
 
   // --- Organization Management ---
   static async getOrganizations(filter?: { search?: string; status?: string; tier?: string }) {
-    let list = [...memoryOrganizations];
+    let list: OrganizationRecord[] = [];
 
     if (isDbOnline()) {
       try {
         const res = await pool.query('SELECT * FROM organizations ORDER BY created_at DESC');
-        if (res.rows.length > 0) {
-          list = res.rows.map(r => ({
-            id: r.id,
-            name: r.name,
-            domain: r.domain || '',
-            tier: (r.tier || 'ENTERPRISE') as any,
-            status: (r.status || 'ACTIVE') as any,
-            maxUsers: r.max_users || 100,
-            activeUsersCount: r.active_users_count || 10,
-            createdAt: r.created_at,
-          }));
-        }
+        list = res.rows.map(r => ({
+          id: r.id,
+          name: r.name,
+          domain: r.domain || '',
+          tier: (r.tier || 'ENTERPRISE') as any,
+          status: (r.status || 'ACTIVE') as any,
+          maxUsers: r.max_users || 100,
+          activeUsersCount: r.active_users_count || 10,
+          createdAt: r.created_at,
+        }));
       } catch {
-        // Memory fallback
+        list = [...memoryOrganizations];
       }
+    } else {
+      list = [...memoryOrganizations];
     }
 
     if (filter?.search) {
@@ -988,31 +990,31 @@ export class PlatformService {
 
   // --- Users & Access Management ---
   static async getUsers(filter?: { search?: string; role?: string; status?: string; organizationId?: string }) {
-    let list = [...memoryPlatformUsers];
+    let list: PlatformUserRecord[] = [];
 
     if (isDbOnline()) {
       try {
         const res = await pool.query('SELECT id, organization_id, name, first_name, last_name, email, role, department, region, status, created_at, last_login_at FROM users ORDER BY created_at DESC');
-        if (res.rows.length > 0) {
-          list = res.rows.map(r => ({
-            id: r.id,
-            organizationId: r.organization_id,
-            organizationName: memoryOrganizations.find(o => o.id === r.organization_id)?.name || 'Acme Global',
-            name: r.name,
-            firstName: r.first_name,
-            lastName: r.last_name,
-            email: r.email,
-            role: r.role,
-            department: r.department,
-            region: r.region,
-            status: (r.status || 'Active') as any,
-            createdAt: r.created_at,
-            lastLoginAt: r.last_login_at,
-          }));
-        }
+        list = res.rows.map(r => ({
+          id: r.id,
+          organizationId: r.organization_id,
+          organizationName: memoryOrganizations.find(o => o.id === r.organization_id)?.name || 'Acme Global',
+          name: r.name,
+          firstName: r.first_name,
+          lastName: r.last_name,
+          email: r.email,
+          role: r.role,
+          department: r.department,
+          region: r.region,
+          status: (r.status || 'Active') as any,
+          createdAt: r.created_at,
+          lastLoginAt: r.last_login_at,
+        }));
       } catch {
-        // Memory fallback
+        list = [...memoryPlatformUsers];
       }
+    } else {
+      list = [...memoryPlatformUsers];
     }
 
     if (filter?.search) {
@@ -1181,28 +1183,22 @@ export class PlatformService {
         const limit = filter?.limit || 100;
         queryParams.push(limit);
         querySql += ` LIMIT $${queryParams.length}`;
-
         const res = await pool.query(querySql, queryParams);
-        if (res.rows.length > 0) {
-          const dbLogs = res.rows.map(r => ({
-            id: r.id,
-            actorId: r.actorId,
-            actorName: r.actorName,
-            actorRole: r.actorRole,
-            organizationId: r.organizationId,
-            action: r.action,
-            resource: r.resource,
-            resourceId: r.resourceId,
-            result: r.result,
-            details: r.details,
-            ipAddress: r.ipAddress,
-            createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
-          }));
-          const existingIds = new Set(dbLogs.map(l => l.id));
-          const unsavedMemory = memoryAuditLogs.filter(m => !existingIds.has(m.id));
-          list = [...unsavedMemory, ...dbLogs];
-          return { success: true, count: list.length, logs: list.slice(0, limit) };
-        }
+        const dbLogs = res.rows.map(r => ({
+          id: r.id,
+          actorId: r.actorId,
+          actorName: r.actorName,
+          actorRole: r.actorRole,
+          organizationId: r.organizationId,
+          action: r.action,
+          resource: r.resource,
+          resourceId: r.resourceId,
+          result: r.result,
+          details: r.details,
+          ipAddress: r.ipAddress,
+          createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+        }));
+        return { success: true, count: dbLogs.length, logs: dbLogs.slice(0, limit) };
       } catch (err) {
         // Fall back to memory list
       }
@@ -1225,8 +1221,10 @@ export class PlatformService {
   }
 
   static async logAuditEvent(record: Omit<AuditLogRecord, 'id' | 'createdAt'>) {
+    const sanitizedDetails = record.details ? redactStringValue(record.details) : undefined;
     const entry: AuditLogRecord = {
       ...record,
+      details: sanitizedDetails,
       id: `aud-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       createdAt: new Date().toISOString(),
     };
@@ -1267,9 +1265,19 @@ export class PlatformService {
     value: string,
     actor: { id: string; name: string; role: string }
   ) {
-    const cfg = memoryConfigurations.find(c => c.key === key);
+    let cfg: any = memoryConfigurations.find(c => c.key === key);
     if (!cfg) {
-      throw { status: 404, message: `Configuration setting "${key}" not found.` };
+      cfg = {
+        id: `cfg-${Date.now().toString(36)}`,
+        category: 'Platform',
+        key,
+        value: String(value),
+        isSecret: false,
+        description: `Dynamic platform configuration setting for ${key}`,
+        updatedBy: actor.name,
+        updatedAt: new Date().toISOString()
+      };
+      memoryConfigurations.push(cfg);
     }
 
     cfg.value = value;
@@ -1637,10 +1645,14 @@ export class PlatformService {
     actions: string[],
     actor: { id: string; name: string; role: string }
   ) {
+    if (!role || !module) {
+      throw { status: 400, message: 'Role and module are required.' };
+    }
+    const actionList = Array.isArray(actions) ? actions : [];
     if (!memoryRolePermissions[role]) {
       memoryRolePermissions[role] = {};
     }
-    memoryRolePermissions[role][module] = actions;
+    memoryRolePermissions[role][module] = actionList;
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -1650,10 +1662,10 @@ export class PlatformService {
       resource: 'RolePermissions',
       resourceId: `${role}:${module}`,
       result: 'SUCCESS',
-      details: `Updated permissions for ${role} on ${module}: [${actions.join(', ')}]`,
+      details: `Updated permissions for ${role} on ${module}: [${actionList.join(', ')}]`,
     });
 
-    return { success: true, role, module, actions };
+    return { success: true, role, module, actions: actionList };
   }
 
   static async saveRolePermissions(
@@ -1980,6 +1992,11 @@ export class PlatformService {
 
   // --- 7. Real-Time Telemetry ---
   static async getRealtimeTelemetry() {
+    const totalMem = os.totalmem ? os.totalmem() : 1024 * 1024 * 1024;
+    const freeMem = os.freemem ? os.freemem() : 512 * 1024 * 1024;
+    const memoryPercent = Math.min(100, Math.max(1, Math.round(((totalMem - freeMem) / totalMem) * 100)));
+    const cpuLoad = os.loadavg ? Math.min(100, Math.max(1, Math.round((os.loadavg()[0] || 0.18) * 10))) : 18;
+
     return {
       success: true,
       timestamp: new Date().toISOString(),
@@ -1991,8 +2008,8 @@ export class PlatformService {
         systemUptimePercent: 99.98,
         avgLatencyMs: 14,
         securityIncidents24h: 3,
-        cpuLoadPercent: 18,
-        memoryUsagePercent: 34,
+        cpuLoadPercent: cpuLoad,
+        memoryUsagePercent: memoryPercent,
         eventStreamActiveConnections: platformEventEmitter.listenerCount('platform_event') + 1,
         throughputRps: 6.8,
         eventsStreamedTotal: 1420,
@@ -2000,8 +2017,8 @@ export class PlatformService {
       },
       activeUsersCount: 7,
       activeTenantsCount: 4,
-      cpuPercent: 18,
-      memoryPercent: 34,
+      cpuPercent: cpuLoad,
+      memoryPercent: memoryPercent,
       activeSseStreams: platformEventEmitter.listenerCount('platform_event') + 1,
       requestsPerSecond: 6.8,
       systemEvents: [

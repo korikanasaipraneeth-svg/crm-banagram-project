@@ -250,13 +250,13 @@ export const LeadsPage: React.FC = () => {
   const leadExportRows = filteredLeads.map(l => [
     `${l.firstName} ${l.lastName}`,
     l.company,
-    l.title,
+    l.title || '',
     l.email,
-    l.phone,
+    l.phone || '',
     l.source,
     l.status,
-    l.aiScore,
-    l.assignedToName,
+    l.aiScore ?? 0,
+    l.assignedToName || '',
   ]);
 
   const filterConfigs: FilterConfig[] = [

@@ -58,9 +58,10 @@ export const createRateLimiter = (options: RateLimitOptions = {}) => {
   const windowMs = options.windowMs || 60 * 1000; // Default 1 minute
   const max = options.max || (process.env.NODE_ENV === 'production' ? 300 : 5000);
   const endpointName = options.endpointName || 'general';
-
   return (req: ExtendedRequest, res: Response, next: NextFunction): void => {
-    const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
+    // Use Express's validated client IP (which respects app.set('trust proxy'))
+    // Never trust raw, unverified client-supplied X-Forwarded-For headers to prevent rate-limit bypass spoofing (H-04)
+    const ip = req.ip || req.socket?.remoteAddress || '127.0.0.1';
     const key = `rl:${endpointName}:${ip}`;
     const now = Date.now();
 
@@ -73,18 +74,20 @@ export const createRateLimiter = (options: RateLimitOptions = {}) => {
       record.count++;
     }
 
+    const retryAfterSeconds = Math.max(1, Math.ceil((record.resetTime - now) / 1000));
+
     res.setHeader('X-RateLimit-Limit', max);
     res.setHeader('X-RateLimit-Remaining', Math.max(0, max - record.count));
     res.setHeader('X-RateLimit-Reset', Math.ceil(record.resetTime / 1000));
 
     if (record.count > max) {
+      res.setHeader('Retry-After', retryAfterSeconds);
       res.status(429).json({
         success: false,
-        error: {
-          code: 'TOO_MANY_REQUESTS',
-          message: `Too many requests for ${endpointName}. Please slow down and try again later.`,
-          retryAfterSeconds: Math.ceil((record.resetTime - now) / 1000),
-        },
+        code: 'TOO_MANY_REQUESTS',
+        error: `Too many requests for ${endpointName}. Please slow down and try again later.`,
+        message: `Too many requests for ${endpointName}. Please slow down and try again later.`,
+        retryAfterSeconds,
         meta: {
           requestId: req.requestId || 'REQ-UNKNOWN',
           timestamp: new Date().toISOString(),

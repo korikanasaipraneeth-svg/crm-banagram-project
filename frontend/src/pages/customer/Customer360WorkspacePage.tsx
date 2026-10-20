@@ -968,9 +968,7 @@ export const Customer360WorkspacePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {customerAccountApi.getCatalog().then ? (
-              <div className="col-span-2 text-center py-6 text-xs text-slate-400">Available products loaded from central catalog.</div>
-            ) : null}
+            <div className="col-span-2 text-center py-6 text-xs text-slate-400">Available products loaded from central catalog.</div>
           </div>
         </div>
       )}

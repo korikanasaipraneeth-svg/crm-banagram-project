@@ -10,6 +10,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  envDir: fileURLToPath(new URL('..', import.meta.url)),
   server: {
     host: true,
     port: 3000,
@@ -95,19 +96,28 @@ export default defineConfig({
             return 'vendor-libs';
           }
 
-          const normalized = id.replace(/\\/g, '/');
-          if (normalized.includes('/src/pages/platform/')) return 'chunk-pages-platform';
-          if (normalized.includes('/src/pages/orgadmin/')) return 'chunk-pages-orgadmin';
-          if (normalized.includes('/src/pages/department/')) return 'chunk-pages-department';
-          if (normalized.includes('/src/pages/regional/')) return 'chunk-pages-regional';
-          if (normalized.includes('/src/pages/sales/')) return 'chunk-pages-sales';
-          if (normalized.includes('/src/pages/team/')) return 'chunk-pages-team';
-          if (normalized.includes('/src/pages/executive/')) return 'chunk-pages-executive';
-          if (normalized.includes('/src/pages/customer/')) return 'chunk-pages-customer';
-          if (normalized.includes('/src/pages/dashboards/')) return 'chunk-pages-dashboards';
-          if (normalized.includes('/src/pages/modules/')) return 'chunk-pages-modules';
-          if (normalized.includes('/src/components/analytics/')) return 'chunk-analytics';
-          if (normalized.includes('/src/components/ai/')) return 'chunk-ai';
+          const lower = id.replace(/\\/g, '/').toLowerCase();
+          if (lower.includes('/src/pages/auth/')) return 'chunk-pages-auth';
+          if (lower.includes('/src/pages/landingpage')) return 'chunk-pages-landing';
+          if (lower.includes('/src/components/search/')) return 'chunk-search';
+          if (lower.includes('/src/pages/platform/')) return 'chunk-pages-platform';
+          if (lower.includes('/src/pages/orgadmin/')) return 'chunk-pages-orgadmin';
+          if (lower.includes('/src/pages/department/')) return 'chunk-pages-department';
+          if (lower.includes('/src/pages/regional/')) return 'chunk-pages-regional';
+          if (lower.includes('/src/pages/sales/')) return 'chunk-pages-sales';
+          if (lower.includes('/src/pages/team/')) return 'chunk-pages-team';
+          if (lower.includes('/src/pages/executive/')) return 'chunk-pages-executive';
+          if (lower.includes('/src/pages/customer/')) return 'chunk-pages-customer';
+          if (lower.includes('/src/pages/dashboards/customerportal')) return 'chunk-pages-dashboards-customer';
+          if (lower.includes('/src/pages/dashboards/orgadmindashboard')) return 'chunk-pages-dashboards-orgadmin';
+          if (lower.includes('/src/pages/dashboards/platformadmindashboard')) return 'chunk-pages-dashboards-platform';
+          if (lower.includes('/src/pages/dashboards/salesexecutivedashboard')) return 'chunk-pages-dashboards-sales';
+          if (lower.includes('/src/pages/dashboards/')) return 'chunk-pages-dashboards';
+          if (lower.includes('/src/pages/modules/')) return 'chunk-pages-modules';
+          if (lower.includes('/src/components/crm/')) return 'chunk-components-crm';
+          if (lower.includes('/src/components/navigation/')) return 'chunk-navigation';
+          if (lower.includes('/src/components/analytics/')) return 'chunk-analytics';
+          if (lower.includes('/src/components/ai/')) return 'chunk-ai';
         },
       },
     },

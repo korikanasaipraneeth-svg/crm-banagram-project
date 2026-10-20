@@ -16,7 +16,7 @@ import {
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 
-import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { exportToCsv, exportToExcel, exportToPdf } from '../../utils/exportUtils';
 
 export const DeptAuditLogsPage: React.FC = () => {
   const { currentUser, tenantId: authTenantId } = useAuth();
@@ -65,7 +65,7 @@ export const DeptAuditLogsPage: React.FC = () => {
         l.status || 'SUCCESS',
         l.ipAddress || ''
       ]);
-      exportToExcel(`Audit_Logs_${deptName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
+      exportToCsv(`Audit_Logs_${deptName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`, headers, rows);
     } finally {
       setTimeout(() => setIsExporting(false), 500);
     }

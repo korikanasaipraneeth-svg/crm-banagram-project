@@ -378,15 +378,15 @@ class CRMStorageService {
           }
           if (event.data?.order) {
             const allOrders = this.getItem<Order[]>(STORAGE_KEYS.ORDERS, this.getFallback(INITIAL_ORDERS, []));
-            if (!allOrders.some(o => o.id === event.data.order.id)) {
-              allOrders.unshift(this.normalizeOrder(event.data.order));
+            if (!allOrders.some(o => o.id === event.data!.order.id)) {
+              allOrders.unshift(this.normalizeOrder(event.data!.order));
               this.setItem(STORAGE_KEYS.ORDERS, allOrders);
             }
           }
           if (event.data?.invoice) {
             const allInvoices = this.getItem<Invoice[]>(STORAGE_KEYS.INVOICES, this.getFallback(INITIAL_INVOICES, []));
-            if (!allInvoices.some(i => i.id === event.data.invoice.id)) {
-              allInvoices.unshift(this.normalizeInvoice(event.data.invoice));
+            if (!allInvoices.some(i => i.id === event.data!.invoice.id)) {
+              allInvoices.unshift(this.normalizeInvoice(event.data!.invoice));
               this.setItem(STORAGE_KEYS.INVOICES, allInvoices);
             }
           }
@@ -1658,7 +1658,7 @@ class CRMStorageService {
       name: dealData.name || `${dealData.customerName || 'Customer'} - ${dealData.productName || 'Product'} Deal`,
       customerId: dealData.customerId || '',
       customerName: dealData.customerName || '',
-      productId: dealData.productId,
+      productId: dealData.productId || '',
       productName: dealData.productName || 'Unknown Product',
       value: dealData.value || 0,
       stage: dealData.stage || 'OPEN',
@@ -2470,6 +2470,18 @@ class CRMStorageService {
     this.setItem(STORAGE_KEYS.NOTIFICATIONS, updated, undefined, tenantId);
     this.notifyListeners({ type: 'NOTIFICATION', data: { allRead: true } });
     return count;
+  }
+
+  deleteNotification(id: string, tenantId?: string): boolean {
+    const defaultNotifs: CRMNotification[] = [];
+    const all = this.getItem<CRMNotification[]>(STORAGE_KEYS.NOTIFICATIONS, defaultNotifs, undefined, tenantId);
+    const filtered = all.filter(n => n.id !== id);
+    if (filtered.length !== all.length) {
+      this.setItem(STORAGE_KEYS.NOTIFICATIONS, filtered, undefined, tenantId);
+      this.notifyListeners({ type: 'NOTIFICATION', data: { id, deleted: true } });
+      return true;
+    }
+    return false;
   }
 
   // --- Tasks ---

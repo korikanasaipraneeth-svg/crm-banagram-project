@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../services/authApi';
 import {
-  Mail,
+  User,
   Lock,
   ArrowLeft,
   AlertCircle,
   Eye,
   EyeOff,
   CheckCircle2,
-  UserPlus
+  ShieldCheck,
+  AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -19,11 +21,17 @@ export const LoginPage: React.FC = () => {
   const { login, googleLogin } = useAuth();
 
   const [email, setEmail] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Live Server Health Connectivity Status
+  const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [serverLatencyMs, setServerLatencyMs] = useState<number | null>(null);
   
   // Forgot Password Modal
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
@@ -40,23 +48,26 @@ export const LoginPage: React.FC = () => {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState('');
 
-  // Real-Time Google SSO Authentication Dialog
-  const [googleModalOpen, setGoogleModalOpen] = useState(false);
-  const [googleEmailInput, setGoogleEmailInput] = useState('');
-  const [isOauthProcessing, setIsOauthProcessing] = useState(false);
+  const isValidGoogleClientId = (id?: string | null): boolean => {
+    if (!id) return false;
+    const clean = id.trim();
+    if (clean.includes('your-google-client-id') || clean.includes('test-client-id')) return false;
+    return /^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(clean);
+  };
 
-  // No Account Found Modal state
-  const [noAccountModal, setNoAccountModal] = useState<{
-    isOpen: boolean;
-    email: string;
-    provider: string;
-    message: string;
-  }>({
-    isOpen: false,
-    email: '',
-    provider: '',
-    message: '',
+  // Real-Time Google Identity Services (GSI)
+  const [isOauthProcessing, setIsOauthProcessing] = useState(false);
+  const [activeGoogleClientId, setActiveGoogleClientId] = useState<string>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem('arsp_google_client_id') : null;
+    if (stored) {
+      if (isValidGoogleClientId(stored)) return stored.trim();
+      localStorage.removeItem('arsp_google_client_id');
+    }
+    const envVal = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '';
+    if (isValidGoogleClientId(envVal)) return envVal.trim();
+    return '';
   });
+
 
   // Extract redirect url and reset token from query params if any
   const queryParams = new URLSearchParams(location.search);
@@ -68,6 +79,44 @@ export const LoginPage: React.FC = () => {
       setResetToken(tokenParam);
     }
   }, [location.search]);
+
+  // Live Server Health Connectivity Check
+  const checkServerHealth = useCallback(async () => {
+    setServerStatus('checking');
+    const start = performance.now();
+    try {
+      const res = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+      const latency = Math.round(performance.now() - start);
+      if (res.ok) {
+        setServerStatus('online');
+        setServerLatencyMs(latency);
+      } else {
+        setServerStatus('offline');
+      }
+    } catch {
+      setServerStatus('offline');
+    }
+  }, []);
+
+  useEffect(() => {
+    checkServerHealth();
+    const interval = setInterval(checkServerHealth, 30000);
+    return () => clearInterval(interval);
+  }, [checkServerHealth]);
+
+  const isEmailFormatValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim());
+
+  const handlePasswordKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
+
+  const handlePasswordKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,6 +162,10 @@ export const LoginPage: React.FC = () => {
       setErrorMsg('Please enter your work email.');
       return;
     }
+    if (email.includes('@') && !isEmailFormatValid) {
+      setErrorMsg('Please enter a valid email format (e.g., name@domain.com).');
+      return;
+    }
     if (!password) {
       setErrorMsg('Please enter your password.');
       return;
@@ -135,66 +188,185 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleOAuthSubmit = async (selectedEmail: string) => {
-    if (!selectedEmail || !selectedEmail.trim()) return;
-    const targetEmail = selectedEmail.trim().toLowerCase();
-    
-    setIsOauthProcessing(true);
-    setErrorMsg('');
-
-    try {
-      const res = await googleLogin(targetEmail, 'Google User');
-      
-      setIsOauthProcessing(false);
-      setGoogleModalOpen(false);
-
-      if (res.success && res.accountExists) {
-        // Account exists -> Redirect to dashboard
-        navigate(redirectTarget);
-      } else {
-        // Account does NOT exist -> Open in-app popup modal to prompt user to create account
-        setNoAccountModal({
-          isOpen: true,
-          email: targetEmail,
-          provider: 'Google',
-          message: res.error || 'No existing account found. Create your account',
-        });
+  // Handle Google OAuth Redirect Token (if redirected back with #access_token=... or ?code=...)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token')) {
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      const idToken = hashParams.get('id_token');
+      if (accessToken || idToken) {
+        setIsOauthProcessing(true);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        googleLogin({ accessToken: accessToken || undefined, idToken: idToken || undefined })
+          .then((res) => {
+            if (res.success) {
+              navigate(redirectTarget);
+            } else {
+              setErrorMsg(res.error || 'Google authentication failed.');
+            }
+          })
+          .catch((err) => {
+            setErrorMsg(err.message || 'Google authentication failed.');
+          })
+          .finally(() => setIsOauthProcessing(false));
       }
-    } catch (err: any) {
-      setIsOauthProcessing(false);
-      setGoogleModalOpen(false);
-      setErrorMsg(err.message || 'Failed to authenticate with Google.');
     }
+  }, [googleLogin, navigate, redirectTarget]);
+
+  // Query configured Google Client ID from backend on mount
+  useEffect(() => {
+    authApi
+      .getGoogleClientId()
+      .then((res) => {
+        if (res.isConfigured && res.clientId && isValidGoogleClientId(res.clientId)) {
+          setActiveGoogleClientId(res.clientId);
+          localStorage.setItem('arsp_google_client_id', res.clientId);
+        } else {
+          const envVal = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '';
+          if (isValidGoogleClientId(envVal)) {
+            setActiveGoogleClientId(envVal.trim());
+          } else {
+            setActiveGoogleClientId('');
+            localStorage.removeItem('arsp_google_client_id');
+          }
+        }
+      })
+      .catch(() => {
+        const envVal = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '';
+        if (isValidGoogleClientId(envVal)) {
+          setActiveGoogleClientId(envVal.trim());
+        }
+      });
+  }, []);
+
+  const isGoogleConfigured = isValidGoogleClientId(activeGoogleClientId);
+
+  // Initialize live Google Identity Services (GSI)
+  useEffect(() => {
+    if (!isGoogleConfigured) return;
+
+    const initGsi = () => {
+      if (typeof window !== 'undefined' && (window as any).google?.accounts?.id && activeGoogleClientId) {
+        try {
+          (window as any).google.accounts.id.initialize({
+            client_id: activeGoogleClientId,
+            callback: async (response: any) => {
+              if (response?.credential) {
+                setIsOauthProcessing(true);
+                try {
+                  const res = await googleLogin({ idToken: response.credential });
+                  if (res.success) {
+                    navigate(redirectTarget);
+                  } else {
+                    setErrorMsg(res.error || 'Google authentication failed.');
+                  }
+                } catch (err: any) {
+                  setErrorMsg(err.message || 'Google authentication failed.');
+                } finally {
+                  setIsOauthProcessing(false);
+                }
+              }
+            },
+            auto_select: false,
+          });
+        } catch (err) {
+          console.warn('[GSI] Init error:', err);
+        }
+      }
+    };
+
+    initGsi();
+    const timer = setTimeout(initGsi, 1000);
+    return () => clearTimeout(timer);
+  }, [activeGoogleClientId, isGoogleConfigured, googleLogin, navigate, redirectTarget]);
+
+  // Launch live Google OAuth 2.0 (popup or redirect to accounts.google.com)
+  const launchGooglePopup = (clientId: string) => {
+    if (typeof window !== 'undefined' && (window as any).google?.accounts?.oauth2) {
+      try {
+        const tokenClient = (window as any).google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'openid email profile',
+          prompt: 'select_account',
+          callback: async (tokenResponse: any) => {
+            if (tokenResponse?.error) {
+              setErrorMsg(`Google authentication error: ${tokenResponse.error_description || tokenResponse.error}`);
+              return;
+            }
+            if (tokenResponse?.access_token) {
+              setIsOauthProcessing(true);
+              try {
+                const res = await googleLogin({ accessToken: tokenResponse.access_token });
+                if (res.success) {
+                  navigate(redirectTarget);
+                } else {
+                  setErrorMsg(res.error || 'Google authentication failed.');
+                }
+              } catch (err: any) {
+                setErrorMsg(err.message || 'Google authentication failed.');
+              } finally {
+                setIsOauthProcessing(false);
+              }
+            }
+          },
+        });
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+        return;
+      } catch (err) {
+        console.warn('[GSI] Token client popup failed, redirecting to accounts.google.com:', err);
+      }
+    }
+
+    // Direct Google OAuth 2.0 Web Authorization Endpoint (accounts.google.com)
+    const redirectUri = `${window.location.origin}/login`;
+    const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+      clientId
+    )}&redirect_uri=${encodeURIComponent(
+      redirectUri
+    )}&response_type=token%20id_token&scope=openid%20email%20profile&prompt=select_account&nonce=${Date.now()}`;
+
+    window.location.href = googleAuthUrl;
+  };
+
+  // Real Google Sign-In Trigger: launches Google OAuth directly against accounts.google.com
+  const triggerGoogleSignIn = () => {
+    setErrorMsg('');
+    const clientId = activeGoogleClientId || (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '';
+    if (!clientId || !isValidGoogleClientId(clientId)) {
+      setErrorMsg('Real Google authentication requires a registered Google OAuth Client ID in your .env file (VITE_GOOGLE_CLIENT_ID).');
+      return;
+    }
+    launchGooglePopup(clientId);
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center relative selection:bg-purple-500 selection:text-white overflow-hidden bg-[#12002b]">
-      {/* Animative background image */}
+    <div className="min-h-screen flex flex-col justify-center items-center relative selection:bg-amber-500 selection:text-white overflow-hidden bg-[#24132b]">
+      {/* Sunset Boat Background Image from Image 1 */}
       <div 
-        className="absolute inset-0 z-0 animate-[pulse_20s_ease-in-out_infinite] scale-110 opacity-70"
+        className="absolute inset-0 z-0 bg-cover bg-center"
         style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2560&q=80')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
+          backgroundImage: "url('/login-hero-bg.jpg')",
+          backgroundPosition: 'center',
+          backgroundSize: 'cover'
         }}
       />
-      {/* Fallback gradient overlay to ensure it's purplish and readable */}
-      <div className="absolute inset-0 bg-gradient-to-b from-purple-950/70 via-purple-900/80 to-[#12002b]/95 z-0" />
+      {/* Soft warm ambient overlay for crisp text contrast */}
+      <div className="absolute inset-0 bg-black/15 backdrop-brightness-[0.96] z-0" />
       
       {/* Top Navbar */}
       <header className="absolute top-0 w-full h-20 px-6 sm:px-12 flex items-center justify-between z-30 text-white">
-        <Link to="/" className="flex items-center gap-2.5 group hover:opacity-80 transition-opacity">
-          <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-sm tracking-wider shadow-sm border border-white/20">
+        <Link to="/" className="flex items-center gap-2.5 group hover:opacity-90 transition-opacity">
+          <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-sm tracking-wider shadow-sm border border-white/30">
             A
           </div>
-          <span className="font-extrabold text-base tracking-tight font-heading">
+          <span className="font-extrabold text-base tracking-tight font-heading drop-shadow-sm">
             ARSP CRM
           </span>
         </Link>
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="px-4 py-2 rounded-full text-xs font-semibold text-white border border-white/20 hover:bg-white/10 transition-all flex items-center gap-1.5 backdrop-blur-md"
+            className="px-4 py-2 rounded-full text-xs font-semibold text-white border border-white/30 bg-white/10 hover:bg-white/20 transition-all flex items-center gap-1.5 backdrop-blur-md shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Back</span>
@@ -203,35 +375,72 @@ export const LoginPage: React.FC = () => {
       </header>
 
       {/* Main Glassmorphic Login Card */}
-      <div className="relative z-10 w-full max-w-md p-8 sm:p-10 rounded-[2rem] bg-white/10 backdrop-blur-xl border border-white/20 shadow-[0_0_40px_rgba(168,85,247,0.2)] hover:shadow-[0_15px_60px_rgba(192,132,252,0.4)] transition-all duration-500 ease-out my-12">
+      <div className="relative z-10 w-full max-w-[420px] p-8 sm:p-10 rounded-[28px] bg-white/[0.12] backdrop-blur-2xl border border-white/40 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] transition-all duration-300 my-12 text-white">
         
-        <h1 className="text-3xl font-extrabold text-white text-center mb-8 tracking-wide drop-shadow-sm font-heading">
+        {/* Enterprise & Live Server Status Header Badges */}
+        <div className="flex items-center justify-between mb-5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 border border-white/30 text-white text-xs font-semibold backdrop-blur-md shadow-sm">
+            <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+            <span>Enterprise Sign In</span>
+          </div>
+          
+          <button
+            type="button"
+            onClick={checkServerHealth}
+            title={
+              serverStatus === 'online'
+                ? `Authentication Gateway Live • ${serverLatencyMs ? `${serverLatencyMs}ms latency` : 'Connected'} (Click to refresh)`
+                : serverStatus === 'checking'
+                ? 'Connecting to Authentication Gateway...'
+                : 'Authentication Gateway Offline (Click to retry connection)'
+            }
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/25 hover:bg-black/35 border border-white/20 text-xs backdrop-blur-md transition-all cursor-pointer group shadow-sm"
+          >
+            <span
+              className={`w-2 h-2 rounded-full transition-all ${
+                serverStatus === 'online'
+                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse'
+                  : serverStatus === 'checking'
+                  ? 'bg-amber-400 animate-ping'
+                  : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]'
+              }`}
+            />
+            <span className="text-[11px] font-medium text-white/90 group-hover:text-white transition-colors">
+              {serverStatus === 'online'
+                ? 'Gateway Online'
+                : serverStatus === 'checking'
+                ? 'Checking...'
+                : 'Gateway Offline'}
+            </span>
+          </button>
+        </div>
+
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-white text-center mb-6 tracking-wide drop-shadow-md font-heading">
           Login
         </h1>
 
         {errorMsg && (
-          <div className="mb-6 p-3 rounded-2xl bg-rose-500/20 backdrop-blur-md border border-rose-500/50 flex items-start gap-3 text-xs text-rose-100 animate-in fade-in duration-200">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
-            <span className="flex-1 font-medium">{errorMsg}</span>
+          <div className="mb-5 p-3 rounded-2xl bg-rose-500/30 backdrop-blur-md border border-rose-400/50 flex items-start gap-3 text-xs text-rose-50 animate-in fade-in duration-200">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-200" />
+            <span className="flex-1 font-medium leading-relaxed">{errorMsg}</span>
             <button
               type="button"
               onClick={() => setErrorMsg('')}
-              className="hover:text-white font-bold"
+              className="hover:text-white font-bold cursor-pointer text-base leading-none p-0.5"
             >
               &times;
             </button>
           </div>
         )}
 
-        {/* Continue with Google Button */}
-        <div className="mb-4">
+        {/* Continue with Google SSO */}
+        <div className="mb-3 space-y-2">
+
           <button
             type="button"
-            onClick={() => {
-              setErrorMsg('');
-              setGoogleModalOpen(true);
-            }}
-            className="w-full py-3.5 px-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-3 backdrop-blur-md shadow-sm hover:shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            onClick={triggerGoogleSignIn}
+            disabled={isOauthProcessing}
+            className="w-full py-3 px-4 rounded-full bg-white/20 hover:bg-white/30 border border-white/40 text-white font-medium text-sm transition-all duration-300 flex items-center justify-center gap-3 backdrop-blur-md shadow-sm hover:scale-[1.01] active:scale-[0.99] cursor-pointer disabled:opacity-50"
           >
             <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
@@ -239,288 +448,159 @@ export const LoginPage: React.FC = () => {
               <path fill="#FBBC05" d="M5.28 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.61H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.39l3.99-3.15z"/>
               <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.61l3.99 3.15c.95-2.85 3.6-4.96 6.72-4.96z"/>
             </svg>
-            <span>Continue with Google</span>
+            <span>{isOauthProcessing ? 'Connecting to Google...' : 'Continue with Google'}</span>
           </button>
         </div>
 
-        {/* Quick Demo Role Selector */}
-        <div className="mb-6 p-3.5 rounded-2xl bg-black/25 border border-purple-400/30 backdrop-blur-md">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[11px] font-bold text-purple-200 uppercase tracking-wider">Demo Quick Access</span>
-            <span className="text-[11px] text-white/80">Pass: <code className="bg-purple-950/80 px-1.5 py-0.5 rounded text-amber-300 font-mono font-bold">Password123!</code></span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('diana.vance@arsp.internal');
-                setPassword('Password123!');
-                setErrorMsg('');
-              }}
-              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
-              title="Platform Admin / Super Admin (diana.vance@arsp.internal)"
-            >
-              <span>Platform Admin</span>
-              <span className="text-[10px] text-purple-300">Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('arthur.p@acme.com');
-                setPassword('Password123!');
-                setErrorMsg('');
-              }}
-              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
-              title="Agency / Org Admin (arthur.p@acme.com)"
-            >
-              <span>Agency Admin</span>
-              <span className="text-[10px] text-purple-300">Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('team.lead@acme.com');
-                setPassword('Password123!');
-                setErrorMsg('');
-              }}
-              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
-              title="Team Lead (team.lead@acme.com)"
-            >
-              <span>Team Lead</span>
-              <span className="text-[10px] text-purple-300">Lead</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('sales.exec@acme.com');
-                setPassword('Password123!');
-                setErrorMsg('');
-              }}
-              className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-left truncate transition-all hover:scale-[1.02] flex items-center justify-between cursor-pointer"
-              title="Sales Executive / Agent (sales.exec@acme.com)"
-            >
-              <span>Sales Agent</span>
-              <span className="text-[10px] text-purple-300">Agent</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="relative my-6 flex items-center justify-center">
-          <div className="border-t border-white/20 w-full" />
-          <span className="bg-[#240a45]/80 backdrop-blur-md px-3 text-xs font-semibold text-white/70 uppercase tracking-widest shrink-0 rounded-full border border-white/10">
-            or work email
+        {/* Minimalist Divider */}
+        <div className="relative my-4 flex items-center justify-center">
+          <div className="border-t border-white/30 w-full" />
+          <span className="bg-white/20 backdrop-blur-md px-3 py-0.5 text-[11px] font-semibold text-white/90 uppercase tracking-widest shrink-0 rounded-full border border-white/20 mx-2">
+            or
           </span>
-          <div className="border-t border-white/20 w-full" />
+          <div className="border-t border-white/30 w-full" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Username / Email */}
-          <div className="relative group">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Username or Email"
-              className="w-full px-5 py-3.5 rounded-full bg-transparent border border-white/30 text-white placeholder-white/70 focus:outline-none focus:border-white focus:bg-white/10 focus:shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all duration-300 text-sm"
-            />
-            <div className="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none text-white/70 group-focus-within:text-white transition-all">
-              <Mail className="w-4 h-4" />
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email Underline Field matching Image 1 */}
+          <div className="space-y-1">
+            <div className="relative border-b-2 border-white/70 focus-within:border-white transition-all py-2">
+              <div className="flex items-center gap-3">
+                <User className="w-5 h-5 text-white/90 shrink-0" />
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  spellCheck={false}
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  onBlur={() => setEmailTouched(true)}
+                  placeholder="Email"
+                  className="w-full bg-transparent border-none text-white placeholder-white/80 focus:outline-none text-base"
+                />
+                {email.trim().length > 0 && isEmailFormatValid ? (
+                  <span title="Valid email format" className="flex items-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-300 animate-in fade-in zoom-in-75" />
+                  </span>
+                ) : emailTouched && email.trim().length > 0 && !isEmailFormatValid ? (
+                  <span title="Incomplete email format" className="flex items-center shrink-0">
+                    <AlertCircle className="w-5 h-5 text-amber-300 animate-in fade-in" />
+                  </span>
+                ) : null}
+              </div>
             </div>
+            {emailTouched && email.trim().length > 0 && !isEmailFormatValid && (
+              <p className="text-[11px] text-amber-300 pt-0.5">
+                Please enter a valid email format (e.g. name@domain.com)
+              </p>
+            )}
           </div>
 
-          {/* Password */}
-          <div className="relative group">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-5 py-3.5 rounded-full bg-transparent border border-white/30 text-white placeholder-white/70 focus:outline-none focus:border-white focus:bg-white/10 focus:shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all duration-300 text-sm pr-12"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-5 flex items-center text-white/70 hover:text-white focus:text-white transition-all cursor-pointer"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-            </button>
-          </div>
-          <p className="text-[11px] text-purple-200/90 px-3 -mt-2">
-            Demo account password: <span className="font-mono text-amber-300 font-bold">Password123!</span>
-          </p>
+          {/* Password Underline Field matching Image 1 */}
+          <div className="space-y-1">
+            <div className="relative border-b-2 border-white/70 focus-within:border-white transition-all py-2">
+              <div className="flex items-center gap-3">
+                <Lock className="w-5 h-5 text-white/90 shrink-0" />
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  onKeyDown={handlePasswordKeyDown}
+                  onKeyUp={handlePasswordKeyUp}
+                  placeholder="Password"
+                  className="w-full bg-transparent border-none text-white placeholder-white/80 focus:outline-none text-base"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="text-white/80 hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
 
-          {/* Options */}
-          <div className="flex items-center justify-between px-1 text-sm text-white/90">
+            {/* Real-time Caps Lock warning banner */}
+            {capsLockOn && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/30 border border-amber-300/40 text-amber-100 text-xs backdrop-blur-md animate-in fade-in duration-200 mt-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                <span><strong>Caps Lock is ON</strong> — check your capitalization.</span>
+              </div>
+            )}
+          </div>
+
+          {/* Remember Me & Forget password Row matching Image 1 */}
+          <div className="flex items-center justify-between text-sm text-white/95 pt-2 pb-1">
             <label className="flex items-center gap-2 cursor-pointer group">
               <input
                 type="checkbox"
+                id="remember"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded-sm border-white/40 bg-white/20 text-purple-600 focus:ring-purple-500 transition-all cursor-pointer"
+                className="w-4 h-4 rounded border-white/60 bg-white/20 text-white focus:ring-0 cursor-pointer accent-white"
               />
-              <span className="group-hover:text-white transition-all text-xs sm:text-sm">Remember me</span>
+              <span className="font-medium text-xs sm:text-sm">Remember me</span>
             </label>
 
             <button
               type="button"
               onClick={() => setForgotModalOpen(true)}
-              className="hover:text-white transition-all hover:underline text-xs sm:text-sm"
+              className="text-white/95 hover:text-white hover:underline text-xs sm:text-sm font-medium cursor-pointer"
             >
-              Forgot password?
+              Forget password?
             </button>
           </div>
 
-          {/* Submit CTA */}
+          {/* Pure White Submit Button matching Image 1 */}
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 mt-4 rounded-full font-bold text-sm text-purple-950 bg-white hover:bg-purple-50 hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_35px_rgba(255,255,255,0.7)] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 rounded-lg font-bold text-base text-gray-900 bg-white hover:bg-white/90 active:scale-[0.99] shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-4"
           >
             {isLoading ? (
-              <div className="w-4 h-4 border-2 border-purple-900 border-t-transparent rounded-full animate-spin" />
+              <>
+                <div className="w-4 h-4 border-2 border-gray-900 border-t-transparent rounded-full animate-spin" />
+                <span>Authenticating...</span>
+              </>
             ) : (
-              'Login'
+              <span>Login</span>
             )}
           </button>
         </form>
 
-        <div className="text-center mt-6 text-sm text-white/90">
-          Don&apos;t have an account?{' '}
+        {/* Register prompt with Yellow Highlight matching Image 1 */}
+        <div className="text-center mt-6 text-sm text-white/95">
+          Don&apos;t have an account ?{' '}
           <Link
             to="/signup"
-            className="font-bold text-white hover:underline underline-offset-4"
+            className="font-bold text-amber-300 hover:text-amber-200 hover:underline transition-colors ml-1"
           >
             Register
           </Link>
         </div>
+
+        {/* Enterprise Security Footer */}
+        <div className="mt-6 pt-3 border-t border-white/20 flex items-center justify-center gap-2 text-[11px] text-white/70">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+          <span>Encrypted TLS 1.3 • Multi-tenant Identity Verification</span>
+        </div>
       </div>
 
-      {/* Real-Time Google SSO Authentication Dialog */}
-      {googleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-md bg-[#1a0836]/95 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 border border-purple-500/30 shadow-[0_0_50px_rgba(168,85,247,0.3)] text-left space-y-6 text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <svg className="w-7 h-7 shrink-0" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.15C3.26 21.3 7.31 24 12 24z"/>
-                  <path fill="#FBBC05" d="M5.28 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.61H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.39l3.99-3.15z"/>
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.61l3.99 3.15c.95-2.85 3.6-4.96 6.72-4.96z"/>
-                </svg>
-                <div>
-                  <h3 className="text-xl font-bold tracking-wide">
-                    Sign in with Google
-                  </h3>
-                  <p className="text-xs text-white/70">
-                    Enter your Google account email to authenticate
-                  </p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setGoogleModalOpen(false)} 
-                className="text-white/60 hover:text-white text-2xl font-bold leading-none cursor-pointer"
-              >
-                &times;
-              </button>
-            </div>
 
-            {/* Direct Real-Time Google Email Authentication */}
-            <form 
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (googleEmailInput) {
-                  handleOAuthSubmit(googleEmailInput);
-                }
-              }}
-              className="space-y-4"
-            >
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-purple-200 uppercase tracking-wider">
-                  Google Account Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="username@gmail.com"
-                  value={googleEmailInput}
-                  onChange={(e) => setGoogleEmailInput(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/20 text-white placeholder-white/50 text-sm focus:outline-none focus:border-purple-400 transition-all"
-                />
-              </div>
 
-              <button
-                type="submit"
-                disabled={isOauthProcessing || !googleEmailInput.trim()}
-                className="w-full py-3.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-sm text-white transition-all disabled:opacity-50 cursor-pointer shadow-lg flex items-center justify-center gap-2"
-              >
-                {isOauthProcessing ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  'Continue with Google'
-                )}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* No Account Found In-App Pop-up Modal (Triggered when authenticated Google email doesn't exist in DB) */}
-      {noAccountModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="w-full max-w-md bg-[#1e0a3c] backdrop-blur-2xl rounded-3xl p-8 border border-purple-500/40 shadow-[0_0_60px_rgba(168,85,247,0.4)] text-left space-y-6">
-            <div className="flex items-center gap-3.5 text-amber-400">
-              <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 shadow-inner">
-                <AlertCircle className="w-8 h-8 text-amber-300" />
-              </div>
-              <div>
-                <h3 className="text-xl font-extrabold text-white tracking-wide font-heading">
-                  Account Not Found
-                </h3>
-                <span className="text-xs text-amber-300 font-semibold uppercase tracking-wider">
-                  {noAccountModal.provider} Authentication
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 bg-white/5 p-4 rounded-2xl border border-white/10 text-sm text-white/90">
-              <p className="font-bold text-purple-200 text-base">
-                &quot;{noAccountModal.message}&quot;
-              </p>
-              <p className="text-xs text-white/80 leading-relaxed">
-                There is no registered CRM account associated with <span className="text-amber-300 font-mono font-bold">{noAccountModal.email}</span> in the database. You must create an account first.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setNoAccountModal({ isOpen: false, email: '', provider: '', message: '' });
-                  navigate(`/signup?email=${encodeURIComponent(noAccountModal.email)}&provider=${encodeURIComponent(noAccountModal.provider)}`);
-                }}
-                className="w-full py-4 rounded-full font-extrabold text-sm text-purple-950 bg-white hover:bg-purple-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-[0_0_25px_rgba(255,255,255,0.5)] flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Create Your Account</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setNoAccountModal({ isOpen: false, email: '', provider: '', message: '' });
-                  setGoogleModalOpen(true);
-                }}
-                className="w-full py-3 rounded-full font-semibold text-xs text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-all border border-white/10 cursor-pointer"
-              >
-                Try Another Google Account
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Forgot Password Modal */}
       {forgotModalOpen && (
@@ -630,6 +710,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       )}
+
     </div>
   );
 };

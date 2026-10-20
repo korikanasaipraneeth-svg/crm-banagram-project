@@ -57,8 +57,8 @@ export class CustomerRepository {
 
   static async updateCustomer(tenantId: string, customerId: string, updates: Partial<CustomerData>) {
     return this.executeWithTenant(tenantId, async (client) => {
-      const fields = [];
-      const values = [];
+      const fields: string[] = [];
+      const values: any[] = [];
       let paramIdx = 1;
 
       if (updates.name !== undefined) { fields.push(`name = $${paramIdx++}`); values.push(updates.name); }

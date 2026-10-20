@@ -12,10 +12,24 @@ salesRouter.use(authenticateToken);
 salesRouter.use(requireRoles(...['Sales Executive', 'Business Development Executive', 'BDE', 'Team Lead', 'Team Manager', 'Sales Manager', 'Regional Manager', 'Department Head', 'Organization Admin', 'Platform Admin']));
 salesRouter.use(requireTenantIsolation);
 
-// Attach legacy properties expected by services
+// Attach verified tenant and department properties expected by services
 salesRouter.use((req: any, res, next) => {
-  req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId || (req.headers['x-tenant-id'] as string) || 'tenant-acme';
-  req.department = req.authorizationContext?.department || req.user?.department;
+  const isPlatformAdmin = req.user?.role === 'Platform Admin';
+  const explicitTenant = isPlatformAdmin ? (req.headers['x-tenant-id'] as string) || (req.query.tenantId as string) : undefined;
+  const tenantId = explicitTenant || req.authorizationContext?.tenantId || req.user?.tenantId;
+  if (!tenantId) {
+    return res.status(403).json({
+      success: false,
+      code: 'CROSS_TENANT_VIOLATION',
+      error: 'Forbidden: Missing authorized tenant context.'
+    });
+  }
+  req.tenantId = tenantId;
+  let dept = req.authorizationContext?.department || req.user?.department;
+  if (!dept || dept === 'Executive Infrastructure' || req.user?.role === 'Platform Admin') {
+    dept = 'Enterprise Sales';
+  }
+  req.department = dept;
   next();
 });
 
@@ -40,7 +54,7 @@ salesRouter.get('/events', (req: any, res: any) => {
 
   const eventListener = (event: any) => {
     try {
-      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (!event || ((event.organizationId || event.tenantId) && (event.organizationId || event.tenantId) !== tenantId)) return;
       if (event.department && department && event.department !== department) return;
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch (_) {}
@@ -57,7 +71,7 @@ salesRouter.get('/events', (req: any, res: any) => {
 
 
 // 1. Sales Overview & Analytics
-salesRouter.get(['/overview', '/dashboard', '/analytics', '/overview/analytics'], async (req: Request, res: Response) => {
+salesRouter.get(['/', '/overview', '/dashboard', '/analytics', '/overview/analytics'], async (req: Request, res: Response) => {
   try {
     const { tenantId, department } = req as any;
     const data = await SalesService.getOverview(tenantId, department);

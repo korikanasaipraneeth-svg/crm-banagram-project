@@ -7,7 +7,7 @@ export interface ConfirmOptions {
   consequence?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: 'danger' | 'warning' | 'info';
+  variant?: 'danger' | 'warning' | 'info' | 'success';
 }
 
 export function useConfirmDialog() {

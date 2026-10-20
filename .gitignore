@@ -12,6 +12,11 @@ node_modules
 dist
 build
 .system_generated
+backups/
+scratch/
+*.dump
+*.sha256
+*.sql.gz
 
 # Environment Variables & Secrets
 .env

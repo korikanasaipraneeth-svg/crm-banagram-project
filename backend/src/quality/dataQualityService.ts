@@ -5,7 +5,8 @@
 
 import { crmDataCore, CoreCustomer, CoreLead } from '../core/crmDataCore.js';
 import { publishCrmEvent } from '../core/crmEventBus.js';
-import { SecurityUserContext } from '../security/authorizationPolicy.js';
+import { SecurityUserContext, ROLE_HIERARCHY, UserRole } from '../security/authorizationPolicy.js';
+import { pool } from '../db/client.js';
 
 export interface DataHealthMetric {
   entityId: string;
@@ -208,14 +209,29 @@ export class DataQualityService {
   }
 
   /**
-   * Safely merges a source customer record into a target customer record.
-   * Re-links related deals, orders, tickets, and tasks, then marks source as archived.
+   * Generates a dry-run preview of what a customer merge will alter before committing. (AI7)
    */
-  static async mergeCustomerRecords(
+  static async previewCustomerMerge(
     sourceId: string,
     targetId: string,
     actor: SecurityUserContext
-  ): Promise<{ success: boolean; mergedRecord: CoreCustomer; reLinkedDeals: number }> {
+  ): Promise<{
+    source: { id: string; name: string; organizationId: string; email?: string; phone?: string };
+    target: { id: string; name: string; organizationId: string; email?: string; phone?: string };
+    combinedUpdates: Record<string, any>;
+    impactedDeals: number;
+  }> {
+    // RBAC check: minimum Sales Manager required (AI7)
+    const actorRank = ROLE_HIERARCHY[actor.role] || 0;
+    const requiredRank = ROLE_HIERARCHY[UserRole.SALES_MANAGER];
+    if (actorRank < requiredRank && actor.role !== UserRole.PLATFORM_ADMIN) {
+      throw {
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Forbidden: Minimum Sales Manager role required to preview customer merges.',
+      };
+    }
+
     const customers = await crmDataCore.getCustomers();
     let source = customers.find(c => c.id === sourceId);
     let target = customers.find(c => c.id === targetId);
@@ -238,7 +254,140 @@ export class DataQualityService {
     }
 
     if (!source || !target) {
+      const { pool } = await import('../db/client.js');
+      if (pool) {
+        if (!source) {
+          const pgRes = await pool.query('SELECT * FROM customers WHERE id = $1', [sourceId]);
+          if (pgRes.rows.length > 0) {
+            const r = pgRes.rows[0];
+            source = { id: r.id, organizationId: r.organization_id || r.tenant_id, name: r.name, phone: r.phone, email: r.email, company: r.company } as any;
+          }
+        }
+        if (!target) {
+          const pgRes = await pool.query('SELECT * FROM customers WHERE id = $1', [targetId]);
+          if (pgRes.rows.length > 0) {
+            const r = pgRes.rows[0];
+            target = { id: r.id, organizationId: r.organization_id || r.tenant_id, name: r.name, phone: r.phone, email: r.email, company: r.company } as any;
+          }
+        }
+      }
+    }
+
+    if (!source || !target) {
       throw { status: 404, message: 'Source or target customer record not found for merge operation.' };
+    }
+
+    // Cross-tenant protection
+    if (actor.role !== UserRole.PLATFORM_ADMIN) {
+      if (source.organizationId !== actor.tenantId || target.organizationId !== actor.tenantId) {
+        throw {
+          status: 403,
+          code: 'CROSS_TENANT_VIOLATION',
+          message: 'Forbidden: Cross-tenant customer record merge prohibited.',
+        };
+      }
+    }
+
+    const combinedUpdates: any = {
+      phone: target.phone || source.phone,
+      email: target.email || source.email,
+      website: target.website || source.website,
+      industry: target.industry || source.industry,
+      annualRevenue: Math.max(target.annualRevenue || 0, source.annualRevenue || 0),
+    };
+
+    const deals = await crmDataCore.getDeals();
+    let impactedDeals = deals.filter(d => d.customer === source?.name || (d as any).customerId === source?.id).length;
+
+    const { pool } = await import('../db/client.js');
+    if (pool && source) {
+      const dealCountRes = await pool.query('SELECT COUNT(*) as count FROM deals WHERE customer_id = $1 OR customer_name = $2', [source.id, source.name]);
+      const pgDealCount = parseInt(dealCountRes.rows[0]?.count, 10) || 0;
+      impactedDeals = Math.max(impactedDeals, pgDealCount);
+    }
+
+    return {
+      source: { id: source.id, name: source.name, organizationId: source.organizationId, email: source.email, phone: source.phone },
+      target: { id: target.id, name: target.name, organizationId: target.organizationId, email: target.email, phone: target.phone },
+      combinedUpdates,
+      impactedDeals,
+    };
+  }
+
+  /**
+   * Safely merges a source customer record into a target customer record.
+   * Re-links related deals, orders, tickets, and tasks, then marks source as archived. (AI7)
+   */
+  static async mergeCustomerRecords(
+    sourceId: string,
+    targetId: string,
+    actor: SecurityUserContext
+  ): Promise<{ success: boolean; mergedRecord: CoreCustomer; reLinkedDeals: number }> {
+    // RBAC check: minimum Sales Manager required
+    const actorRank = ROLE_HIERARCHY[actor.role] || 0;
+    const requiredRank = ROLE_HIERARCHY[UserRole.SALES_MANAGER];
+    if (actorRank < requiredRank && actor.role !== UserRole.PLATFORM_ADMIN) {
+      throw {
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Forbidden: Minimum Sales Manager role required to merge customer records.',
+      };
+    }
+
+    const customers = await crmDataCore.getCustomers();
+    let source = customers.find(c => c.id === sourceId);
+    let target = customers.find(c => c.id === targetId);
+
+    if (!source || !target) {
+      const { CustomerService } = await import('../customer/customerService.js');
+      const allAccounts = await CustomerService.getAccounts(actor.tenantId);
+      if (!source) {
+        const found = allAccounts.find(a => a.id === sourceId);
+        if (found) {
+          source = { id: found.id, organizationId: found.organizationId, name: found.name, phone: found.phone, email: found.email, website: found.website, industry: found.industry, annualRevenue: found.annualRevenue } as any;
+        }
+      }
+      if (!target) {
+        const found = allAccounts.find(a => a.id === targetId);
+        if (found) {
+          target = { id: found.id, organizationId: found.organizationId, name: found.name, phone: found.phone, email: found.email, website: found.website, industry: found.industry, annualRevenue: found.annualRevenue } as any;
+        }
+      }
+    }
+
+    if (!source || !target) {
+      const { pool } = await import('../db/client.js');
+      if (pool) {
+        if (!source) {
+          const pgRes = await pool.query('SELECT * FROM customers WHERE id = $1', [sourceId]);
+          if (pgRes.rows.length > 0) {
+            const r = pgRes.rows[0];
+            source = { id: r.id, organizationId: r.organization_id || r.tenant_id, name: r.name, phone: r.phone, email: r.email, company: r.company } as any;
+          }
+        }
+        if (!target) {
+          const pgRes = await pool.query('SELECT * FROM customers WHERE id = $1', [targetId]);
+          if (pgRes.rows.length > 0) {
+            const r = pgRes.rows[0];
+            target = { id: r.id, organizationId: r.organization_id || r.tenant_id, name: r.name, phone: r.phone, email: r.email, company: r.company } as any;
+          }
+        }
+      }
+    }
+
+    if (!source || !target) {
+      throw { status: 404, message: 'Source or target customer record not found for merge operation.' };
+    }
+
+    // Cross-tenant protection
+    if (actor.role !== UserRole.PLATFORM_ADMIN) {
+      if (source.organizationId !== actor.tenantId || target.organizationId !== actor.tenantId) {
+        throw {
+          status: 403,
+          code: 'CROSS_TENANT_VIOLATION',
+          message: 'Forbidden: Cross-tenant customer record merge prohibited.',
+        };
+      }
     }
 
     // 1. Combine fields (target takes non-empty source fields if target was empty)
@@ -263,10 +412,24 @@ export class DataQualityService {
       }
     }
 
+    const { pool } = await import('../db/client.js');
+    if (pool) {
+      await pool.query('UPDATE deals SET customer_id = $1, customer_name = $2 WHERE customer_id = $3 OR customer_name = $4', [target.id, target.name, source.id, source.name]);
+    }
+
     // 3. Mark source as inactive/merged
     await crmDataCore.updateCustomer(source.id, { status: 'Inactive', notes: `[Merged into ${target.id} on ${new Date().toISOString()} by ${actor.name}]` } as any, { id: actor.id, name: actor.name, role: actor.role });
 
-    // 4. Publish domain event
+    // 4. PostgreSQL Immutable Audit Logging (AI7)
+    if (pool) {
+      await pool.query(
+        `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+         VALUES ($1, $2, $3, $4, $5, 'CUSTOMER_MERGE', 'CUSTOMER', $6, 'SUCCESS', $7, NOW())`,
+        [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, actor.tenantId, actor.id, actor.name, actor.role, target.id, `Merged source customer ${source.name} (${source.id}) into ${target.name} (${target.id}). Re-linked ${reLinkedCount} deals.`]
+      ).catch(err => console.error('[DATA QUALITY AUDIT ERROR]', err.message));
+    }
+
+    // 5. Publish domain event
     publishCrmEvent({
       type: 'DATA_QUALITY_MERGED',
       organizationId: actor.tenantId,

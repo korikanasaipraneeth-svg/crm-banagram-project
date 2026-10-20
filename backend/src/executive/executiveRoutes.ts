@@ -50,7 +50,7 @@ executiveRouter.get('/events', (req: any, res: any) => {
 
   const eventListener = (event: any) => {
     try {
-      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (!event || ((event.organizationId || event.tenantId) && (event.organizationId || event.tenantId) !== tenantId)) return;
       if (user?.id && event.userId && event.userId !== user.id) return;
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch (_) {}
@@ -67,7 +67,7 @@ executiveRouter.get('/events', (req: any, res: any) => {
 /**
  * 1. My Sales Overview
  */
-executiveRouter.get(['/overview', '/dashboard'], async (req: Request, res: Response) => {
+executiveRouter.get(['/', '/overview', '/dashboard'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const overview = await ExecutiveService.getOverview(user.id, user.tenantId);

@@ -64,8 +64,8 @@ export class LeadRepository {
 
   static async updateLead(tenantId: string, leadId: string, updates: Partial<LeadData>) {
     return this.executeWithTenant(tenantId, async (client) => {
-      const fields = [];
-      const values = [];
+      const fields: string[] = [];
+      const values: any[] = [];
       let paramIdx = 1;
 
       if (updates.name) { fields.push(`name = $${paramIdx++}`); values.push(updates.name); }

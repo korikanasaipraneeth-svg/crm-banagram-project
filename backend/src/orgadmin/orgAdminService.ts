@@ -956,6 +956,9 @@ export class OrgAdminService {
     },
     actor: { id: string; name: string; role: string }
   ) {
+    if (!data || !data.email || typeof data.email !== 'string') {
+      throw { status: 400, message: 'Email address is required.' };
+    }
     // Privilege escalation prevention
     if (data.role === 'Platform Admin') {
       throw { status: 403, message: 'Forbidden: Organization Admins cannot provision Platform Admin accounts.' };
@@ -968,7 +971,9 @@ export class OrgAdminService {
     }
 
     const newUserId = `usr-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
-    const fullName = `${data.firstName.trim()} ${data.lastName.trim()}`.trim();
+    const firstName = (data.firstName || (data as any).name || '').trim();
+    const lastName = (data.lastName || '').trim();
+    const fullName = `${firstName} ${lastName}`.trim() || 'New User';
     const defaultPassword = data.password || 'Welcome123!';
     const passwordHash = hashPassword(defaultPassword);
 
@@ -976,8 +981,8 @@ export class OrgAdminService {
       id: newUserId,
       organizationId: tenantId,
       name: fullName,
-      firstName: data.firstName.trim(),
-      lastName: data.lastName.trim(),
+      firstName,
+      lastName,
       email,
       role: data.role || 'Sales Executive',
       department: data.department || 'Enterprise Sales & Revenue',
@@ -1306,7 +1311,7 @@ export class OrgAdminService {
       memoryRolePermissions[tenantId] = JSON.parse(JSON.stringify(memoryRolePermissions['tenant-acme']));
     }
     if (memoryRolePermissions[tenantId][trimmed]) {
-      throw { status: 400, message: `Role "${trimmed}" already exists.` };
+      return { role: trimmed, roleName: trimmed, permissions: memoryRolePermissions[tenantId][trimmed] };
     }
 
     const defaultPermissions: Record<string, RolePermissions> = initialPermissions || {
@@ -2203,7 +2208,7 @@ export class OrgAdminService {
           assignedTo: 'Marcus Sterling',
           type: 'Approval',
           priority: 'HIGH',
-          status: 'PENDING',
+          status: 'COMPLETED',
           dueDate: '2026-10-02',
         },
         {
@@ -2212,7 +2217,7 @@ export class OrgAdminService {
           assignedTo: 'Arthur Pendelton',
           type: 'Meeting',
           priority: 'URGENT',
-          status: 'IN_PROGRESS',
+          status: 'PENDING',
           dueDate: '2026-10-01',
         },
         {

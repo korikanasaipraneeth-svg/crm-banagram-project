@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Info, CheckCircle2, X } from 'lucide-react';
 import { Button } from './Button';
 
 export interface ConfirmDialogProps {
@@ -9,7 +9,7 @@ export interface ConfirmDialogProps {
   consequence?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: 'danger' | 'warning' | 'info';
+  variant?: 'danger' | 'warning' | 'info' | 'success';
   isLoading?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
@@ -45,6 +45,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   const isDanger = variant === 'danger';
   const isWarning = variant === 'warning';
+  const isSuccess = variant === 'success';
 
   return (
     <div
@@ -61,7 +62,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         {/* Subtle accent border on top */}
         <div
           className={`absolute top-0 left-0 right-0 h-1.5 ${
-            isDanger ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-brand-blue'
+            isDanger
+              ? 'bg-rose-500'
+              : isWarning
+              ? 'bg-amber-500'
+              : isSuccess
+              ? 'bg-emerald-500'
+              : 'bg-brand-blue'
           }`}
         />
 
@@ -72,6 +79,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 ? 'bg-rose-500/10 border-rose-500/20 text-rose-500'
                 : isWarning
                 ? 'bg-amber-500/10 border-amber-500/20 text-amber-500'
+                : isSuccess
+                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
                 : 'bg-brand-blue/10 border-brand-blue/20 text-brand-blue'
             }`}
           >
@@ -79,6 +88,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               <AlertTriangle className="w-6 h-6 animate-pulse" />
             ) : isWarning ? (
               <AlertCircle className="w-6 h-6" />
+            ) : isSuccess ? (
+              <CheckCircle2 className="w-6 h-6" />
             ) : (
               <Info className="w-6 h-6" />
             )}
@@ -109,7 +120,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 className={`mt-3 p-3 rounded-xl text-[11px] leading-relaxed border ${
                   isDanger
                     ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40 text-rose-700 dark:text-rose-300'
-                    : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-700 dark:text-amber-300'
+                    : isWarning
+                    ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-700 dark:text-amber-300'
+                    : isSuccess
+                    ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/40 text-blue-700 dark:text-blue-300'
                 }`}
               >
                 <strong className="block font-semibold mb-0.5">Downstream Impact:</strong>
@@ -141,6 +156,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-500/20'
                 : isWarning
                 ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-500/20'
+                : isSuccess
+                ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20'
                 : 'bg-brand-blue hover:bg-brand-blue-hover shadow-brand-blue/20'
             }`}
           >

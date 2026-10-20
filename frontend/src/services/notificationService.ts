@@ -6,6 +6,7 @@ import { realtimeClient, CrmRealtimeEvent } from './realtimeClient';
 class UniversalNotificationService {
   private listeners: Set<() => void> = new Set();
   private isSyncing = false;
+  private processedEventIds = new Set<string>();
 
   constructor() {
     // Listen to local crmStorage changes (suppressed during backend sync to break recursive loops)
@@ -38,7 +39,19 @@ class UniversalNotificationService {
   }
 
   private handleRealtimeEvent(event: CrmRealtimeEvent) {
-    if (!event || !event.type || event.type === 'handshake') return;
+    if (!event || !event.type) return;
+    const ignorableTypes = ['handshake', 'ping', 'heartbeat', 'connected', 'status', 'keepalive'];
+    if (ignorableTypes.includes(event.type.toLowerCase())) return;
+
+    const eventKey = event.id || (event.seq ? `seq-${event.seq}` : null);
+    if (eventKey) {
+      if (this.processedEventIds.has(eventKey)) return;
+      this.processedEventIds.add(eventKey);
+      if (this.processedEventIds.size > 1000) {
+        const firstKey = this.processedEventIds.values().next().value;
+        if (firstKey) this.processedEventIds.delete(firstKey);
+      }
+    }
     const currentTenant = authApi.getTenantId() || 'tenant-acme';
     if (event.organizationId && event.organizationId !== currentTenant && authApi.getRole() !== 'Platform Admin') {
       return;
@@ -47,6 +60,17 @@ class UniversalNotificationService {
     if (event.type === 'NOTIFICATION' && event.data) {
       const d = event.data;
       if (d.allRead) {
+        crmStorage.markAllNotificationsRead(d.organizationId || currentTenant);
+        this.notifyListeners();
+        return;
+      }
+      if (d.deleted && d.id) {
+        crmStorage.deleteNotification(d.id, d.organizationId || currentTenant);
+        this.notifyListeners();
+        return;
+      }
+      if (d.read && d.id) {
+        crmStorage.markNotificationRead(d.id, d.organizationId || currentTenant);
         this.notifyListeners();
         return;
       }
@@ -204,9 +228,55 @@ class UniversalNotificationService {
     this.notifyListeners();
   }
 
+  public async deleteNotification(id: string, tenantId?: string): Promise<void> {
+    const activeTenant = tenantId || authApi.getTenantId() || 'tenant-acme';
+    crmStorage.deleteNotification(id, activeTenant);
+    try {
+      if (!authApi.isDemoSession()) {
+        const token = authApi.getToken();
+        await fetch(`/api/crm/notifications/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            'x-tenant-id': activeTenant,
+          },
+        });
+      }
+    } catch {
+      // Storage already updated
+    }
+    this.notifyListeners();
+  }
+
   public resolveActionUrl(notification: CRMNotification, userRole?: string): string {
     if (notification.actionUrl) {
       return notification.actionUrl;
+    }
+
+    const titleLower = (notification.title || '').toLowerCase();
+    const msgLower = (notification.message || '').toLowerCase();
+    const text = `${titleLower} ${msgLower}`;
+
+    // Context-aware keyword matching for high-priority record types
+    if (text.includes('escalation')) {
+      return (userRole === 'Team Lead' || userRole === 'Team Manager')
+        ? '/app/team/tickets'
+        : '/app/sales/escalations';
+    }
+    if (text.includes('quota') || text.includes('velocity') || text.includes('milestone')) {
+      return (userRole === 'Team Lead' || userRole === 'Team Manager')
+        ? '/app/team/performance'
+        : (userRole === 'Sales Executive' || userRole === 'Sales Representative')
+        ? '/app/executive/dashboard'
+        : '/app/sales/targets';
+    }
+    if (text.includes('follow-up') || text.includes('followup') || text.includes('overdue')) {
+      return (userRole === 'Team Lead' || userRole === 'Team Manager')
+        ? '/app/team/customers'
+        : (userRole === 'Sales Executive' || userRole === 'Sales Representative')
+        ? '/app/executive/followups'
+        : '/app/sales/followups';
     }
 
     // Role-specific base route mapping

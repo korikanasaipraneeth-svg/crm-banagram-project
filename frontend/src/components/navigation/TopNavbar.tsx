@@ -32,6 +32,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
   const { isConnected, isConnecting, reconnect, lastEventId } = useCRMRealtime();
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'unread' | 'all'>('unread');
 
   const roleMenuRef = useRef<HTMLDivElement>(null);
   const notifMenuRef = useRef<HTMLDivElement>(null);
@@ -55,6 +56,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
     unreadCount,
     markAsRead,
     markAllAsRead,
+    markAsDone,
     openNotification,
   } = useUniversalNotifications();
 
@@ -72,9 +74,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
 
         {/* 1. Left: Intelligent Search Bar */}
         <button
+          id="global-search-trigger"
           onClick={onOpenNLQuery}
           className="w-full h-9 sm:h-9.5 md:h-10 flex items-center justify-between px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs min-w-0"
           title="Search CRM or ask Natural Language query (Press ⌘K or Ctrl+K)"
+          aria-label="Search CRM records (Press ⌘K or Ctrl+K)"
+          aria-haspopup="dialog"
         >
           <div className="flex items-center gap-2 truncate">
             <Search className="w-4 h-4 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
@@ -195,94 +200,164 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
             )}
           </button>
 
-          {notifDropdownOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-2xl p-3 z-50 animate-in fade-in slide-in-from-top-2 text-left">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-border-dark">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">Live Real-Time Alerts</span>
+          {notifDropdownOpen && (() => {
+            const unreadNotifs = notifications.filter((n) => !n.read);
+            const displayedNotifs = notifFilter === 'unread' ? unreadNotifs : notifications;
+
+            return (
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-2xl p-3 z-50 animate-in fade-in slide-in-from-top-2 text-left">
+                {/* Header */}
+                <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-border-dark">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">Live Real-Time Alerts</span>
+                    {unreadCount > 0 ? (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                        {unreadCount} new
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-surface-dark-subtle text-slate-400 border border-slate-200 dark:border-border-dark">
+                        0 new
+                      </span>
+                    )}
+                  </div>
                   {unreadCount > 0 && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                      {unreadCount} new
-                    </span>
+                    <button
+                      onClick={() => markAllAsRead()}
+                      className="text-[11px] font-medium text-brand-blue dark:text-cyan-400 hover:underline cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
                   )}
                 </div>
-                {unreadCount > 0 && (
-                  <button
-                    onClick={() => markAllAsRead()}
-                    className="text-[11px] font-medium text-brand-blue dark:text-cyan-400 hover:underline cursor-pointer"
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </div>
 
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {notifications.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">No active notifications.</div>
-                ) : (
-                  notifications.slice(0, 6).map((n) => (
-                    <div
-                      key={n.id}
-                      onClick={() => {
-                        openNotification(n);
-                        setNotifDropdownOpen(false);
-                      }}
-                      className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex flex-col gap-1 ${
-                        !n.read
-                          ? 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/70 dark:border-blue-900/40 hover:border-blue-400'
-                          : 'bg-slate-50 dark:bg-surface-dark-subtle border-slate-100 dark:border-border-dark hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 truncate">
-                          {!n.read && <span className="w-2 h-2 rounded-full bg-brand-blue shrink-0" />}
-                          <span className={`font-bold truncate ${!n.read ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
-                            {n.title}
+                {/* Filter Selector: Unread vs All */}
+                <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-surface-dark-subtle rounded-lg mb-2 text-[11px] font-medium">
+                  <button
+                    onClick={() => setNotifFilter('unread')}
+                    className={`flex-1 py-1 px-2 rounded-md transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      notifFilter === 'unread'
+                        ? 'bg-white dark:bg-surface-dark text-slate-900 dark:text-white font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    <span>Unread</span>
+                    {unreadCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-bold">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setNotifFilter('all')}
+                    className={`flex-1 py-1 px-2 rounded-md transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                      notifFilter === 'all'
+                        ? 'bg-white dark:bg-surface-dark text-slate-900 dark:text-white font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    <span>All</span>
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
+                      {notifications.length}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Notification Items List */}
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {displayedNotifs.length === 0 ? (
+                    <div className="py-7 px-3 text-center flex flex-col items-center justify-center">
+                      <div className="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-1.5">
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                      </div>
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100">All caught up!</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {notifFilter === 'unread'
+                          ? 'No unread alerts. New alerts will appear here in real-time.'
+                          : 'No notifications recorded yet.'}
+                      </p>
+                    </div>
+                  ) : (
+                    displayedNotifs.slice(0, 8).map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => {
+                          openNotification(n);
+                          setNotifDropdownOpen(false);
+                        }}
+                        className={`group/card p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex flex-col gap-1.5 relative ${
+                          !n.read
+                            ? 'bg-blue-50/70 dark:bg-blue-950/20 border-blue-200/70 dark:border-blue-900/40 hover:border-blue-400'
+                            : 'bg-slate-50 dark:bg-surface-dark-subtle border-slate-100 dark:border-border-dark hover:border-slate-300 dark:hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 truncate">
+                            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-blue shrink-0 animate-pulse" />}
+                            <span className={`font-bold truncate ${!n.read ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+                              {n.title}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                markAsDone(n.id);
+                              }}
+                              className="w-5 h-5 flex items-center justify-center rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-500/10 transition-colors ml-0.5 cursor-pointer"
+                              title="Mark as done / Dismiss"
+                              aria-label="Mark as done"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">{n.message}</p>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                            n.severity === 'CRITICAL' ? 'bg-rose-500/10 text-rose-500 border-rose-500/20' :
+                            n.severity === 'WARNING' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
+                            'bg-blue-500/10 text-brand-blue border-blue-500/20'
+                          }`}>
+                            {n.severity}
+                          </span>
+                          <span className="text-[10px] font-semibold text-brand-blue dark:text-cyan-400 flex items-center gap-0.5 group-hover/card:translate-x-0.5 transition-transform">
+                            Open Record &rarr;
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-400 shrink-0 font-mono">
-                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">{n.message}</p>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                          n.severity === 'CRITICAL' ? 'bg-rose-500/10 text-rose-500' :
-                          n.severity === 'WARNING' ? 'bg-amber-500/10 text-amber-500' :
-                          'bg-blue-500/10 text-brand-blue'
-                        }`}>
-                          {n.severity}
-                        </span>
-                        <span className="text-[10px] font-semibold text-brand-blue dark:text-cyan-400 flex items-center gap-0.5">
-                          Open Record &rarr;
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
+                    ))
+                  )}
+                </div>
 
-              <div className="pt-2 mt-2 border-t border-slate-100 dark:border-border-dark text-center">
-                <Link
-                  to={
-                    currentUser?.role === 'Sales Executive'
-                      ? '/app/executive/notifications'
-                      : currentUser?.role === 'Sales Manager'
-                      ? '/app/sales/notifications'
-                      : currentUser?.role === 'Regional Manager'
-                      ? '/app/regional/notifications'
-                      : currentUser?.role === 'Team Lead'
-                      ? '/app/team/notifications'
-                      : '/app/sales/notifications'
-                  }
-                  onClick={() => setNotifDropdownOpen(false)}
-                  className="text-xs font-semibold text-brand-blue dark:text-cyan-400 hover:underline"
-                >
-                  View All Notifications
-                </Link>
+                {/* Footer Link: View All Notifications */}
+                <div className="pt-2 mt-2 border-t border-slate-100 dark:border-border-dark text-center">
+                  <Link
+                    to={
+                      currentUser?.role === 'Sales Executive' ||
+                      currentUser?.role === 'Sales Representative' ||
+                      currentUser?.role === 'Business Development Executive' ||
+                      currentUser?.role === 'BDE'
+                        ? '/app/executive/notifications'
+                        : currentUser?.role === 'Sales Manager'
+                        ? '/app/sales/notifications'
+                        : currentUser?.role === 'Regional Manager'
+                        ? '/app/regional/notifications'
+                        : currentUser?.role === 'Team Lead' || currentUser?.role === 'Team Manager'
+                        ? '/app/team/notifications'
+                        : '/app/sales/notifications'
+                    }
+                    onClick={() => setNotifDropdownOpen(false)}
+                    className="text-xs font-semibold text-brand-blue dark:text-cyan-400 hover:underline flex items-center justify-center gap-1"
+                  >
+                    View All Notifications &rarr;
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Theme Toggle (Unified 36x36 size) */}

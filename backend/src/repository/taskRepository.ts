@@ -73,8 +73,8 @@ export class TaskRepository {
       if (check.rows.length === 0) return null;
       if (ownerId && check.rows[0].owner_id !== ownerId) throw new Error("IDOR Protection: Not authorized to update this task.");
 
-      const fields = [];
-      const values = [];
+      const fields: string[] = [];
+      const values: any[] = [];
       let paramIdx = 1;
 
       if (updates.title) { fields.push(`title = $${paramIdx++}`); values.push(updates.title); }

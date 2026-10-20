@@ -1,0 +1,5188 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "aliases": [
+      "/api/v1/auth/register",
+      "/api/auth/register"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "aliases": [
+      "/api/v1/auth/login",
+      "/api/auth/login"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/google",
+    "aliases": [
+      "/api/v1/auth/google",
+      "/api/auth/google"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/google-client-id",
+    "aliases": [
+      "/api/v1/auth/google-client-id",
+      "/api/auth/google-client-id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/google-client-id",
+    "aliases": [
+      "/api/v1/auth/google-client-id",
+      "/api/auth/google-client-id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/microsoft",
+    "aliases": [
+      "/api/v1/auth/microsoft",
+      "/api/auth/microsoft"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "aliases": [
+      "/api/v1/auth/me",
+      "/api/auth/me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/profile",
+    "aliases": [
+      "/api/v1/auth/profile",
+      "/api/auth/profile"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/auth/profile",
+    "aliases": [
+      "/api/v1/auth/profile",
+      "/api/auth/profile"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/forgot-password",
+    "aliases": [
+      "/api/v1/auth/forgot-password",
+      "/api/auth/forgot-password"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/reset-password",
+    "aliases": [
+      "/api/v1/auth/reset-password",
+      "/api/auth/reset-password"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/change-password",
+    "aliases": [
+      "/api/v1/auth/change-password",
+      "/api/auth/change-password"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "aliases": [
+      "/api/v1/auth/logout",
+      "/api/auth/logout"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/webhooks/omnichannel/whatsapp",
+    "aliases": [
+      "/api/v1/webhooks/omnichannel/whatsapp"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/webhooks/omnichannel/whatsapp",
+    "aliases": [
+      "/api/v1/webhooks/omnichannel/whatsapp"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/webhooks/omnichannel/sms",
+    "aliases": [
+      "/api/v1/webhooks/omnichannel/sms"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/events",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/dashboard/overview",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/dashboard/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/dashboard",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/overview",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/organizations",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/organizations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/organizations",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/organizations"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/organizations/:id/status",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/organizations/:id/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/users",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/users"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/users/:id/status",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/users/:id/status"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/users/:id/block",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/users/:id/block"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/users/:id/unblock",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/users/:id/unblock"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/security",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/security"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/security/events",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/security/events"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/security/event",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/security/event"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/audit",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/audit-logs",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/audit-logs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/configuration",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/configuration"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/configurations",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/configurations"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/configuration",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/configuration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/configurations",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/configurations"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/configuration/:key",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/configuration/:key"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/monitoring",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/monitoring"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/crm",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/crm"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/crm/summary",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/crm/summary"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/crm-summary",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/crm-summary"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-functionality",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-functionality"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-functionality/:id",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-functionality/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-creator",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-creator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/applications",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/applications"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-creator/module",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-creator/module"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/applications/:id/modules",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/applications/:id/modules"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/applications/:appId/modules",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/applications/:appId/modules"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/applications/:id/deploy",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/applications/:id/deploy"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/applications/:appId/deploy",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/applications/:appId/deploy"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-creator/:id/deploy",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-creator/:id/deploy"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/application-creator/:appId/deploy",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/application-creator/:appId/deploy"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/tickets",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/support/tickets",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/support/tickets"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/tickets/:id",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/tickets/:id"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/support/tickets/:id",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/support/tickets/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/permissions",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/permissions"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/permissions/roles",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/permissions/roles"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/roles",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/roles"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/permissions",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/permissions"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/permissions/save-role",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/permissions/save-role"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/permissions/reset-role",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/permissions/reset-role"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/backend/health",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/backend/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/health/connection",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/health/connection"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/backend/connection",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/backend/connection"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/database/diagnostics",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/database/diagnostics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/backend/diagnostics",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/backend/diagnostics"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/health/test-db",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/health/test-db"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/backend/test-db",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/backend/test-db"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/ai/status",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/ai/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/ai/config",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/ai/config"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/ai/configuration",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/ai/configuration"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/ai/sync",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/ai/sync"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/ai/config",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/ai/config"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/realtime",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/realtime"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/telemetry/realtime",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/telemetry/realtime"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/telemetry",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/telemetry"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/realtime/metrics",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/realtime/metrics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/health",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/reports",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/reports"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/reports/generate",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/reports/generate"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/email/status",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/email/status"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/email/test-connection",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/email/test-connection"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/email/send-test",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/email/send-test"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/omnichannel/status",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/omnichannel/status"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/omnichannel/test-connection",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/omnichannel/test-connection"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/api/platform-admin/?(?=/)^/api/v1/platform/?(?=/$)^/api/platform/?(?=/$)/omnichannel/send-test",
+    "aliases": [
+      "/api/v1/platform-admin|/api/platform-admin/?(?=/|)|^/api/v1/platform/?(?=/|$)|^/api/platform/?(?=/|$)/omnichannel/send-test"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/events",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/dashboard/overview",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/dashboard/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/dashboard",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/overview",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/profile",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/profile"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/profile",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/profile"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/users",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/users"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/users",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/users"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/users/:id",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/users/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/users/:id/lock",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/users/:id/lock"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/users/:id/unlock",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/users/:id/unlock"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/departments",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/departments"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/departments",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/departments"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/departments/:id",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/departments/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/departments/:id",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/departments/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/roles",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/roles"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/roles",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/roles"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/roles",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/roles"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/roles/:roleName",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/roles/:roleName"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/crm-config",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/crm-config"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/crm-config",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/crm-config"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/sales-analytics",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/sales-analytics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/security",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/security"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/security/policy",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/security/policy"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/audit",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/audit-logs",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/audit-logs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/integrations",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/integrations"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/integrations/:key",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/integrations/:key"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/workflows",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/workflows"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/workflows/:id/toggle",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/workflows/:id/toggle"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/workflows",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/workflows"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/governance",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/governance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/governance/deduplicate",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/governance/deduplicate"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/support",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/support"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/support-tickets",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/support-tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/support/tickets",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/support/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/support/tickets",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/support/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/workforce",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/workforce"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/customers",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/customers",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/customers"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/customers/:id/status",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/customers/:id/status"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/leads",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/leads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/leads-sales",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/leads-sales"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/leads",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/leads"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/deals/:id",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/deals/:id"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/deals/:id/stage",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/deals/:id/stage"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/tasks",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/tasks"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/tasks/:id/status",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/tasks/:id/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/products",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/orders",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/orders-and-purchases",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/orders-and-purchases"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/purchases",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/purchases"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/finance",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/finance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/billing",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/billing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/billing-and-finance",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/billing-and-finance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/invoices",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/payroll/run",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/payroll/run"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/profit-commission",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/profit-commission"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/reports/generate",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/reports/generate"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/reports",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/reports/export",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/reports/export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/realtime",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/realtime"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orgadmin/api/organization-admin/?(?=/)^/api/v1/orgadmin/?(?=/$)^/api/orgadmin/?(?=/$)^/api/v1/org/?(?=/$)^/api/org/?(?=/$)/documents",
+    "aliases": [
+      "/api/v1/organization-admin|/api/organization-admin/?(?=/|)|^/api/v1/orgadmin/?(?=/|$)|^/api/orgadmin/?(?=/|$)|^/api/v1/org/?(?=/|$)|^/api/org/?(?=/|$)/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/events",
+    "aliases": [
+      "/api/v1/department/events",
+      "/api/department/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department",
+    "aliases": [
+      "/api/v1/department",
+      "/api/department"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/overview",
+    "aliases": [
+      "/api/v1/department/overview",
+      "/api/department/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/dashboard",
+    "aliases": [
+      "/api/v1/department/dashboard",
+      "/api/department/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/employees",
+    "aliases": [
+      "/api/v1/department/employees",
+      "/api/department/employees"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/employees",
+    "aliases": [
+      "/api/v1/department/employees",
+      "/api/department/employees"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/hierarchy",
+    "aliases": [
+      "/api/v1/department/hierarchy",
+      "/api/department/hierarchy"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/department/hierarchy",
+    "aliases": [
+      "/api/v1/department/hierarchy",
+      "/api/department/hierarchy"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/assignments",
+    "aliases": [
+      "/api/v1/department/assignments",
+      "/api/department/assignments"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/assignments",
+    "aliases": [
+      "/api/v1/department/assignments",
+      "/api/department/assignments"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/tasks",
+    "aliases": [
+      "/api/v1/department/tasks",
+      "/api/department/tasks"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/tasks",
+    "aliases": [
+      "/api/v1/department/tasks",
+      "/api/department/tasks"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/department/tasks/:id/status",
+    "aliases": [
+      "/api/v1/department/tasks/:id/status",
+      "/api/department/tasks/:id/status"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/leads/assign",
+    "aliases": [
+      "/api/v1/department/leads/assign",
+      "/api/department/leads/assign"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/leads-sales",
+    "aliases": [
+      "/api/v1/department/leads-sales",
+      "/api/department/leads-sales"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/customers",
+    "aliases": [
+      "/api/v1/department/customers",
+      "/api/department/customers"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/orders",
+    "aliases": [
+      "/api/v1/department/orders",
+      "/api/department/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/orders",
+    "aliases": [
+      "/api/v1/department/orders",
+      "/api/department/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/orders-products",
+    "aliases": [
+      "/api/v1/department/orders-products",
+      "/api/department/orders-products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/commerce",
+    "aliases": [
+      "/api/v1/department/commerce",
+      "/api/department/commerce"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/performance",
+    "aliases": [
+      "/api/v1/department/performance",
+      "/api/department/performance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/attendance",
+    "aliases": [
+      "/api/v1/department/attendance",
+      "/api/department/attendance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/attendance",
+    "aliases": [
+      "/api/v1/department/attendance",
+      "/api/department/attendance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/tickets",
+    "aliases": [
+      "/api/v1/department/tickets",
+      "/api/department/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/tickets",
+    "aliases": [
+      "/api/v1/department/tickets",
+      "/api/department/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/reports",
+    "aliases": [
+      "/api/v1/department/reports",
+      "/api/department/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/finance",
+    "aliases": [
+      "/api/v1/department/finance",
+      "/api/department/finance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/documents",
+    "aliases": [
+      "/api/v1/department/documents",
+      "/api/department/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/documents",
+    "aliases": [
+      "/api/v1/department/documents",
+      "/api/department/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/audit",
+    "aliases": [
+      "/api/v1/department/audit",
+      "/api/department/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/workforce",
+    "aliases": [
+      "/api/v1/department/workforce",
+      "/api/department/workforce"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/resource-allocation",
+    "aliases": [
+      "/api/v1/department/resource-allocation",
+      "/api/department/resource-allocation"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/sla-performance",
+    "aliases": [
+      "/api/v1/department/sla-performance",
+      "/api/department/sla-performance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/approvals",
+    "aliases": [
+      "/api/v1/department/approvals",
+      "/api/department/approvals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/budget",
+    "aliases": [
+      "/api/v1/department/budget",
+      "/api/department/budget"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/department/operations",
+    "aliases": [
+      "/api/v1/department/operations",
+      "/api/department/operations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/events",
+    "aliases": [
+      "/api/v1/regional/events",
+      "/api/regional/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional",
+    "aliases": [
+      "/api/v1/regional",
+      "/api/regional"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/overview",
+    "aliases": [
+      "/api/v1/regional/overview",
+      "/api/regional/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/dashboard",
+    "aliases": [
+      "/api/v1/regional/dashboard",
+      "/api/regional/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/sales-customers",
+    "aliases": [
+      "/api/v1/regional/sales-customers",
+      "/api/regional/sales-customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/branches",
+    "aliases": [
+      "/api/v1/regional/branches",
+      "/api/regional/branches"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/branches",
+    "aliases": [
+      "/api/v1/regional/branches",
+      "/api/regional/branches"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/regional/branches/:id",
+    "aliases": [
+      "/api/v1/regional/branches/:id",
+      "/api/regional/branches/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/territories",
+    "aliases": [
+      "/api/v1/regional/territories",
+      "/api/regional/territories"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/targets",
+    "aliases": [
+      "/api/v1/regional/targets",
+      "/api/regional/targets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/targets",
+    "aliases": [
+      "/api/v1/regional/targets",
+      "/api/regional/targets"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/regional/targets/:id",
+    "aliases": [
+      "/api/v1/regional/targets/:id",
+      "/api/regional/targets/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/teams-performance",
+    "aliases": [
+      "/api/v1/regional/teams-performance",
+      "/api/regional/teams-performance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/teams",
+    "aliases": [
+      "/api/v1/regional/teams",
+      "/api/regional/teams"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/workforce",
+    "aliases": [
+      "/api/v1/regional/workforce",
+      "/api/regional/workforce"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/workforce/reassign",
+    "aliases": [
+      "/api/v1/regional/workforce/reassign",
+      "/api/regional/workforce/reassign"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/tickets",
+    "aliases": [
+      "/api/v1/regional/tickets",
+      "/api/regional/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/tickets/:id/escalate",
+    "aliases": [
+      "/api/v1/regional/tickets/:id/escalate",
+      "/api/regional/tickets/:id/escalate"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/approvals",
+    "aliases": [
+      "/api/v1/regional/approvals",
+      "/api/regional/approvals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/approvals/:id/action",
+    "aliases": [
+      "/api/v1/regional/approvals/:id/action",
+      "/api/regional/approvals/:id/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/operations",
+    "aliases": [
+      "/api/v1/regional/operations",
+      "/api/regional/operations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/customer-intelligence",
+    "aliases": [
+      "/api/v1/regional/customer-intelligence",
+      "/api/regional/customer-intelligence"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/reports",
+    "aliases": [
+      "/api/v1/regional/reports",
+      "/api/regional/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/ai-insights",
+    "aliases": [
+      "/api/v1/regional/ai-insights",
+      "/api/regional/ai-insights"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/notifications",
+    "aliases": [
+      "/api/v1/regional/notifications",
+      "/api/regional/notifications"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/regional/notifications/:id/read",
+    "aliases": [
+      "/api/v1/regional/notifications/:id/read",
+      "/api/regional/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/notifications/read-all",
+    "aliases": [
+      "/api/v1/regional/notifications/read-all",
+      "/api/regional/notifications/read-all"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/audit",
+    "aliases": [
+      "/api/v1/regional/audit",
+      "/api/regional/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/regional/administration",
+    "aliases": [
+      "/api/v1/regional/administration",
+      "/api/regional/administration"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/regional/administration/config",
+    "aliases": [
+      "/api/v1/regional/administration/config",
+      "/api/regional/administration/config"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/events",
+    "aliases": [
+      "/api/v1/sales/events",
+      "/api/sales/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales",
+    "aliases": [
+      "/api/v1/sales",
+      "/api/sales"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/overview",
+    "aliases": [
+      "/api/v1/sales/overview",
+      "/api/sales/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/dashboard",
+    "aliases": [
+      "/api/v1/sales/dashboard",
+      "/api/sales/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/analytics",
+    "aliases": [
+      "/api/v1/sales/analytics",
+      "/api/sales/analytics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/overview/analytics",
+    "aliases": [
+      "/api/v1/sales/overview/analytics",
+      "/api/sales/overview/analytics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/leads",
+    "aliases": [
+      "/api/v1/sales/leads",
+      "/api/sales/leads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/leads",
+    "aliases": [
+      "/api/v1/sales/leads",
+      "/api/sales/leads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/leads/:id/assign",
+    "aliases": [
+      "/api/v1/sales/leads/:id/assign",
+      "/api/sales/leads/:id/assign"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/leads/:id/qualify",
+    "aliases": [
+      "/api/v1/sales/leads/:id/qualify",
+      "/api/sales/leads/:id/qualify"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/opportunities",
+    "aliases": [
+      "/api/v1/sales/opportunities",
+      "/api/sales/opportunities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/opportunities",
+    "aliases": [
+      "/api/v1/sales/opportunities",
+      "/api/sales/opportunities"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/opportunities/:id/stage",
+    "aliases": [
+      "/api/v1/sales/opportunities/:id/stage",
+      "/api/sales/opportunities/:id/stage"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/deals",
+    "aliases": [
+      "/api/v1/sales/deals",
+      "/api/sales/deals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/deals/at-risk",
+    "aliases": [
+      "/api/v1/sales/deals/at-risk",
+      "/api/sales/deals/at-risk"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/at-risk-deals",
+    "aliases": [
+      "/api/v1/sales/at-risk-deals",
+      "/api/sales/at-risk-deals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/deals",
+    "aliases": [
+      "/api/v1/sales/deals",
+      "/api/sales/deals"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/deals/:id/stage",
+    "aliases": [
+      "/api/v1/sales/deals/:id/stage",
+      "/api/sales/deals/:id/stage"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/deals/:id/ai-rescue",
+    "aliases": [
+      "/api/v1/sales/deals/:id/ai-rescue",
+      "/api/sales/deals/:id/ai-rescue"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/customers",
+    "aliases": [
+      "/api/v1/sales/customers",
+      "/api/sales/customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/customers/:id/360",
+    "aliases": [
+      "/api/v1/sales/customers/:id/360",
+      "/api/sales/customers/:id/360"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/teams",
+    "aliases": [
+      "/api/v1/sales/teams",
+      "/api/sales/teams"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/reps",
+    "aliases": [
+      "/api/v1/sales/reps",
+      "/api/sales/reps"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/teams/reps/:id/availability",
+    "aliases": [
+      "/api/v1/sales/teams/reps/:id/availability",
+      "/api/sales/teams/reps/:id/availability"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/targets",
+    "aliases": [
+      "/api/v1/sales/targets",
+      "/api/sales/targets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/targets",
+    "aliases": [
+      "/api/v1/sales/targets",
+      "/api/sales/targets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/pipeline",
+    "aliases": [
+      "/api/v1/sales/pipeline",
+      "/api/sales/pipeline"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/performance",
+    "aliases": [
+      "/api/v1/sales/performance",
+      "/api/sales/performance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/approvals",
+    "aliases": [
+      "/api/v1/sales/approvals",
+      "/api/sales/approvals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/approvals/:id/action",
+    "aliases": [
+      "/api/v1/sales/approvals/:id/action",
+      "/api/sales/approvals/:id/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/quotations",
+    "aliases": [
+      "/api/v1/sales/quotations",
+      "/api/sales/quotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/quotations",
+    "aliases": [
+      "/api/v1/sales/quotations",
+      "/api/sales/quotations"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/quotations/:id/discount",
+    "aliases": [
+      "/api/v1/sales/quotations/:id/discount",
+      "/api/sales/quotations/:id/discount"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/followups",
+    "aliases": [
+      "/api/v1/sales/followups",
+      "/api/sales/followups"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/followups",
+    "aliases": [
+      "/api/v1/sales/followups",
+      "/api/sales/followups"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/complete",
+    "aliases": [
+      "/api/v1/sales/followups/:id/complete",
+      "/api/sales/followups/:id/complete"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/reschedule",
+    "aliases": [
+      "/api/v1/sales/followups/:id/reschedule",
+      "/api/sales/followups/:id/reschedule"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/reports",
+    "aliases": [
+      "/api/v1/sales/reports",
+      "/api/sales/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/reports/export",
+    "aliases": [
+      "/api/v1/sales/reports/export",
+      "/api/sales/reports/export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/forecasting",
+    "aliases": [
+      "/api/v1/sales/forecasting",
+      "/api/sales/forecasting"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/escalations",
+    "aliases": [
+      "/api/v1/sales/escalations",
+      "/api/sales/escalations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/escalations/:id/resolve",
+    "aliases": [
+      "/api/v1/sales/escalations/:id/resolve",
+      "/api/sales/escalations/:id/resolve"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/notifications",
+    "aliases": [
+      "/api/v1/sales/notifications",
+      "/api/sales/notifications"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/notifications/:id/read",
+    "aliases": [
+      "/api/v1/sales/notifications/:id/read",
+      "/api/sales/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/notifications/read-all",
+    "aliases": [
+      "/api/v1/sales/notifications/read-all",
+      "/api/sales/notifications/read-all"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/ai-insights",
+    "aliases": [
+      "/api/v1/sales/ai-insights",
+      "/api/sales/ai-insights"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/permissions",
+    "aliases": [
+      "/api/v1/sales/permissions",
+      "/api/sales/permissions"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/activities",
+    "aliases": [
+      "/api/v1/sales/activities",
+      "/api/sales/activities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/activities",
+    "aliases": [
+      "/api/v1/sales/activities",
+      "/api/sales/activities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/audit",
+    "aliases": [
+      "/api/v1/sales/audit",
+      "/api/sales/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/events",
+    "aliases": [
+      "/api/v1/team/events",
+      "/api/team/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team",
+    "aliases": [
+      "/api/v1/team",
+      "/api/team"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/overview",
+    "aliases": [
+      "/api/v1/team/overview",
+      "/api/team/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/dashboard",
+    "aliases": [
+      "/api/v1/team/dashboard",
+      "/api/team/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/members",
+    "aliases": [
+      "/api/v1/team/members",
+      "/api/team/members"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/members-workload",
+    "aliases": [
+      "/api/v1/team/members-workload",
+      "/api/team/members-workload"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/tasks",
+    "aliases": [
+      "/api/v1/team/tasks",
+      "/api/team/tasks"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/tasks",
+    "aliases": [
+      "/api/v1/team/tasks",
+      "/api/team/tasks"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/tasks/:id/status",
+    "aliases": [
+      "/api/v1/team/tasks/:id/status",
+      "/api/team/tasks/:id/status"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/tasks/:id/status",
+    "aliases": [
+      "/api/v1/team/tasks/:id/status",
+      "/api/team/tasks/:id/status"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "aliases": [
+      "/api/v1/team/tasks/:id/checklists/:checkId",
+      "/api/team/tasks/:id/checklists/:checkId"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "aliases": [
+      "/api/v1/team/tasks/:id/checklists/:checkId",
+      "/api/team/tasks/:id/checklists/:checkId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/leads-opportunities",
+    "aliases": [
+      "/api/v1/team/leads-opportunities",
+      "/api/team/leads-opportunities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/leads",
+    "aliases": [
+      "/api/v1/team/leads",
+      "/api/team/leads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/opportunities",
+    "aliases": [
+      "/api/v1/team/opportunities",
+      "/api/team/opportunities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/leads/:id/reassign",
+    "aliases": [
+      "/api/v1/team/leads/:id/reassign",
+      "/api/team/leads/:id/reassign"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers-followups",
+    "aliases": [
+      "/api/v1/team/customers-followups",
+      "/api/team/customers-followups"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers",
+    "aliases": [
+      "/api/v1/team/customers",
+      "/api/team/customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/followups",
+    "aliases": [
+      "/api/v1/team/followups",
+      "/api/team/followups"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers/:id/360",
+    "aliases": [
+      "/api/v1/team/customers/:id/360",
+      "/api/team/customers/:id/360"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/followups",
+    "aliases": [
+      "/api/v1/team/followups",
+      "/api/team/followups"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/followups/:id/complete",
+    "aliases": [
+      "/api/v1/team/followups/:id/complete",
+      "/api/team/followups/:id/complete"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/followups/:id/complete",
+    "aliases": [
+      "/api/v1/team/followups/:id/complete",
+      "/api/team/followups/:id/complete"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/tickets-escalations",
+    "aliases": [
+      "/api/v1/team/tickets-escalations",
+      "/api/team/tickets-escalations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/tickets",
+    "aliases": [
+      "/api/v1/team/tickets",
+      "/api/team/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/escalations",
+    "aliases": [
+      "/api/v1/team/escalations",
+      "/api/team/escalations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/escalations",
+    "aliases": [
+      "/api/v1/team/escalations",
+      "/api/team/escalations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/performance-targets",
+    "aliases": [
+      "/api/v1/team/performance-targets",
+      "/api/team/performance-targets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/performance",
+    "aliases": [
+      "/api/v1/team/performance",
+      "/api/team/performance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/targets",
+    "aliases": [
+      "/api/v1/team/targets",
+      "/api/team/targets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/performance/rep/:id",
+    "aliases": [
+      "/api/v1/team/performance/rep/:id",
+      "/api/team/performance/rep/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/performance/rep",
+    "aliases": [
+      "/api/v1/team/performance/rep",
+      "/api/team/performance/rep"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/reports",
+    "aliases": [
+      "/api/v1/team/reports",
+      "/api/team/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/reports/export",
+    "aliases": [
+      "/api/v1/team/reports/export",
+      "/api/team/reports/export"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/ai-insights",
+    "aliases": [
+      "/api/v1/team/ai-insights",
+      "/api/team/ai-insights"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/ai-query",
+    "aliases": [
+      "/api/v1/team/ai-query",
+      "/api/team/ai-query"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/notifications",
+    "aliases": [
+      "/api/v1/team/notifications",
+      "/api/team/notifications"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/notifications/:id/read",
+    "aliases": [
+      "/api/v1/team/notifications/:id/read",
+      "/api/team/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/notifications/:id/read",
+    "aliases": [
+      "/api/v1/team/notifications/:id/read",
+      "/api/team/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/team/notifications/mark-all-read",
+      "/api/team/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/team/notifications/mark-all-read",
+      "/api/team/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/team/notifications/mark-all-read",
+      "/api/team/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/notifications/read-all",
+    "aliases": [
+      "/api/v1/team/notifications/read-all",
+      "/api/team/notifications/read-all"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/notifications/read-all",
+    "aliases": [
+      "/api/v1/team/notifications/read-all",
+      "/api/team/notifications/read-all"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/notifications/read-all",
+    "aliases": [
+      "/api/v1/team/notifications/read-all",
+      "/api/team/notifications/read-all"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/team/notifications",
+    "aliases": [
+      "/api/v1/team/notifications",
+      "/api/team/notifications"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/calendar",
+    "aliases": [
+      "/api/v1/team/calendar",
+      "/api/team/calendar"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/calendar",
+    "aliases": [
+      "/api/v1/team/calendar",
+      "/api/team/calendar"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/work-distribution",
+    "aliases": [
+      "/api/v1/team/work-distribution",
+      "/api/team/work-distribution"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/work-assignment",
+    "aliases": [
+      "/api/v1/team/work-assignment",
+      "/api/team/work-assignment"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/assignments",
+    "aliases": [
+      "/api/v1/team/assignments",
+      "/api/team/assignments"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/work-distribution/rebalance",
+    "aliases": [
+      "/api/v1/team/work-distribution/rebalance",
+      "/api/team/work-distribution/rebalance"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/work-distribution/auto-assign",
+    "aliases": [
+      "/api/v1/team/work-distribution/auto-assign",
+      "/api/team/work-distribution/auto-assign"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/approvals",
+    "aliases": [
+      "/api/v1/team/approvals",
+      "/api/team/approvals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/approvals/:id/action",
+    "aliases": [
+      "/api/v1/team/approvals/:id/action",
+      "/api/team/approvals/:id/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/communication",
+    "aliases": [
+      "/api/v1/team/communication",
+      "/api/team/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/communication/messages",
+    "aliases": [
+      "/api/v1/team/communication/messages",
+      "/api/team/communication/messages"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/audit",
+    "aliases": [
+      "/api/v1/team/audit",
+      "/api/team/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/documents",
+    "aliases": [
+      "/api/v1/team/documents",
+      "/api/team/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/documents",
+    "aliases": [
+      "/api/v1/team/documents",
+      "/api/team/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/documents/:id/download",
+    "aliases": [
+      "/api/v1/team/documents/:id/download",
+      "/api/team/documents/:id/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers/:customerId/documents/:docId/download",
+    "aliases": [
+      "/api/v1/team/customers/:customerId/documents/:docId/download",
+      "/api/team/customers/:customerId/documents/:docId/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/events",
+    "aliases": [
+      "/api/v1/executive/events",
+      "/api/executive/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive",
+    "aliases": [
+      "/api/v1/executive",
+      "/api/executive"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/overview",
+    "aliases": [
+      "/api/v1/executive/overview",
+      "/api/executive/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/dashboard",
+    "aliases": [
+      "/api/v1/executive/dashboard",
+      "/api/executive/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/leads",
+    "aliases": [
+      "/api/v1/executive/leads",
+      "/api/executive/leads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/my-leads",
+    "aliases": [
+      "/api/v1/executive/my-leads",
+      "/api/executive/my-leads"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/leads",
+    "aliases": [
+      "/api/v1/executive/leads",
+      "/api/executive/leads"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/leads/:id",
+    "aliases": [
+      "/api/v1/executive/leads/:id",
+      "/api/executive/leads/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/leads/:id/convert",
+    "aliases": [
+      "/api/v1/executive/leads/:id/convert",
+      "/api/executive/leads/:id/convert"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/opportunities",
+    "aliases": [
+      "/api/v1/executive/opportunities",
+      "/api/executive/opportunities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/my-deals",
+    "aliases": [
+      "/api/v1/executive/my-deals",
+      "/api/executive/my-deals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/deals",
+    "aliases": [
+      "/api/v1/executive/deals",
+      "/api/executive/deals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/deals",
+    "aliases": [
+      "/api/v1/executive/deals",
+      "/api/executive/deals"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/deals/:id/stage",
+    "aliases": [
+      "/api/v1/executive/deals/:id/stage",
+      "/api/executive/deals/:id/stage"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/deals/:id",
+    "aliases": [
+      "/api/v1/executive/deals/:id",
+      "/api/executive/deals/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/customers",
+    "aliases": [
+      "/api/v1/executive/customers",
+      "/api/executive/customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/customers/:id/360",
+    "aliases": [
+      "/api/v1/executive/customers/:id/360",
+      "/api/executive/customers/:id/360"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/customers/:id/task",
+    "aliases": [
+      "/api/v1/executive/customers/:id/task",
+      "/api/executive/customers/:id/task"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/customers/:id/call",
+    "aliases": [
+      "/api/v1/executive/customers/:id/call",
+      "/api/executive/customers/:id/call"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/customers/:id/email",
+    "aliases": [
+      "/api/v1/executive/customers/:id/email",
+      "/api/executive/customers/:id/email"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/tasks",
+    "aliases": [
+      "/api/v1/executive/tasks",
+      "/api/executive/tasks"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/tasks",
+    "aliases": [
+      "/api/v1/executive/tasks",
+      "/api/executive/tasks"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/tasks/:id/status",
+    "aliases": [
+      "/api/v1/executive/tasks/:id/status",
+      "/api/executive/tasks/:id/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/tickets",
+    "aliases": [
+      "/api/v1/executive/tickets",
+      "/api/executive/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/tickets",
+    "aliases": [
+      "/api/v1/executive/tickets",
+      "/api/executive/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/reports",
+    "aliases": [
+      "/api/v1/executive/reports",
+      "/api/executive/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/reports/export",
+    "aliases": [
+      "/api/v1/executive/reports/export",
+      "/api/executive/reports/export"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/reports/generate",
+    "aliases": [
+      "/api/v1/executive/reports/generate",
+      "/api/executive/reports/generate"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/ai/query",
+    "aliases": [
+      "/api/v1/executive/ai/query",
+      "/api/executive/ai/query"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/ai/status",
+    "aliases": [
+      "/api/v1/executive/ai/status",
+      "/api/executive/ai/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/ai/query",
+    "aliases": [
+      "/api/v1/executive/ai/query",
+      "/api/executive/ai/query"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/ai-assistant",
+    "aliases": [
+      "/api/v1/executive/ai-assistant",
+      "/api/executive/ai-assistant"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/notifications",
+    "aliases": [
+      "/api/v1/executive/notifications",
+      "/api/executive/notifications"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/notifications/:id/read",
+    "aliases": [
+      "/api/v1/executive/notifications/:id/read",
+      "/api/executive/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/notifications/read-all",
+    "aliases": [
+      "/api/v1/executive/notifications/read-all",
+      "/api/executive/notifications/read-all"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/calendar",
+    "aliases": [
+      "/api/v1/executive/calendar",
+      "/api/executive/calendar"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/calendar",
+    "aliases": [
+      "/api/v1/executive/calendar",
+      "/api/executive/calendar"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/pipeline",
+    "aliases": [
+      "/api/v1/executive/pipeline",
+      "/api/executive/pipeline"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/contacts",
+    "aliases": [
+      "/api/v1/executive/contacts",
+      "/api/executive/contacts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/contacts",
+    "aliases": [
+      "/api/v1/executive/contacts",
+      "/api/executive/contacts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/quotations",
+    "aliases": [
+      "/api/v1/executive/quotations",
+      "/api/executive/quotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/quotations",
+    "aliases": [
+      "/api/v1/executive/quotations",
+      "/api/executive/quotations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/activities",
+    "aliases": [
+      "/api/v1/executive/activities",
+      "/api/executive/activities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/activities/:id",
+    "aliases": [
+      "/api/v1/executive/activities/:id",
+      "/api/executive/activities/:id"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/executive/activities/:id",
+    "aliases": [
+      "/api/v1/executive/activities/:id",
+      "/api/executive/activities/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/activities",
+    "aliases": [
+      "/api/v1/executive/activities",
+      "/api/executive/activities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/communications",
+    "aliases": [
+      "/api/v1/executive/communications",
+      "/api/executive/communications"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/communication",
+    "aliases": [
+      "/api/v1/executive/communication",
+      "/api/executive/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/communications/:id/reply",
+    "aliases": [
+      "/api/v1/executive/communications/:id/reply",
+      "/api/executive/communications/:id/reply"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/communications/:id/forward",
+    "aliases": [
+      "/api/v1/executive/communications/:id/forward",
+      "/api/executive/communications/:id/forward"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/documents",
+    "aliases": [
+      "/api/v1/executive/documents",
+      "/api/executive/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/documents",
+    "aliases": [
+      "/api/v1/executive/documents",
+      "/api/executive/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/quota",
+    "aliases": [
+      "/api/v1/executive/quota",
+      "/api/executive/quota"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/performance",
+    "aliases": [
+      "/api/v1/executive/performance",
+      "/api/executive/performance"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/history",
+    "aliases": [
+      "/api/v1/executive/history",
+      "/api/executive/history"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/executive/profile",
+    "aliases": [
+      "/api/v1/executive/profile",
+      "/api/executive/profile"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/executive/profile/password",
+    "aliases": [
+      "/api/v1/executive/profile/password",
+      "/api/executive/profile/password"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/profile",
+    "aliases": [
+      "/api/v1/executive/profile",
+      "/api/executive/profile"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/permissions/request",
+    "aliases": [
+      "/api/v1/executive/permissions/request",
+      "/api/executive/permissions/request"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/permissions",
+    "aliases": [
+      "/api/v1/executive/permissions",
+      "/api/executive/permissions"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/dynamic/action",
+    "aliases": [
+      "/api/v1/dynamic/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/events",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/dashboard",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/overview",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/profile",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/profile"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/me",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/orders",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/quotations",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/quotations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/quotes",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/quotes"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/invoices",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/invoices"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/tickets",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/support-tickets",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/support-tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/products",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/purchased-products",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/purchased-products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/overview",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/overview"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/details",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/details"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contacts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contacts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contacts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contacts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contacts/:contactId",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contacts/:contactId"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contacts/:contactId",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contacts/:contactId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/products",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/catalog",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/catalog"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/catalog",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/catalog"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/pricing",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/pricing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/pricing",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/pricing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/purchased",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/purchased"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/subscriptions",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/subscriptions"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/subscriptions",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/subscriptions"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/subscriptions/:subId/status",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/subscriptions/:subId/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/orders",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/orders"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/orders",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/invoices",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/invoices",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/invoices/:invoiceId/pay",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/invoices/:invoiceId/pay"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/invoices/:invoiceId/pay",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/invoices/:invoiceId/pay"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/payments",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/payments"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contracts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contracts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/contracts",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/contracts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/quotes",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/quotes"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/quotes",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/quotes"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/sales-history",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/sales-history"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/communication",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/communication",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/communication/touchpoints",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/communication/touchpoints"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/activities",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/activities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/activities",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/activities"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/activities/:activityId/status",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/activities/:activityId/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/tickets",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/tickets",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/tickets",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/tickets"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/tickets/:ticketId",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/tickets/:ticketId"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/api/customer/?(?=/)/tickets/:ticketId",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/tickets/:ticketId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/usage",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/usage"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/renewals",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/renewals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/feedback",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/feedback"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/feedback",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/feedback"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/documents",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/documents",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/documents/:docId/download",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/documents/:docId/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/documents/:docId/download",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/documents/:docId/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/notes",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/notes"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/notes",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/notes"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/notes/:noteId/pin",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/notes/:noteId/pin"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/notes/:noteId",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/notes/:noteId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/team",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/team"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/account-team",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/account-team"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/health",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/reports",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/ai-insights",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/ai-insights"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/audit",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/history",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/history"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/permissions",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/permissions"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/timeline",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/timeline"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/api/customer/?(?=/)/accounts/:id/tasks/:taskId/complete",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/accounts/:id/tasks/:taskId/complete"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/api/customer/?(?=/)/directory",
+    "aliases": [
+      "/api/v1/customer|/api/customer/?(?=/|)/directory"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/events",
+    "aliases": [
+      "/api/v1/customer-account/events",
+      "/api/customer-account/events",
+      "/api/v1/customers/events",
+      "/api/customers/events"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers",
+    "aliases": [
+      "/api/v1/customer-account",
+      "/api/customer-account",
+      "/api/v1/customers",
+      "/api/customers"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/dashboard",
+    "aliases": [
+      "/api/v1/customer-account/dashboard",
+      "/api/customer-account/dashboard",
+      "/api/v1/customers/dashboard",
+      "/api/customers/dashboard"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/overview",
+    "aliases": [
+      "/api/v1/customer-account/overview",
+      "/api/customer-account/overview",
+      "/api/v1/customers/overview",
+      "/api/customers/overview"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/profile",
+    "aliases": [
+      "/api/v1/customer-account/profile",
+      "/api/customer-account/profile",
+      "/api/v1/customers/profile",
+      "/api/customers/profile"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/me",
+    "aliases": [
+      "/api/v1/customer-account/me",
+      "/api/customer-account/me",
+      "/api/v1/customers/me",
+      "/api/customers/me"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/orders",
+    "aliases": [
+      "/api/v1/customer-account/orders",
+      "/api/customer-account/orders",
+      "/api/v1/customers/orders",
+      "/api/customers/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/quotations",
+    "aliases": [
+      "/api/v1/customer-account/quotations",
+      "/api/customer-account/quotations",
+      "/api/v1/customers/quotations",
+      "/api/customers/quotations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/quotes",
+    "aliases": [
+      "/api/v1/customer-account/quotes",
+      "/api/customer-account/quotes",
+      "/api/v1/customers/quotes",
+      "/api/customers/quotes"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/invoices",
+    "aliases": [
+      "/api/v1/customer-account/invoices",
+      "/api/customer-account/invoices",
+      "/api/v1/customers/invoices",
+      "/api/customers/invoices"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/tickets",
+    "aliases": [
+      "/api/v1/customer-account/tickets",
+      "/api/customer-account/tickets",
+      "/api/v1/customers/tickets",
+      "/api/customers/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/support-tickets",
+    "aliases": [
+      "/api/v1/customer-account/support-tickets",
+      "/api/customer-account/support-tickets",
+      "/api/v1/customers/support-tickets",
+      "/api/customers/support-tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/products",
+    "aliases": [
+      "/api/v1/customer-account/products",
+      "/api/customer-account/products",
+      "/api/v1/customers/products",
+      "/api/customers/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/purchased-products",
+    "aliases": [
+      "/api/v1/customer-account/purchased-products",
+      "/api/customer-account/purchased-products",
+      "/api/v1/customers/purchased-products",
+      "/api/customers/purchased-products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts",
+    "aliases": [
+      "/api/v1/customer-account/accounts",
+      "/api/customer-account/accounts",
+      "/api/v1/customers/accounts",
+      "/api/customers/accounts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers",
+    "aliases": [
+      "/api/v1/customer-account",
+      "/api/customer-account",
+      "/api/v1/customers",
+      "/api/customers"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts",
+    "aliases": [
+      "/api/v1/customer-account/accounts",
+      "/api/customer-account/accounts",
+      "/api/v1/customers/accounts",
+      "/api/customers/accounts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id",
+      "/api/customer-account/accounts/:id",
+      "/api/v1/customers/accounts/:id",
+      "/api/customers/accounts/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/overview",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/overview",
+      "/api/customer-account/accounts/:id/overview",
+      "/api/v1/customers/accounts/:id/overview",
+      "/api/customers/accounts/:id/overview"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/accounts/:id",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id",
+      "/api/customer-account/accounts/:id",
+      "/api/v1/customers/accounts/:id",
+      "/api/customers/accounts/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id",
+      "/api/customer-account/accounts/:id",
+      "/api/v1/customers/accounts/:id",
+      "/api/customers/accounts/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/details",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/details",
+      "/api/customer-account/accounts/:id/details",
+      "/api/v1/customers/accounts/:id/details",
+      "/api/customers/accounts/:id/details"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/contacts",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contacts",
+      "/api/customer-account/accounts/:id/contacts",
+      "/api/v1/customers/accounts/:id/contacts",
+      "/api/customers/accounts/:id/contacts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/contacts",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contacts",
+      "/api/customer-account/accounts/:id/contacts",
+      "/api/v1/customers/accounts/:id/contacts",
+      "/api/customers/accounts/:id/contacts"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contacts/:contactId",
+      "/api/customer-account/accounts/:id/contacts/:contactId",
+      "/api/v1/customers/accounts/:id/contacts/:contactId",
+      "/api/customers/accounts/:id/contacts/:contactId"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id/contacts/:contactId",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contacts/:contactId",
+      "/api/customer-account/accounts/:id/contacts/:contactId",
+      "/api/v1/customers/accounts/:id/contacts/:contactId",
+      "/api/customers/accounts/:id/contacts/:contactId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/products",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/products",
+      "/api/customer-account/accounts/:id/products",
+      "/api/v1/customers/accounts/:id/products",
+      "/api/customers/accounts/:id/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/catalog",
+    "aliases": [
+      "/api/v1/customer-account/catalog",
+      "/api/customer-account/catalog",
+      "/api/v1/customers/catalog",
+      "/api/customers/catalog"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/catalog",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/catalog",
+      "/api/customer-account/accounts/:id/catalog",
+      "/api/v1/customers/accounts/:id/catalog",
+      "/api/customers/accounts/:id/catalog"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/pricing",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/pricing",
+      "/api/customer-account/accounts/:id/pricing",
+      "/api/v1/customers/accounts/:id/pricing",
+      "/api/customers/accounts/:id/pricing"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/pricing",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/pricing",
+      "/api/customer-account/accounts/:id/pricing",
+      "/api/v1/customers/accounts/:id/pricing",
+      "/api/customers/accounts/:id/pricing"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/purchased",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/purchased",
+      "/api/customer-account/accounts/:id/purchased",
+      "/api/v1/customers/accounts/:id/purchased",
+      "/api/customers/accounts/:id/purchased"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/subscriptions",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/subscriptions",
+      "/api/customer-account/accounts/:id/subscriptions",
+      "/api/v1/customers/accounts/:id/subscriptions",
+      "/api/customers/accounts/:id/subscriptions"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/subscriptions",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/subscriptions",
+      "/api/customer-account/accounts/:id/subscriptions",
+      "/api/v1/customers/accounts/:id/subscriptions",
+      "/api/customers/accounts/:id/subscriptions"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/subscriptions/:subId/status",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/subscriptions/:subId/status",
+      "/api/customer-account/accounts/:id/subscriptions/:subId/status",
+      "/api/v1/customers/accounts/:id/subscriptions/:subId/status",
+      "/api/customers/accounts/:id/subscriptions/:subId/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/orders",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/orders",
+      "/api/customer-account/accounts/:id/orders",
+      "/api/v1/customers/accounts/:id/orders",
+      "/api/customers/accounts/:id/orders"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/orders",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/orders",
+      "/api/customer-account/accounts/:id/orders",
+      "/api/v1/customers/accounts/:id/orders",
+      "/api/customers/accounts/:id/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/invoices",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/invoices",
+      "/api/customer-account/accounts/:id/invoices",
+      "/api/v1/customers/accounts/:id/invoices",
+      "/api/customers/accounts/:id/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/invoices",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/invoices",
+      "/api/customer-account/accounts/:id/invoices",
+      "/api/v1/customers/accounts/:id/invoices",
+      "/api/customers/accounts/:id/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/invoices/:invoiceId/pay",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/invoices/:invoiceId/pay",
+      "/api/customer-account/accounts/:id/invoices/:invoiceId/pay",
+      "/api/v1/customers/accounts/:id/invoices/:invoiceId/pay",
+      "/api/customers/accounts/:id/invoices/:invoiceId/pay"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/invoices/:invoiceId/pay",
+    "aliases": [
+      "/api/v1/customer-account/invoices/:invoiceId/pay",
+      "/api/customer-account/invoices/:invoiceId/pay",
+      "/api/v1/customers/invoices/:invoiceId/pay",
+      "/api/customers/invoices/:invoiceId/pay"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/payments",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/payments",
+      "/api/customer-account/accounts/:id/payments",
+      "/api/v1/customers/accounts/:id/payments",
+      "/api/customers/accounts/:id/payments"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/contracts",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contracts",
+      "/api/customer-account/accounts/:id/contracts",
+      "/api/v1/customers/accounts/:id/contracts",
+      "/api/customers/accounts/:id/contracts"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/contracts",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/contracts",
+      "/api/customer-account/accounts/:id/contracts",
+      "/api/v1/customers/accounts/:id/contracts",
+      "/api/customers/accounts/:id/contracts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/quotes",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/quotes",
+      "/api/customer-account/accounts/:id/quotes",
+      "/api/v1/customers/accounts/:id/quotes",
+      "/api/customers/accounts/:id/quotes"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/quotes",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/quotes",
+      "/api/customer-account/accounts/:id/quotes",
+      "/api/v1/customers/accounts/:id/quotes",
+      "/api/customers/accounts/:id/quotes"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/sales-history",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/sales-history",
+      "/api/customer-account/accounts/:id/sales-history",
+      "/api/v1/customers/accounts/:id/sales-history",
+      "/api/customers/accounts/:id/sales-history"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/communication",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/communication",
+      "/api/customer-account/accounts/:id/communication",
+      "/api/v1/customers/accounts/:id/communication",
+      "/api/customers/accounts/:id/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/communication",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/communication",
+      "/api/customer-account/accounts/:id/communication",
+      "/api/v1/customers/accounts/:id/communication",
+      "/api/customers/accounts/:id/communication"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/communication/touchpoints",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/communication/touchpoints",
+      "/api/customer-account/accounts/:id/communication/touchpoints",
+      "/api/v1/customers/accounts/:id/communication/touchpoints",
+      "/api/customers/accounts/:id/communication/touchpoints"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/activities",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/activities",
+      "/api/customer-account/accounts/:id/activities",
+      "/api/v1/customers/accounts/:id/activities",
+      "/api/customers/accounts/:id/activities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/activities",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/activities",
+      "/api/customer-account/accounts/:id/activities",
+      "/api/v1/customers/accounts/:id/activities",
+      "/api/customers/accounts/:id/activities"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/activities/:activityId/status",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/activities/:activityId/status",
+      "/api/customer-account/accounts/:id/activities/:activityId/status",
+      "/api/v1/customers/accounts/:id/activities/:activityId/status",
+      "/api/customers/accounts/:id/activities/:activityId/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/tickets",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/tickets",
+      "/api/customer-account/accounts/:id/tickets",
+      "/api/v1/customers/accounts/:id/tickets",
+      "/api/customers/accounts/:id/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/tickets",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/tickets",
+      "/api/customer-account/accounts/:id/tickets",
+      "/api/v1/customers/accounts/:id/tickets",
+      "/api/customers/accounts/:id/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/tickets",
+    "aliases": [
+      "/api/v1/customer-account/tickets",
+      "/api/customer-account/tickets",
+      "/api/v1/customers/tickets",
+      "/api/customers/tickets"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/tickets/:ticketId",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/tickets/:ticketId",
+      "/api/customer-account/accounts/:id/tickets/:ticketId",
+      "/api/v1/customers/accounts/:id/tickets/:ticketId",
+      "/api/customers/accounts/:id/tickets/:ticketId"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/tickets/:ticketId",
+    "aliases": [
+      "/api/v1/customer-account/tickets/:ticketId",
+      "/api/customer-account/tickets/:ticketId",
+      "/api/v1/customers/tickets/:ticketId",
+      "/api/customers/tickets/:ticketId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/usage",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/usage",
+      "/api/customer-account/accounts/:id/usage",
+      "/api/v1/customers/accounts/:id/usage",
+      "/api/customers/accounts/:id/usage"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/renewals",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/renewals",
+      "/api/customer-account/accounts/:id/renewals",
+      "/api/v1/customers/accounts/:id/renewals",
+      "/api/customers/accounts/:id/renewals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/feedback",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/feedback",
+      "/api/customer-account/accounts/:id/feedback",
+      "/api/v1/customers/accounts/:id/feedback",
+      "/api/customers/accounts/:id/feedback"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/feedback",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/feedback",
+      "/api/customer-account/accounts/:id/feedback",
+      "/api/v1/customers/accounts/:id/feedback",
+      "/api/customers/accounts/:id/feedback"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/documents",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/documents",
+      "/api/customer-account/accounts/:id/documents",
+      "/api/v1/customers/accounts/:id/documents",
+      "/api/customers/accounts/:id/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/documents",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/documents",
+      "/api/customer-account/accounts/:id/documents",
+      "/api/v1/customers/accounts/:id/documents",
+      "/api/customers/accounts/:id/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/documents/:docId/download",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/documents/:docId/download",
+      "/api/customer-account/accounts/:id/documents/:docId/download",
+      "/api/v1/customers/accounts/:id/documents/:docId/download",
+      "/api/customers/accounts/:id/documents/:docId/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/documents/:docId/download",
+    "aliases": [
+      "/api/v1/customer-account/documents/:docId/download",
+      "/api/customer-account/documents/:docId/download",
+      "/api/v1/customers/documents/:docId/download",
+      "/api/customers/documents/:docId/download"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/notes",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/notes",
+      "/api/customer-account/accounts/:id/notes",
+      "/api/v1/customers/accounts/:id/notes",
+      "/api/customers/accounts/:id/notes"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/notes",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/notes",
+      "/api/customer-account/accounts/:id/notes",
+      "/api/v1/customers/accounts/:id/notes",
+      "/api/customers/accounts/:id/notes"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/notes/:noteId/pin",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/notes/:noteId/pin",
+      "/api/customer-account/accounts/:id/notes/:noteId/pin",
+      "/api/v1/customers/accounts/:id/notes/:noteId/pin",
+      "/api/customers/accounts/:id/notes/:noteId/pin"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id/notes/:noteId",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/notes/:noteId",
+      "/api/customer-account/accounts/:id/notes/:noteId",
+      "/api/v1/customers/accounts/:id/notes/:noteId",
+      "/api/customers/accounts/:id/notes/:noteId"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/team",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/team",
+      "/api/customer-account/accounts/:id/team",
+      "/api/v1/customers/accounts/:id/team",
+      "/api/customers/accounts/:id/team"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/account-team",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/account-team",
+      "/api/customer-account/accounts/:id/account-team",
+      "/api/v1/customers/accounts/:id/account-team",
+      "/api/customers/accounts/:id/account-team"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/health",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/health",
+      "/api/customer-account/accounts/:id/health",
+      "/api/v1/customers/accounts/:id/health",
+      "/api/customers/accounts/:id/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/reports",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/reports",
+      "/api/customer-account/accounts/:id/reports",
+      "/api/v1/customers/accounts/:id/reports",
+      "/api/customers/accounts/:id/reports"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/ai-insights",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/ai-insights",
+      "/api/customer-account/accounts/:id/ai-insights",
+      "/api/v1/customers/accounts/:id/ai-insights",
+      "/api/customers/accounts/:id/ai-insights"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/audit",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/audit",
+      "/api/customer-account/accounts/:id/audit",
+      "/api/v1/customers/accounts/:id/audit",
+      "/api/customers/accounts/:id/audit"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/history",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/history",
+      "/api/customer-account/accounts/:id/history",
+      "/api/v1/customers/accounts/:id/history",
+      "/api/customers/accounts/:id/history"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/permissions",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/permissions",
+      "/api/customer-account/accounts/:id/permissions",
+      "/api/v1/customers/accounts/:id/permissions",
+      "/api/customers/accounts/:id/permissions"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/timeline",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/timeline",
+      "/api/customer-account/accounts/:id/timeline",
+      "/api/v1/customers/accounts/:id/timeline",
+      "/api/customers/accounts/:id/timeline"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customers/accounts/:id/tasks/:taskId/complete",
+    "aliases": [
+      "/api/v1/customer-account/accounts/:id/tasks/:taskId/complete",
+      "/api/customer-account/accounts/:id/tasks/:taskId/complete",
+      "/api/v1/customers/accounts/:id/tasks/:taskId/complete",
+      "/api/customers/accounts/:id/tasks/:taskId/complete"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/directory",
+    "aliases": [
+      "/api/v1/customer-account/directory",
+      "/api/customer-account/directory",
+      "/api/v1/customers/directory",
+      "/api/customers/directory"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/search/api/search/?(?=/)",
+    "aliases": [
+      "/api/v1/search|/api/search/?(?=/|)"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "aliases": [
+      "/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health",
+    "aliases": [
+      "/api/health",
+      "/api/v1/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health/live",
+    "aliases": [
+      "/health/live"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/live",
+    "aliases": [
+      "/api/health/live",
+      "/api/v1/health/live"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health/ready",
+    "aliases": [
+      "/health/ready"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/ready",
+    "aliases": [
+      "/api/health/ready",
+      "/api/v1/health/ready"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/metrics",
+    "aliases": [
+      "/metrics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/observability/metrics",
+    "aliases": [
+      "/api/v1/observability/metrics",
+      "/api/observability/metrics"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/observability/alerts",
+    "aliases": [
+      "/api/v1/observability/alerts"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/observability/cache",
+    "aliases": [
+      "/api/v1/observability/cache"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/docs/openapi.json",
+    "aliases": [
+      "/api/docs/openapi.json"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/docs/openapi.json",
+    "aliases": [
+      "/docs/openapi.json"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/openapi.json",
+    "aliases": [
+      "/openapi.json"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/docs",
+    "aliases": [
+      "/api/docs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/docs",
+    "aliases": [
+      "/docs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/core/sync-status",
+    "aliases": [
+      "/api/v1/core/sync-status",
+      "/api/core/sync-status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/leads",
+    "aliases": [
+      "/api/v1/leads",
+      "/api/leads"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/leads/:id",
+    "aliases": [
+      "/api/v1/leads/:id",
+      "/api/leads/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads",
+    "aliases": [
+      "/api/v1/leads",
+      "/api/leads"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/leads/:id",
+    "aliases": [
+      "/api/v1/leads/:id",
+      "/api/leads/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/leads/:id",
+    "aliases": [
+      "/api/v1/leads/:id",
+      "/api/leads/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/convert",
+    "aliases": [
+      "/api/v1/leads/:id/convert",
+      "/api/leads/:id/convert"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/score",
+    "aliases": [
+      "/api/v1/leads/:id/score",
+      "/api/leads/:id/score"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/forward",
+    "aliases": [
+      "/api/v1/leads/:id/forward",
+      "/api/leads/:id/forward"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/deals",
+    "aliases": [
+      "/api/v1/deals",
+      "/api/deals"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/deals/:id",
+    "aliases": [
+      "/api/v1/deals/:id",
+      "/api/deals/:id"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/deals",
+    "aliases": [
+      "/api/v1/deals",
+      "/api/deals"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/deals/:id",
+    "aliases": [
+      "/api/v1/deals/:id",
+      "/api/deals/:id"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/deals/:id/stage",
+    "aliases": [
+      "/api/v1/deals/:id/stage",
+      "/api/deals/:id/stage"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/deals/:id/ai-rescue",
+    "aliases": [
+      "/api/v1/deals/:id/ai-rescue",
+      "/api/deals/:id/ai-rescue"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/deals/:id",
+    "aliases": [
+      "/api/v1/deals/:id",
+      "/api/deals/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/products",
+    "aliases": [
+      "/api/v1/products",
+      "/api/products"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/products",
+    "aliases": [
+      "/api/v1/products",
+      "/api/products"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/products/:id",
+    "aliases": [
+      "/api/v1/products/:id",
+      "/api/products/:id"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/products/:id",
+    "aliases": [
+      "/api/v1/products/:id",
+      "/api/products/:id"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/products/:id",
+    "aliases": [
+      "/api/v1/products/:id",
+      "/api/products/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/products/:id",
+    "aliases": [
+      "/api/v1/products/:id",
+      "/api/products/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/orders",
+    "aliases": [
+      "/api/v1/orders",
+      "/api/orders"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "aliases": [
+      "/api/v1/orders",
+      "/api/orders"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/invoices",
+    "aliases": [
+      "/api/v1/invoices",
+      "/api/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/invoices",
+    "aliases": [
+      "/api/v1/invoices",
+      "/api/invoices"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/invoices/:id/pay",
+    "aliases": [
+      "/api/v1/invoices/:id/pay",
+      "/api/invoices/:id/pay"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tickets",
+    "aliases": [
+      "/api/v1/tickets",
+      "/api/tickets"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tickets",
+    "aliases": [
+      "/api/v1/tickets",
+      "/api/tickets"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tickets/:id",
+    "aliases": [
+      "/api/v1/tickets/:id",
+      "/api/tickets/:id"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tickets/:id",
+    "aliases": [
+      "/api/v1/tickets/:id",
+      "/api/tickets/:id"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/tickets/:id",
+    "aliases": [
+      "/api/v1/tickets/:id",
+      "/api/tickets/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tickets/:id",
+    "aliases": [
+      "/api/v1/tickets/:id",
+      "/api/tickets/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/quotations",
+    "aliases": [
+      "/api/v1/quotations",
+      "/api/quotations"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/quotations",
+    "aliases": [
+      "/api/v1/quotations",
+      "/api/quotations"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tasks",
+    "aliases": [
+      "/api/v1/tasks",
+      "/api/tasks"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tasks",
+    "aliases": [
+      "/api/v1/tasks",
+      "/api/tasks"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/tasks/:id",
+    "aliases": [
+      "/api/v1/tasks/:id",
+      "/api/tasks/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/documents",
+    "aliases": [
+      "/api/v1/documents",
+      "/api/documents"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/documents",
+    "aliases": [
+      "/api/v1/documents",
+      "/api/documents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/documents/:id",
+    "aliases": [
+      "/api/v1/documents/:id",
+      "/api/documents/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/documents/:id/download",
+    "aliases": [
+      "/api/v1/documents/:id/download",
+      "/api/documents/:id/download"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/documents/process",
+    "aliases": [
+      "/api/v1/documents/process",
+      "/api/documents/process"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/analytics/summary",
+    "aliases": [
+      "/api/v1/analytics/summary",
+      "/api/analytics/summary"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/analytics/kpis",
+    "aliases": [
+      "/api/v1/analytics/kpis",
+      "/api/analytics/kpis"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/analytics/sales-growth",
+    "aliases": [
+      "/api/v1/analytics/sales-growth",
+      "/api/analytics/sales-growth"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/analytics/lead-funnel",
+    "aliases": [
+      "/api/v1/analytics/lead-funnel",
+      "/api/analytics/lead-funnel"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/activities",
+    "aliases": [
+      "/api/v1/activities",
+      "/api/activities"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/activities",
+    "aliases": [
+      "/api/v1/activities",
+      "/api/activities"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "aliases": [
+      "/api/v1/notifications"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/crm/notifications",
+    "aliases": [
+      "/api/crm/notifications"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notifications",
+    "aliases": [
+      "/api/v1/notifications"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/crm/notifications",
+    "aliases": [
+      "/api/crm/notifications"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/:id/read",
+    "aliases": [
+      "/api/v1/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/crm/notifications/:id/read",
+    "aliases": [
+      "/api/crm/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/:id/read",
+    "aliases": [
+      "/api/v1/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/crm/notifications/:id/read",
+    "aliases": [
+      "/api/crm/notifications/:id/read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notifications/read-all",
+    "aliases": [
+      "/api/v1/notifications/read-all"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/crm/notifications/read-all",
+    "aliases": [
+      "/api/crm/notifications/read-all"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/crm/notifications/mark-all-read",
+    "aliases": [
+      "/api/crm/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/read-all",
+    "aliases": [
+      "/api/v1/notifications/read-all"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/crm/notifications/read-all",
+    "aliases": [
+      "/api/crm/notifications/read-all"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/crm/notifications/mark-all-read",
+    "aliases": [
+      "/api/crm/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/read-all",
+    "aliases": [
+      "/api/v1/notifications/read-all"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/crm/notifications/read-all",
+    "aliases": [
+      "/api/crm/notifications/read-all"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/mark-all-read",
+    "aliases": [
+      "/api/v1/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/crm/notifications/mark-all-read",
+    "aliases": [
+      "/api/crm/notifications/mark-all-read"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/notifications/:id",
+    "aliases": [
+      "/api/v1/notifications/:id"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/crm/notifications/:id",
+    "aliases": [
+      "/api/crm/notifications/:id"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ai/status",
+    "aliases": [
+      "/api/v1/ai/status",
+      "/api/ai/status"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ai/agents",
+    "aliases": [
+      "/api/v1/ai/agents",
+      "/api/ai/agents"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ai/hitl",
+    "aliases": [
+      "/api/v1/ai/hitl",
+      "/api/ai/hitl"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/hitl/:id/action",
+    "aliases": [
+      "/api/v1/ai/hitl/:id/action",
+      "/api/ai/hitl/:id/action"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/query",
+    "aliases": [
+      "/api/v1/ai/query",
+      "/api/ai/query"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/security/policy/evaluate",
+    "aliases": [
+      "/api/v1/security/policy/evaluate"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/security/masking-demo",
+    "aliases": [
+      "/api/v1/security/masking-demo"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/copilot/query",
+    "aliases": [
+      "/api/v1/ai/copilot/query"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/copilot/action",
+    "aliases": [
+      "/api/v1/ai/copilot/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ai/audit-logs",
+    "aliases": [
+      "/api/v1/ai/audit-logs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/ai/rag/search",
+    "aliases": [
+      "/api/v1/ai/rag/search"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/approvals",
+    "aliases": [
+      "/api/v1/approvals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/approvals",
+    "aliases": [
+      "/api/v1/approvals"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/approvals/:id/action",
+    "aliases": [
+      "/api/v1/approvals/:id/action"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/data-quality/health",
+    "aliases": [
+      "/api/v1/data-quality/health"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/data-quality/duplicates",
+    "aliases": [
+      "/api/v1/data-quality/duplicates"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge/preview",
+    "aliases": [
+      "/api/v1/data-quality/merge/preview"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge",
+    "aliases": [
+      "/api/v1/data-quality/merge"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/realtime/ticket",
+    "aliases": [
+      "/api/v1/realtime/ticket"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/sse-ticket",
+    "aliases": [
+      "/api/v1/auth/sse-ticket"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/realtime/stream",
+    "aliases": [
+      "/api/v1/realtime/stream"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/*",
+    "aliases": [
+      "/*"
+    ]
+  }
+]

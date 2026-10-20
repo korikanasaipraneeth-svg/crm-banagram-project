@@ -76,6 +76,8 @@ export interface ServiceHealthMetric {
 
 export interface DashboardOverviewResponse {
   success: boolean;
+  isError?: boolean;
+  isFallback?: boolean;
   timestamp: string;
   organizations: {
     total: number;
@@ -180,7 +182,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, string[]>> 
 };
 
 export const DEFAULT_DASHBOARD_OVERVIEW: DashboardOverviewResponse = {
-  success: true,
+  success: false,
+  isError: true,
+  isFallback: true,
   timestamp: new Date().toISOString(),
   organizations: {
     total: 4,
@@ -295,10 +299,10 @@ export const DEFAULT_DASHBOARD_OVERVIEW: DashboardOverviewResponse = {
     eventProcessing: { status: 'HEALTHY', queueLagMs: 0 },
   },
   crm: {
-    totalLeads: 24,
-    totalDeals: 18,
-    totalPipelineValue: 2340000,
-    dealsAtRisk: 2,
+    totalLeads: 0,
+    totalDeals: 0,
+    totalPipelineValue: 0,
+    dealsAtRisk: 0,
   },
   activity: [
     {

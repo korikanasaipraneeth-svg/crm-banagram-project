@@ -3,7 +3,7 @@ import { teamApi } from '../../services/teamApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
-import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { exportToCsv, exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import {
   PieChart,
   Download,
@@ -68,16 +68,9 @@ export const TeamReportsPage: React.FC = () => {
 
   const handleExportCSV = () => {
     if (!reports) return;
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + "Stage,Count,ConversionRate\n"
-      + reports.funnel.map((f: any) => `${f.stage},${f.count},${f.conversionPct}%`).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `alpha_velocity_report_${timeRange}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const headers = ['Stage', 'Record Count', 'Conversion Rate (%)'];
+    const rows = (reports.funnel || []).map((f: any) => [f.stage, f.count, `${f.conversionPct}%`]);
+    exportToCsv(`alpha_velocity_report_${timeRange}.csv`, headers, rows);
   };
 
   const [aiReport, setAiReport] = useState<any>(null);
@@ -151,7 +144,7 @@ export const TeamReportsPage: React.FC = () => {
             <option value="month">This Month</option>
             <option value="quarter">This Quarter</option>
           </select>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} onExportCsv={handleExportCSV} />
           <Button
             variant="primary"
             size="sm"

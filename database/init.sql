@@ -726,3 +726,132 @@ VALUES
     ('dtsk-001', 'tenant-acme', 'Enterprise Sales & Revenue', 'Q4 Quota & Commission Model Approval', 'Review and finalize executive compensation schedules.', 'user-dept-head', 'Marcus Sterling', 'HIGH', 'IN_PROGRESS', CURRENT_TIMESTAMP + INTERVAL '5 days'),
     ('dtsk-002', 'tenant-acme', 'Commercial Regional Operations', 'APAC Expansion Strategy Alignment', 'Prepare market entry analysis for Tokyo and Singapore offices.', 'user-regional-mgr', 'Sophia Chen', 'MEDIUM', 'TODO', CURRENT_TIMESTAMP + INTERVAL '10 days')
 ON CONFLICT (id) DO NOTHING;
+
+-- ==============================================================================
+-- 14. ENTERPRISE PERFORMANCE INDEXES (O7)
+-- ==============================================================================
+CREATE INDEX IF NOT EXISTS idx_customers_tenant_id ON customers (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_id ON leads (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_deals_tenant_id ON deals (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_contacts_tenant_id ON contacts (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_tenant_id ON tasks (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_tenant_id ON tickets (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_tenant_id ON invoices (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_orders_tenant_id ON orders (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_leads_status ON leads (status);
+CREATE INDEX IF NOT EXISTS idx_deals_stage ON deals (stage);
+CREATE INDEX IF NOT EXISTS idx_leads_created_at ON leads (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_deals_created_at ON deals (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_timeline_events_entity ON timeline_events (tenant_id, entity_type, entity_id);
+
+-- ==============================================================================
+-- 15. ROW-LEVEL SECURITY POLICIES (TENANT ISOLATION)
+-- ==============================================================================
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_customers ON customers;
+CREATE POLICY tenant_isolation_customers ON customers FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_leads ON leads;
+CREATE POLICY tenant_isolation_leads ON leads FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE deals ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_deals ON deals;
+CREATE POLICY tenant_isolation_deals ON deals FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_contacts ON contacts;
+CREATE POLICY tenant_isolation_contacts ON contacts FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tasks ON tasks;
+CREATE POLICY tenant_isolation_tasks ON tasks FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE tickets ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_tickets ON tickets;
+CREATE POLICY tenant_isolation_tickets ON tickets FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_invoices ON invoices;
+CREATE POLICY tenant_isolation_invoices ON invoices FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_orders ON orders;
+CREATE POLICY tenant_isolation_orders ON orders FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE timeline_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_timeline_events ON timeline_events;
+CREATE POLICY tenant_isolation_timeline_events ON timeline_events FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_products ON products;
+CREATE POLICY tenant_isolation_products ON products FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE quotations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_quotations ON quotations;
+CREATE POLICY tenant_isolation_quotations ON quotations FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+
+ALTER TABLE opportunities ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_opportunities ON opportunities;
+CREATE POLICY tenant_isolation_opportunities ON opportunities FOR ALL USING (
+    tenant_id = current_setting('app.tenant_id', true)
+    OR current_setting('app.tenant_id', true) IS NULL
+    OR current_setting('app.tenant_id', true) = ''
+    OR current_setting('app.tenant_id', true) = 'platform'
+);
+

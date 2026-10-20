@@ -1,0 +1,705 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/convert",
+    "resolved": "/api/v1/leads/lead-001/convert",
+    "status": 404,
+    "body": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/score",
+    "resolved": "/api/v1/leads/lead-001/score",
+    "status": 404,
+    "body": {
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/leads/:id/forward",
+    "resolved": "/api/v1/leads/lead-001/forward",
+    "status": 404,
+    "body": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/:id/read",
+    "resolved": "/api/v1/notifications/notif-001/read",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/:id/read",
+    "resolved": "/api/v1/notifications/notif-001/read",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/notifications/:id",
+    "resolved": "/api/v1/notifications/notif-001",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "error": "Notification not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/ai/hitl/:id/action",
+    "resolved": "/api/v1/ai/hitl/cust-acme-mv3gwfow/action",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "ACTION_FAILED",
+      "error": "Approval item not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/approvals/:id/action",
+    "resolved": "/api/v1/approvals/appr-reg-01/action",
+    "status": 404,
+    "body": {
+      "success": false,
+      "error": "Approval item not found."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/leads/:id",
+    "resolved": "/api/v1/leads/lead-001",
+    "status": 404,
+    "body": {
+      "success": false,
+      "error": "Lead not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "resolved": "/api/v1/auth/login",
+    "status": 401,
+    "body": {
+      "success": false,
+      "message": "Invalid email or password.",
+      "requestId": "REQ-1792467312289-QUZXQM"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/google",
+    "resolved": "/api/v1/auth/google",
+    "status": 403,
+    "body": {
+      "success": false,
+      "message": "Access Blocked: No CRM account found for diana.vance@arsp.internal. Access is restricted to registered members. Please contact your administrator or register an account.",
+      "code": "ACCOUNT_NOT_FOUND",
+      "accountExists": false,
+      "email": "diana.vance@arsp.internal",
+      "requestId": "REQ-1792467312296-JZF3CM"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/reset-password",
+    "resolved": "/api/v1/auth/reset-password",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Invalid or expired password reset link. Please request a new one."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/change-password",
+    "resolved": "/api/v1/auth/change-password",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "User account not found."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/customers/accounts/:id",
+    "resolved": "/api/v1/customers/accounts/cust-acme-mv3gwfow",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Account not found"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customers/accounts/:id",
+    "resolved": "/api/v1/customers/accounts/cust-acme-mv3gwfow",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Account not found or unauthorized"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/profile",
+    "resolved": "/api/v1/auth/profile",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "User account not found.",
+      "requestId": "REQ-1792467312331-6HOASH"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/accounts/:id/tickets/:ticketId",
+    "resolved": "/api/v1/customers/accounts/cust-acme-mv3gwfow/tickets/tkt-mv3bopfe",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Ticket not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customers/tickets/:ticketId",
+    "resolved": "/api/v1/customers/tickets/tkt-mv3bopfe",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Ticket not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/accounts/:id/documents/:docId/download",
+    "resolved": "/api/v1/customers/accounts/cust-acme-mv3gwfow/documents/doc-001/download",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Document not found or access denied."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customers/documents/:docId/download",
+    "resolved": "/api/v1/customers/documents/doc-001/download",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Document not found or access denied."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/organizations/:id/status",
+    "resolved": "/api/v1/platform/organizations/tenant-acme/status",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Invalid status parameter."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configuration",
+    "resolved": "/api/v1/platform/configuration",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Configuration setting \"audit_entity\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configurations",
+    "resolved": "/api/v1/platform/configurations",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Configuration setting \"audit_entity\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/configuration/:key",
+    "resolved": "/api/v1/platform/configuration/maintenance_mode",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Configuration setting \"maintenance_mode\" not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/application-functionality/:id",
+    "resolved": "/api/v1/platform/application-functionality/cust-acme-mv3gwfow",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Module cust-acme-mv3gwfow not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/applications/:id/deploy",
+    "resolved": "/api/v1/platform/applications/cust-acme-mv3gwfow/deploy",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Application cust-acme-mv3gwfow not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/platform/application-creator/:id/deploy",
+    "resolved": "/api/v1/platform/application-creator/cust-acme-mv3gwfow/deploy",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Application cust-acme-mv3gwfow not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/tickets/:id",
+    "resolved": "/api/v1/platform/tickets/tkt-mv3bopfe",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Ticket tkt-mv3bopfe not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/support/tickets/:id",
+    "resolved": "/api/v1/platform/support/tickets/tkt-mv3bopfe",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Ticket tkt-mv3bopfe not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/platform/permissions",
+    "resolved": "/api/v1/platform/permissions",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Role and module are required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/users/:id",
+    "resolved": "/api/v1/orgadmin/users/u-muzpx26e-ndhi",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/users/:id/lock",
+    "resolved": "/api/v1/orgadmin/users/u-muzpx26e-ndhi/lock",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/users/:id/unlock",
+    "resolved": "/api/v1/orgadmin/users/u-muzpx26e-ndhi/unlock",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "User not found in your organization."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/orgadmin/roles",
+    "resolved": "/api/v1/orgadmin/roles",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Role name is required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/integrations/:key",
+    "resolved": "/api/v1/orgadmin/integrations/maintenance_mode",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Integration connector not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/orgadmin/workflows/:id/toggle",
+    "resolved": "/api/v1/orgadmin/workflows/cust-acme-mv3gwfow/toggle",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Workflow rule not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/assignments",
+    "resolved": "/api/v1/department/assignments",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Assignee must belong to the department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/tasks",
+    "resolved": "/api/v1/department/tasks",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Title and Assignee ID are required."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/department/tasks/:id/status",
+    "resolved": "/api/v1/department/tasks/task-001/status",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Task not found in this department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/orders",
+    "resolved": "/api/v1/department/orders",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Customer and Product Name are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/leads/assign",
+    "resolved": "/api/v1/department/leads/assign",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Lead name and assignee are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/attendance",
+    "resolved": "/api/v1/department/attendance",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Employee must belong to the department."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/department/documents",
+    "resolved": "/api/v1/department/documents",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Document title and file data are required."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/workforce/reassign",
+    "resolved": "/api/v1/regional/workforce/reassign",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Invalid teams specified for workload rebalance."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/regional/approvals/:id/action",
+    "resolved": "/api/v1/regional/approvals/appr-reg-01/action",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Approval request not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/opportunities/:id/stage",
+    "resolved": "/api/v1/sales/opportunities/deal-001/stage",
+    "status": 400,
+    "body": {
+      "success": false,
+      "code": "INVALID_STAGE",
+      "message": "Invalid stage \"undefined\". Canonical stages: Discovery, Qualification, Proposal, Negotiation, Contract, Closed Won, Closed Lost",
+      "error": "Invalid stage \"undefined\". Canonical stages: Discovery, Qualification, Proposal, Negotiation, Contract, Closed Won, Closed Lost",
+      "requestId": "req-sales-opp-stage",
+      "timestamp": "2026-10-20T03:35:12.526Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/teams/reps/:id/availability",
+    "resolved": "/api/v1/sales/teams/reps/cust-acme-mv3gwfow/availability",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Representative not found."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/sales/customers/:id/360",
+    "resolved": "/api/v1/sales/customers/cust-acme-mv3gwfow/360",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Cannot read properties of undefined (reading 'split')"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/approvals/:id/action",
+    "resolved": "/api/v1/sales/approvals/appr-reg-01/action",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Approval request not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/quotations/:id/discount",
+    "resolved": "/api/v1/sales/quotations/quot-1792422921257/discount",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Quotation not found."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/complete",
+    "resolved": "/api/v1/sales/followups/flw-001/complete",
+    "status": 404,
+    "body": {
+      "success": false,
+      "code": "NOT_FOUND",
+      "message": "Follow-up record not found or unauthorized.",
+      "error": "Follow-up record not found or unauthorized.",
+      "requestId": "req-sales-followup-complete",
+      "timestamp": "2026-10-20T03:35:12.580Z"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/followups/:id/reschedule",
+    "resolved": "/api/v1/sales/followups/flw-001/reschedule",
+    "status": 400,
+    "body": {
+      "success": false,
+      "code": "VALIDATION_ERROR",
+      "message": "New due date is required.",
+      "error": "New due date is required.",
+      "timestamp": "2026-10-20T03:35:12.588Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/sales/escalations/:id/resolve",
+    "resolved": "/api/v1/sales/escalations/cust-acme-mv3gwfow/resolve",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Escalation record not found or unauthorized."
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/sales/notifications/:id/read",
+    "resolved": "/api/v1/sales/notifications/notif-001/read",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Notification not found."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "resolved": "/api/v1/team/tasks/task-001/checklists/chk-1",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Task not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/tasks/:id/checklists/:checkId",
+    "resolved": "/api/v1/team/tasks/task-001/checklists/chk-1",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Task not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/leads/:id/reassign",
+    "resolved": "/api/v1/team/leads/lead-001/reassign",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Lead not found"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/team/followups/:id/complete",
+    "resolved": "/api/v1/team/followups/flw-001/complete",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Followup not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/team/followups/:id/complete",
+    "resolved": "/api/v1/team/followups/flw-001/complete",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Followup not found"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/team/approvals/:id/action",
+    "resolved": "/api/v1/team/approvals/appr-reg-01/action",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Approval request not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/documents/:id/download",
+    "resolved": "/api/v1/team/documents/doc-001/download",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Resource not found or access denied."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/team/customers/:customerId/documents/:docId/download",
+    "resolved": "/api/v1/team/customers/cust-acme-mv3gwfow/documents/doc-001/download",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Customer document not found or access denied."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/leads/:id/convert",
+    "resolved": "/api/v1/executive/leads/lead-001/convert",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Lead not found"
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/executive/leads/:id",
+    "resolved": "/api/v1/executive/leads/lead-001",
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Lead not found or unauthorized"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/executive/deals",
+    "resolved": "/api/v1/executive/deals",
+    "status": 201,
+    "body": {
+      "success": true,
+      "data": {
+        "id": "deal-1792467312676",
+        "organization_id": "tenant-acme",
+        "tenant_id": "tenant-acme",
+        "deal_number": null,
+        "title": "Audit Entity",
+        "customer_name": "Unknown",
+        "customer_id": null,
+        "value": "0.00",
+        "stage": "Discovery",
+        "status": "ACTIVE",
+        "risk_score": 0,
+        "risk_factors": null,
+        "win_probability": 50,
+        "owner_id": "u-1",
+        "owner_name": null,
+        "expected_close": null,
+        "products": null,
+        "discount_pct": "0.00",
+        "created_at": "2026-10-20T03:35:12.676Z",
+        "updated_at": "2026-10-20T03:35:12.676Z"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/executive/activities/:id",
+    "resolved": "/api/v1/executive/activities/cust-acme-mv3gwfow",
+    "status": 404,
+    "body": {
+      "success": false,
+      "message": "Activity not found"
+    }
+  }
+]

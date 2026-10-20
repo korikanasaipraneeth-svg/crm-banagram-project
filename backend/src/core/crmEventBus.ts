@@ -153,8 +153,10 @@ export const publishCrmEvent = (
       emitter.emit('sales-update', fullEvent);
       emitter.emit('customer-update', fullEvent);
       emitter.emit('dept-update', fullEvent);
+      emitter.emit('department-update', fullEvent);
       emitter.emit('regional-update', fullEvent);
       emitter.emit('org-update', fullEvent);
+      emitter.emit('orgadmin-update', fullEvent);
       emitter.emit('platform_event', fullEvent);
       emitter.emit('team-update', fullEvent);
 

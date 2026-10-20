@@ -5,6 +5,8 @@
  */
 
 export interface ExecOverviewData {
+  isError?: boolean;
+  isFallback?: boolean;
   salesExecutive: {
     id: string;
     name: string;
@@ -361,53 +363,55 @@ const getAuthHeaders = () => {
 };
 
 export const getFallbackExecOverview = (): ExecOverviewData => ({
+  isError: true,
+  isFallback: true,
   salesExecutive: {
-    id: 'u-liam',
-    name: 'Liam Cooper',
+    id: '',
+    name: 'Executive',
     role: 'Sales Executive',
-    email: 'sales.exec@acme.com',
-    team: 'Alpha Velocity Team',
-    department: 'Enterprise Sales',
-    status: 'Active Now',
+    email: '',
+    team: '',
+    department: '',
+    status: 'Offline',
   },
   kpis: {
     assignedOpportunities: {
-      value: 4,
-      change: '+2 This Week',
-      changeType: 'positive',
-      subtitle: 'Enterprise accounts in qualification',
+      value: 0,
+      change: '0',
+      changeType: 'neutral',
+      subtitle: 'Data unavailable',
     },
     activePipelineValue: {
-      value: '$110k',
-      rawNumber: 110400,
-      change: '85% Win Prob',
-      changeType: 'positive',
-      subtitle: 'Deals in proposal & negotiation',
+      value: '$0',
+      rawNumber: 0,
+      change: '0%',
+      changeType: 'neutral',
+      subtitle: 'Pipeline value $0',
     },
     leadsInQualification: {
-      value: 3,
-      change: '3 Need Follow-up',
+      value: 0,
+      change: '0',
       changeType: 'neutral',
-      subtitle: 'Forwarded from BDE Nisha',
+      subtitle: 'Data unavailable',
     },
     salesQuotaTarget: {
       title: 'Sales Quota Target',
-      percentage: '91.7%',
-      closedAmount: '$110k Closed',
-      targetAmount: '$120k Target',
-      subtitle: '$110k Closed / $120k Target',
-      status: 'ON_TRACK',
+      percentage: '0%',
+      closedAmount: '$0 Closed',
+      targetAmount: '$0 Target',
+      subtitle: '$0 Closed / $0 Target',
+      status: 'OFFLINE',
     },
   },
   assignedLeads: [],
   activeDeals: [],
   activeOpportunities: [],
   aiInsight: {
-    title: 'High-Probability Close Opportunity',
-    confidence: '94%',
-    explanation: 'Prioritize Vance Refrigeration contract redlines based on recent buying signals.',
-    signal: 'Procurement Legal Review Active',
-    recommendedAction: 'Schedule executive alignment session',
+    title: 'Offline',
+    confidence: '0%',
+    explanation: 'AI Insights currently unavailable.',
+    signal: 'Neutral',
+    recommendedAction: 'Retry when backend connection resumes.',
   },
   todayTasks: [],
 });

@@ -14,7 +14,11 @@ departmentRouter.use(requireTenantIsolation);
 // Attach legacy properties expected by services
 departmentRouter.use((req: any, res, next) => {
   req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId;
-  req.deptName = req.authorizationContext?.department || req.user?.department || (req.headers['x-department-name'] as string) || 'Enterprise Sales & Revenue';
+  let dept = req.authorizationContext?.department || req.user?.department;
+  if (!dept || dept === 'Executive Infrastructure' || req.user?.role === 'Platform Admin') {
+    dept = (req.headers['x-department-name'] as string) || 'Enterprise Sales & Revenue';
+  }
+  req.deptName = dept;
   req.department = req.deptName;
   next();
 });
@@ -40,7 +44,7 @@ departmentRouter.get('/events', (req: any, res: any) => {
 
   const eventListener = (event: any) => {
     try {
-      if (!event || (event.tenantId && event.tenantId !== tenantId)) return;
+      if (!event || ((event.organizationId || event.tenantId) && (event.organizationId || event.tenantId) !== tenantId)) return;
       if (event.department && department && event.department !== department) return;
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch (_) {}
@@ -57,7 +61,7 @@ departmentRouter.get('/events', (req: any, res: any) => {
 
 
 // 2. Department Dashboard Overview
-departmentRouter.get(['/overview', '/dashboard'], async (req: Request, res: Response) => {
+departmentRouter.get(['/', '/overview', '/dashboard'], async (req: Request, res: Response) => {
   try {
     const { tenantId, deptName } = req as any;
     const overview = await DepartmentService.getOverview(tenantId, deptName);
@@ -106,7 +110,8 @@ departmentRouter.get('/hierarchy', async (req: Request, res: Response) => {
 departmentRouter.put('/hierarchy', async (req: Request, res: Response) => {
   try {
     const { tenantId, deptName, user } = req as any;
-    const hierarchy = await DepartmentService.updateHierarchy(tenantId, deptName, req.body.assignments || [], user);
+    const payload = req.body.assignments || req.body.hierarchy || req.body;
+    const hierarchy = await DepartmentService.updateHierarchy(tenantId, deptName, payload, user);
     res.json(hierarchy);
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });

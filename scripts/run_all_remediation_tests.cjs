@@ -27,6 +27,16 @@ const SUITES = [
   { name: 'Customer Accounts Verification', script: 'scripts/test_customer_account_system.cjs' },
   { name: 'Enterprise Architecture Verification', script: 'scripts/test_enterprise_architecture.cjs' },
   { name: 'Cross-Dashboard Sync Verification', script: 'scripts/test_cross_dashboard_sync.cjs' },
+  { name: 'Phase B: Enterprise Data Integrity (M1 - M6)', script: 'scripts/test_phase_b_data_integrity.cjs' },
+  { name: 'Phase C: Enterprise Business Workflows (M7 - M12)', script: 'scripts/test_phase_c_business_workflows.cjs' },
+  { name: 'Phase D: Enterprise API & App Security (A1 - A10)', script: 'scripts/test_phase_d_api_security.cjs' },
+  { name: 'Phase E: Enterprise Realtime & Notifications (R1 - R2)', script: 'scripts/test_phase_e_realtime_notifications.cjs' },
+  { name: 'Phase F: Enterprise Frontend & Global Search (R3 - R10)', script: 'scripts/test_phase_f_frontend_search.cjs' },
+  { name: 'Phase G: Enterprise AI Services & Documents (AI1 - AI8)', script: 'scripts/test_phase_g_ai_documents.cjs' },
+  { name: 'Phase H: Enterprise Build, Environment & Deps (B1 - B8)', script: 'scripts/test_phase_h_build_env.cjs' },
+  { name: 'Phase I: Enterprise Documentation & Maintainability (D1 - D8)', script: 'scripts/test_phase_i_documentation.cjs' },
+  { name: 'Phase J: Enterprise Observability & Performance (O1 - O8)', script: 'scripts/test_phase_j_observability.cjs' },
+  { name: 'Phase K: Golden Baseline Final Enterprise Verification', script: 'scripts/test_phase_k_golden_baseline.cjs' },
 ];
 
 console.log('===============================================================');

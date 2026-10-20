@@ -6,6 +6,7 @@ import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { Calendar, Clock, Video, Plus, CheckCircle2, User, RefreshCw, ExternalLink, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { sanitizeMeetingUrl } from '../../utils/urlSecurity';
 
 export const ExecutiveCalendarPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -186,9 +187,9 @@ export const ExecutiveCalendarPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center">
-                    {evt.meetingUrl ? (
+                    {sanitizeMeetingUrl(evt.meetingUrl) ? (
                       <a
-                        href={evt.meetingUrl}
+                        href={sanitizeMeetingUrl(evt.meetingUrl)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-bold items-center gap-2 hover:from-blue-500 hover:to-blue-400 transition-all shadow-md hover:shadow-lg"

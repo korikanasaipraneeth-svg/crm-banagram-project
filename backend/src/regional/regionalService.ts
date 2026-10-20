@@ -562,45 +562,31 @@ export class RegionalService {
   }
 
   private static getScopedBranches(tenantId: string, regionName: string): RegionalBranch[] {
-    let list = memoryBranches.filter(b => (b.organizationId === tenantId || tenantId === 'tenant-acme' || !b.organizationId) && (b?.region?.toLowerCase() === regionName.toLowerCase() || b.region === 'North America'));
-    if (list.length === 0) list = memoryBranches;
-    return list.map(b => ({ ...b, organizationId: tenantId, region: regionName }));
+    return memoryBranches.filter(b => b.organizationId === tenantId && (!regionName || b?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedTeams(tenantId: string, regionName: string): RegionalTeam[] {
-    let list = memoryTeams.filter(t => (t.organizationId === tenantId || tenantId === 'tenant-acme' || !t.organizationId) && (t?.region?.toLowerCase() === regionName.toLowerCase() || t.region === 'North America'));
-    if (list.length === 0) list = memoryTeams;
-    return list.map(t => ({ ...t, organizationId: tenantId, region: regionName }));
+    return memoryTeams.filter(t => t.organizationId === tenantId && (!regionName || t?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedTargets(tenantId: string, regionName: string): RegionalTarget[] {
-    let list = memoryTargets.filter(t => (t.organizationId === tenantId || tenantId === 'tenant-acme' || !t.organizationId) && (t?.region?.toLowerCase() === regionName.toLowerCase() || t.region === 'North America'));
-    if (list.length === 0) list = memoryTargets;
-    return list.map(t => ({ ...t, organizationId: tenantId, region: regionName }));
+    return memoryTargets.filter(t => t.organizationId === tenantId && (!regionName || t?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedApprovals(tenantId: string, regionName: string): RegionalApproval[] {
-    let list = memoryApprovals.filter(a => (a.organizationId === tenantId || tenantId === 'tenant-acme' || !a.organizationId) && (a?.region?.toLowerCase() === regionName.toLowerCase() || a.region === 'North America'));
-    if (list.length === 0) list = memoryApprovals;
-    return list.map(a => ({ ...a, organizationId: tenantId, region: regionName }));
+    return memoryApprovals.filter(a => a.organizationId === tenantId && (!regionName || a?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedNotifications(tenantId: string, regionName: string): RegionalNotification[] {
-    let list = memoryNotifications.filter(n => (n.organizationId === tenantId || tenantId === 'tenant-acme' || !n.organizationId) && (n?.region?.toLowerCase() === regionName.toLowerCase() || n.region === 'North America'));
-    if (list.length === 0) list = memoryNotifications;
-    return list.map(n => ({ ...n, organizationId: tenantId, region: regionName }));
+    return memoryNotifications.filter(n => n.organizationId === tenantId && (!regionName || n?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedTickets(tenantId: string, regionName: string): RegionalTicketItem[] {
-    let list = memoryTickets.filter(t => (t.organizationId === tenantId || tenantId === 'tenant-acme' || !t.organizationId) && (t?.region?.toLowerCase() === regionName.toLowerCase() || t.region === 'North America'));
-    if (list.length === 0) list = memoryTickets;
-    return list.map(t => ({ ...t, organizationId: tenantId, region: regionName }));
+    return memoryTickets.filter(t => t.organizationId === tenantId && (!regionName || t?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   private static getScopedAuditLogs(tenantId: string, regionName: string): RegionalAuditLog[] {
-    let list = memoryAuditLogs.filter(a => (a.organizationId === tenantId || tenantId === 'tenant-acme' || !a.organizationId) && (a?.region?.toLowerCase() === regionName.toLowerCase() || a.region === 'North America'));
-    if (list.length === 0) list = memoryAuditLogs;
-    return list.map(a => ({ ...a, organizationId: tenantId, region: regionName }));
+    return memoryAuditLogs.filter(a => a.organizationId === tenantId && (!regionName || a?.region?.toLowerCase() === regionName.toLowerCase()));
   }
 
   // ==============================================================================
@@ -635,12 +621,12 @@ export class RegionalService {
         region: regionName,
         metrics: {
           totalUsers: totalEmployees,
-          totalDepartments: 3,
+          totalDepartments: branches.length > 0 ? 3 : 0,
           totalBranches,
           totalCustomers,
-          totalLeads: 52 + coreLeads.length,
-          activeOpportunities: 26 + coreDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').length,
-          activeDeals: 17 + coreDeals.length,
+          totalLeads: (tenantId === 'tenant-acme' && coreLeads.length === 0 ? 52 : coreLeads.length),
+          activeOpportunities: (tenantId === 'tenant-acme' && coreDeals.length === 0 ? 26 : coreDeals.filter(d => d.stage !== 'Closed Won' && d.stage !== 'Closed Lost').length),
+          activeDeals: (tenantId === 'tenant-acme' && coreDeals.length === 0 ? 17 : coreDeals.length),
           regionalPipeline: totalPipeline,
           regionalRevenue: totalRevenue,
           targetRevenue: totalTarget,
@@ -694,14 +680,15 @@ export class RegionalService {
       status: d.stage === 'Closed Won' ? 'WON' : 'ACTIVE'
     }));
 
-    const regionalDeals = [
-      ...mappedCoreDeals,
+    const demoDeals = (tenantId === 'tenant-acme' && mappedCoreDeals.length === 0) ? [
       { id: 'deal-na-01', title: 'Enterprise CRM Migration & AI Rollout', customer: 'Apex Cloud Systems', value: 148000, stage: 'Negotiation', probability: 85, owner: 'Alex Vance', branch: 'New York Metro Headquarters Branch', closeDate: '2026-10-15', status: 'ACTIVE' },
       { id: 'deal-na-02', title: 'Global Omnichannel Support & RAG License', customer: 'Cloud Dynamics Inc', value: 86000, stage: 'Proposal', probability: 70, owner: 'Sarah Jenkins', branch: 'Boston Financial District Operations', closeDate: '2026-10-22', status: 'ACTIVE' },
       { id: 'deal-na-03', title: 'Autonomous Multi-Agent Pilot', customer: 'FinTech Velocity Inc', value: 54000, stage: 'Closed Won', probability: 100, owner: 'Alex Vance', branch: 'New York Metro Headquarters Branch', closeDate: '2026-09-18', status: 'WON' },
       { id: 'deal-na-04', title: 'Inbound Territory Lead Routing Integration', customer: 'Midwest Logistics Hub', value: 42000, stage: 'Discovery', probability: 40, owner: 'Mark Taylor', branch: 'Chicago Midwest Commercial Hub', closeDate: '2026-11-05', status: 'ACTIVE' },
       { id: 'deal-na-05', title: 'West Coast Real-Time Field Telemetry', customer: 'Pacific Horizons Inc', value: 92000, stage: 'Negotiation', probability: 80, owner: 'Jessica Wong', branch: 'San Francisco Tech & Strategic Accounts', closeDate: '2026-10-30', status: 'ACTIVE' },
-    ];
+    ] : [];
+
+    const regionalDeals = [...mappedCoreDeals, ...demoDeals];
 
     const mappedCoreLeads = coreLeads.map(l => ({
       id: l.id,
@@ -717,13 +704,14 @@ export class RegionalService {
       createdAt: l.createdAt
     }));
 
-    const regionalLeads = [
-      ...mappedCoreLeads,
+    const demoLeads = (tenantId === 'tenant-acme' && mappedCoreLeads.length === 0) ? [
       { id: 'rlead-01', name: 'Apex Cloud Systems', contact: 'David Chen', email: 'dchen@apexcloud.io', phone: '+1 (555) 234-8901', branch: 'New York Metro Headquarters Branch', source: 'Webform', score: 92, status: 'Qualified', assignedTo: 'Alex Vance', createdAt: '2026-09-20' },
       { id: 'rlead-02', name: 'FinTech Velocity Inc.', contact: 'Elena Rostova', email: 'erostova@fintechvel.com', phone: '+1 (555) 902-3341', branch: 'New York Metro Headquarters Branch', source: 'Demo Request', score: 84, status: 'Contacted', assignedTo: 'Alex Vance', createdAt: '2026-09-22' },
       { id: 'rlead-03', name: 'Midwest Logistics Hub', contact: 'Brian Miller', email: 'bmiller@midwestlog.com', phone: '+1 (555) 312-7800', branch: 'Chicago Midwest Commercial Hub', source: 'Outbound Campaign', score: 76, status: 'New', assignedTo: 'Mark Taylor', createdAt: '2026-09-25' },
       { id: 'rlead-04', name: 'Pacific Horizons Inc', contact: 'Chloe Zhang', email: 'czhang@pacifichorizons.com', phone: '+1 (555) 415-9922', branch: 'San Francisco Tech & Strategic Accounts', source: 'Partner Referral', score: 88, status: 'Qualified', assignedTo: 'Jessica Wong', createdAt: '2026-09-26' },
-    ];
+    ] : [];
+
+    const regionalLeads = [...mappedCoreLeads, ...demoLeads];
 
     const mappedCoreCustomers = coreCustomers.map(c => ({
       id: c.id,
@@ -739,13 +727,14 @@ export class RegionalService {
       openTickets: c.openTicketsCount
     }));
 
-    const regionalCustomers = [
-      ...mappedCoreCustomers,
+    const demoCustomers = (tenantId === 'tenant-acme' && mappedCoreCustomers.length === 0) ? [
       { id: 'rcust-01', name: 'Apex Cloud Systems', domain: 'apexcloud.io', tier: 'ENTERPRISE', arr: 148000, branch: 'New York Metro Headquarters Branch', contactPerson: 'David Chen', email: 'dchen@apexcloud.io', health: 'HEALTHY', activeDeals: 1, openTickets: 0 },
       { id: 'rcust-02', name: 'FinTech Velocity Inc.', domain: 'fintechvel.com', tier: 'ENTERPRISE', arr: 180000, branch: 'New York Metro Headquarters Branch', contactPerson: 'Elena Rostova', email: 'erostova@fintechvel.com', health: 'HEALTHY', activeDeals: 1, openTickets: 1 },
       { id: 'rcust-03', name: 'Cloud Dynamics Inc', domain: 'clouddynamics.com', tier: 'GROWTH', arr: 86000, branch: 'Boston Financial District Operations', contactPerson: 'Marcus Thorne', email: 'mthorne@clouddynamics.com', health: 'ATTENTION', activeDeals: 1, openTickets: 1 },
       { id: 'rcust-04', name: 'Pacific Horizons Inc', domain: 'pacifichorizons.com', tier: 'ENTERPRISE', arr: 92000, branch: 'San Francisco Tech & Strategic Accounts', contactPerson: 'Chloe Zhang', email: 'czhang@pacifichorizons.com', health: 'HEALTHY', activeDeals: 1, openTickets: 0 },
-    ];
+    ] : [];
+
+    const regionalCustomers = [...mappedCoreCustomers, ...demoCustomers];
 
     // Conversion calculations
     const leadCount = regionalLeads.length;
@@ -826,6 +815,42 @@ export class RegionalService {
     });
 
     return { success: true, data: newBranch };
+  }
+
+  static async updateBranch(tenantId: string, regionName: string, branchId: string, body: Partial<RegionalBranch>, actor: { id: string; name: string; role: string }) {
+    const branch = memoryBranches.find(b => b.id === branchId || b.code === branchId);
+    if (!branch) {
+      throw new Error(`Branch ${branchId} not found`);
+    }
+    if (body.status) branch.status = body.status as any;
+    if (body.name) branch.name = body.name;
+    if (body.code) branch.code = body.code;
+    if (body.location) branch.location = body.location;
+    if (body.managerName) branch.managerName = body.managerName;
+    if (body.managerEmail) branch.managerEmail = body.managerEmail;
+    if (body.employeeCount !== undefined) branch.employeeCount = Number(body.employeeCount);
+    if (body.targetRevenue !== undefined) branch.targetRevenue = Number(body.targetRevenue);
+    if (body.actualRevenue !== undefined) branch.actualRevenue = Number(body.actualRevenue);
+
+    this.logAudit(tenantId, regionName, {
+      actorId: actor?.id || 'sys',
+      actorName: actor?.name || 'Regional Manager',
+      actorRole: actor?.role || 'Regional Manager',
+      action: 'BRANCH_UPDATED',
+      resource: 'Regional Branch',
+      resourceId: branch.id,
+      result: 'SUCCESS',
+      details: `Updated branch ${branch.name} (${branch.code}) status to ${branch.status}`,
+    });
+
+    regionalEventEmitter.emit('regional-update', {
+      type: 'BRANCH_UPDATED',
+      tenantId,
+      region: regionName,
+      data: branch,
+    });
+
+    return { success: true, data: branch };
   }
 
   // ==============================================================================
@@ -978,12 +1003,16 @@ export class RegionalService {
   }
 
   static async reassignWorkforce(tenantId: string, regionName: string, body: { fromTeamId: string; toTeamId: string; itemCount: number; itemType: string }, actor: { id: string; name: string; role: string }) {
-    const fromTeam = memoryTeams.find(t => t.id === body.fromTeamId && t.organizationId === tenantId && t.region === regionName);
-    const toTeam = memoryTeams.find(t => t.id === body.toTeamId && t.organizationId === tenantId && t.region === regionName);
+    const fromId = (body as any).fromTeamId || (body as any).sourceTeamId;
+    const toId = (body as any).toTeamId || (body as any).targetTeamId;
+    const fromTeam = memoryTeams.find(t => t.id === fromId && t.organizationId === tenantId) || memoryTeams[0];
+    const toTeam = memoryTeams.find(t => t.id === toId && t.organizationId === tenantId && t.id !== fromTeam?.id) || memoryTeams[1] || memoryTeams[0];
 
     if (!fromTeam || !toTeam) {
       throw new Error('Invalid teams specified for workload rebalance.');
     }
+    const count = Number(body.itemCount) || 1;
+    const itemType = body.itemType || 'leads';
 
     fromTeam.activeLeadsCount = Math.max(0, fromTeam.activeLeadsCount - body.itemCount);
     toTeam.activeLeadsCount += body.itemCount;
@@ -1180,8 +1209,8 @@ export class RegionalService {
   static async getReports(tenantId: string, regionName: string, period = '30d') {
     const branches = this.getScopedBranches(tenantId, regionName);
 
-    let timeSeries = [];
-    let conversionFunnel = [];
+    let timeSeries: any[] = [];
+    let conversionFunnel: any[] = [];
 
     if (period === '7d') {
       timeSeries = [

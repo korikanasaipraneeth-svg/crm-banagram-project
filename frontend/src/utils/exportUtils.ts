@@ -8,6 +8,9 @@ export interface ExportColumn {
   formatter?: (value: any, row: any) => string;
 }
 
+export const MAX_EXPORT_ROWS = 10000;
+const MAX_CELL_LENGTH = 32767;
+
 /**
  * Clean data field formatting to text for spreadsheets & PDF tables
  */
@@ -21,12 +24,26 @@ function sanitizeCell(value: any): string {
   } else {
     str = String(value);
   }
+  // Enforce maximum cell length to prevent spreadsheet buffer overflow
+  if (str.length > MAX_CELL_LENGTH) {
+    str = str.substring(0, MAX_CELL_LENGTH);
+  }
   // CWE-1236: Prevent CSV / Spreadsheet Formula Injection
   const trimmed = str.trim();
   if (/^[=\+\-@\t\r]/.test(str) || /^[=\+\-@\t\r]/.test(trimmed)) {
     return `'${str}`;
   }
   return str;
+}
+
+let exportFormatOverride: 'csv' | null = null;
+
+export function setExportFormatOverride(format: 'csv' | null) {
+  exportFormatOverride = format;
+}
+
+export function getExportFormatOverride(): 'csv' | null {
+  return exportFormatOverride;
 }
 
 /**
@@ -37,19 +54,22 @@ export function exportToCsv(
   headers: string[],
   rows: (string | number | boolean)[][]
 ) {
-  const cleanFilename = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  const boundedRows = rows.length > MAX_EXPORT_ROWS ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
+  const baseName = filename.replace(/\.(csv|xlsx|xls)$/i, '');
+  const cleanFilename = `${baseName}.csv`;
   const csvRows: string[] = [];
 
   // Add header row
   csvRows.push(headers.map(h => `"${sanitizeCell(h).replace(/"/g, '""')}"`).join(','));
 
   // Add data rows
-  for (const row of rows) {
+  for (const row of boundedRows) {
     const formattedRow = row.map(cell => `"${sanitizeCell(cell).replace(/"/g, '""')}"`);
     csvRows.push(formattedRow.join(','));
   }
 
-  const csvString = csvRows.join('\r\n');
+  // UTF-8 BOM (\uFEFF) ensures Excel and Windows correctly parse UTF-8 characters
+  const csvString = '\uFEFF' + csvRows.join('\r\n');
   const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
 
   const link = document.createElement('a');
@@ -61,7 +81,15 @@ export function exportToCsv(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }, 1000);
+  } else {
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }, 1000);
   }
 }
 
@@ -73,6 +101,12 @@ export function exportToExcel(
   headers: string[],
   rows: (string | number | boolean)[][]
 ) {
+  // If CSV export format is explicitly requested via ExportButtons override, route to standard CSV export
+  if (exportFormatOverride === 'csv') {
+    return exportToCsv(filename, headers, rows);
+  }
+
+  const boundedRows = rows.length > MAX_EXPORT_ROWS ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
   const cleanFilename = filename.endsWith('.csv') || filename.endsWith('.xlsx')
     ? filename
     : `${filename}.csv`;
@@ -84,7 +118,7 @@ export function exportToExcel(
   csvRows.push(headers.map(h => `"${sanitizeCell(h).replace(/"/g, '""')}"`).join(','));
 
   // Add data rows
-  for (const row of rows) {
+  for (const row of boundedRows) {
     const formattedRow = row.map(cell => `"${sanitizeCell(cell).replace(/"/g, '""')}"`);
     csvRows.push(formattedRow.join(','));
   }
@@ -101,7 +135,15 @@ export function exportToExcel(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }, 1000);
+  } else {
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    }, 1000);
   }
 }
 
@@ -124,13 +166,14 @@ export function exportToPdf(
   rows: (string | number | boolean)[][],
   filename: string = 'arsp_export_report'
 ) {
+  const boundedRows = rows.length > MAX_EXPORT_ROWS ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
   const dateStr = new Date().toLocaleString();
   const safeTitle = escapeHtml(title);
   const safeSubtitle = escapeHtml(subtitle);
 
   const tableHeadersHtml = headers.map(h => `<th style="padding: 10px 12px; border-bottom: 2px solid #0F172A; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569; background-color: #F8FAFC;">${escapeHtml(sanitizeCell(h))}</th>`).join('');
 
-  const tableRowsHtml = rows.map((row, idx) => {
+  const tableRowsHtml = boundedRows.map((row, idx) => {
     const bg = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
     const cellsHtml = row.map(cell => `<td style="padding: 9px 12px; border-bottom: 1px solid #E2E8F0; font-size: 11px; color: #1E293B;">${escapeHtml(sanitizeCell(cell))}</td>`).join('');
     return `<tr style="background-color: ${bg};">${cellsHtml}</tr>`;

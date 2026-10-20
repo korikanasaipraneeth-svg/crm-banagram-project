@@ -1801,7 +1801,7 @@ export class TeamService {
   /**
    * 9. Notifications
    */
-  static async getNotifications(tenantId: string = 'tenant-acme', userId?: string) {
+  static async getNotifications(tenantId: string, userId?: string) {
     if (isDbOnline()) {
       try {
         const query = userId
@@ -1809,12 +1809,10 @@ export class TeamService {
           : `SELECT id, organization_id as "organizationId", team_name as "teamName", user_id as "userId", title, message, type, read, action_url as "actionUrl", created_at as "createdAt" FROM team_notifications WHERE organization_id = $1 ORDER BY created_at DESC`;
         const params = userId ? [tenantId, userId] : [tenantId];
         const res = await pool.query(query, params);
-        if (res.rows && res.rows.length > 0) {
-          return {
-            notifications: res.rows,
-            unreadCount: res.rows.filter((n: any) => !n.read).length,
-          };
-        }
+        return {
+          notifications: res.rows || [],
+          unreadCount: (res.rows || []).filter((n: any) => !n.read).length,
+        };
       } catch (err: any) {
         // Fallback to in-memory store
       }

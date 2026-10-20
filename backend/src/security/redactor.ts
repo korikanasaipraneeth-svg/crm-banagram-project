@@ -21,6 +21,16 @@ const SENSITIVE_KEYS = new Set([
   'auth',
   'cookie',
   'set-cookie',
+  'idtoken',
+  'id_token',
+  'clientsecret',
+  'client_secret',
+  'appsecret',
+  'app_secret',
+  'sessiontoken',
+  'session_token',
+  'passcode',
+  'pin',
   'creditcard',
   'credit_card',
   'cardnumber',
@@ -29,13 +39,45 @@ const SENSITIVE_KEYS = new Set([
   'cvc',
   'pan',
   'ssn',
+  'taxid',
+  'tax_id',
+  'nationalid',
+  'national_id',
+  'socialsecuritynumber',
   'bankaccount',
   'bank_account',
   'accountnumber',
   'account_number',
+  'routingnumber',
+  'routing_number',
 ]);
 
 const REDACTED_MARKER = '[REDACTED]';
+
+/**
+ * Safely masks an email address for logs and audit records (D-07).
+ */
+export function maskEmail(email: string): string {
+  if (!email || typeof email !== 'string') return '';
+  const parts = email.split('@');
+  if (parts.length !== 2) return REDACTED_MARKER;
+  const [local, domain] = parts;
+  if (local.length <= 2) {
+    return `${local[0]}*@${domain}`;
+  }
+  return `${local[0]}${'*'.repeat(Math.min(local.length - 2, 4))}${local[local.length - 1]}@${domain}`;
+}
+
+/**
+ * Safely masks a phone number for logs and audit records (D-07).
+ */
+export function maskPhone(phone: string): string {
+  if (!phone || typeof phone !== 'string') return '';
+  const cleaned = phone.trim();
+  if (cleaned.length < 7) return REDACTED_MARKER;
+  const lastFour = cleaned.slice(-4);
+  return `***-***-${lastFour}`;
+}
 
 /**
  * Checks if a key name matches any known sensitive property.
