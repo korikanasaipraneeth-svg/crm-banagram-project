@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import crypto from 'crypto';
+import { pool, isDbOnline } from '../db/client.js';
 
 // Central Domain Event Bus for ARSP CRM with Sequencing and Outbox Buffer
 export const crmEventBus = new EventEmitter();
@@ -135,6 +136,26 @@ export const publishCrmEvent = (
   EVENT_OUTBOX_BUFFER.push(fullEvent);
   if (EVENT_OUTBOX_BUFFER.length > MAX_BUFFER_SIZE) {
     EVENT_OUTBOX_BUFFER.shift();
+  }
+
+  // Persist to PostgreSQL outbox table asynchronously (non-blocking, idempotent on id)
+  if (isDbOnline()) {
+    pool.query(
+      `INSERT INTO crm_event_outbox (id, type, organization_id, actor, entity, data, affected_roles, message, created_at)
+       VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb, $8, $9)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        fullEvent.id,
+        fullEvent.type,
+        fullEvent.organizationId,
+        JSON.stringify(fullEvent.actor || {}),
+        fullEvent.entity ? JSON.stringify(fullEvent.entity) : null,
+        JSON.stringify(fullEvent.data || {}),
+        fullEvent.affectedRoles ? JSON.stringify(fullEvent.affectedRoles) : null,
+        fullEvent.message || null,
+        fullEvent.timestamp,
+      ]
+    ).catch(() => {});
   }
 
   // 1. Emit on central bus
