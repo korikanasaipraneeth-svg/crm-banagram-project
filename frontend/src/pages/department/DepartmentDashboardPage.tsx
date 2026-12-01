@@ -420,7 +420,7 @@ export const DepartmentDashboardPage: React.FC = () => {
                 <p className="text-xs text-slate-500">Department team allocations and real-time execution status</p>
               </div>
               <Link to="/app/department/tasks" className="text-xs font-semibold text-brand-blue hover:underline">
-                View Kanban &rarr;
+                View Bill Board &rarr;
               </Link>
             </div>
 
