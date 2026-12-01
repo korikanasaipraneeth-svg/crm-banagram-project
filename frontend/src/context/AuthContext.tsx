@@ -9,7 +9,25 @@ interface AuthContextType {
   currentUser: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string, legacyRole?: UserRole) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password?: string, legacyRole?: UserRole) => Promise<{
+    success: boolean;
+    requiresOtp?: boolean;
+    challengeId?: string;
+    expiresInSeconds?: number;
+    resendCooldownSeconds?: number;
+    maskedEmail?: string;
+    error?: string;
+  }>;
+  verifyOtp: (challengeId: string, otp: string) => Promise<{ success: boolean; error?: string }>;
+  resendOtp: (challengeId: string) => Promise<{
+    success: boolean;
+    challengeId?: string;
+    expiresInSeconds?: number;
+    resendCooldownSeconds?: number;
+    maskedEmail?: string;
+    retryAfterSeconds?: number;
+    error?: string;
+  }>;
   googleLogin: (
     emailOrOptions: string | { email?: string; name?: string; idToken?: string; accessToken?: string },
     name?: string,
@@ -169,39 +187,84 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentUser?.id, currentUser?.organizationId]);
 
+  const mapApiUserToState = (apiUser: NonNullable<Awaited<ReturnType<typeof authApi.login>>['user']>): User => {
+    const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === apiUser.email.toLowerCase());
+    return {
+      id: apiUser.id,
+      name: apiUser.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
+      email: apiUser.email,
+      role: (apiUser.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
+      organizationId: apiUser.organizationId || matchDemo?.organizationId || 'tenant-acme',
+      organizationName: matchDemo?.organizationName || 'Acme Enterprise Solutions',
+      departmentId: matchDemo?.departmentId,
+      departmentName: apiUser.department || matchDemo?.departmentName || 'Commercial Sales',
+      department: apiUser.department || matchDemo?.department || matchDemo?.departmentName || 'Enterprise Sales & Revenue',
+      regionId: matchDemo?.regionId,
+      regionName: apiUser.region || matchDemo?.regionName || 'North America',
+      teamId: matchDemo?.teamId,
+      teamName: matchDemo?.teamName,
+      avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      status: 'ACTIVE',
+      customerId: matchDemo?.customerId,
+    };
+  };
+
   const login = async (
     email: string,
     password?: string,
-    legacyRole?: UserRole
-  ): Promise<{ success: boolean; error?: string }> => {
+    _legacyRole?: UserRole
+  ) => {
     try {
       const resp = await authApi.login(email, password);
-      if (resp.user) {
-        const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === resp.user!.email.toLowerCase());
-        const userObj: User = {
-          id: resp.user.id,
-          name: resp.user.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
-          email: resp.user.email,
-          role: (resp.user.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
-          organizationId: resp.user.organizationId || matchDemo?.organizationId || 'tenant-acme',
-          organizationName: matchDemo?.organizationName || 'Acme Enterprise Solutions',
-          departmentId: matchDemo?.departmentId,
-          departmentName: resp.user.department || matchDemo?.departmentName || 'Commercial Sales',
-          department: resp.user.department || matchDemo?.department || matchDemo?.departmentName || 'Enterprise Sales & Revenue',
-          regionId: matchDemo?.regionId,
-          regionName: resp.user.region || matchDemo?.regionName || 'North America',
-          teamId: matchDemo?.teamId,
-          teamName: matchDemo?.teamName,
-          avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-          status: 'ACTIVE',
-          customerId: matchDemo?.customerId,
+      if (resp.requiresOtp && resp.challengeId) {
+        return {
+          success: true,
+          requiresOtp: true,
+          challengeId: resp.challengeId,
+          expiresInSeconds: resp.expiresInSeconds || 300,
+          resendCooldownSeconds: resp.resendCooldownSeconds || 60,
+          maskedEmail: resp.maskedEmail,
         };
-        setCurrentUser(userObj);
+      }
+      if (resp.user) {
+        setCurrentUser(mapApiUserToState(resp.user));
         return { success: true };
       }
       return { success: false, error: 'Authentication failed.' };
     } catch (err: any) {
       return { success: false, error: err.message || 'Invalid credentials' };
+    }
+  };
+
+  const verifyOtp = async (challengeId: string, otp: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const resp = await authApi.verifyLoginOtp(challengeId, otp);
+      if (resp.user) {
+        setCurrentUser(mapApiUserToState(resp.user));
+        return { success: true };
+      }
+      return { success: false, error: 'OTP verification failed.' };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Invalid verification code.' };
+    }
+  };
+
+  const resendOtp = async (challengeId: string) => {
+    try {
+      const resp = await authApi.resendLoginOtp(challengeId);
+      return {
+        success: true,
+        challengeId: resp.challengeId,
+        expiresInSeconds: resp.expiresInSeconds || 300,
+        resendCooldownSeconds: resp.resendCooldownSeconds || 60,
+        maskedEmail: resp.maskedEmail,
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        retryAfterSeconds: err?.retryAfterSeconds,
+        error: err.message || 'Unable to resend verification code.',
+      };
     }
   };
 
@@ -380,6 +443,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAuthenticated: !!currentUser,
     isLoading,
     login,
+    verifyOtp,
+    resendOtp,
     googleLogin,
     microsoftLogin,
     register,

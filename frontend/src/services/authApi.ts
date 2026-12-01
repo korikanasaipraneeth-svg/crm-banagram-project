@@ -16,8 +16,15 @@ export interface AuthUser {
 export interface AuthResponse {
   success: boolean;
   message?: string;
+  code?: string;
   token?: string;
   user?: AuthUser;
+  requiresOtp?: boolean;
+  challengeId?: string;
+  expiresInSeconds?: number;
+  resendCooldownSeconds?: number;
+  maskedEmail?: string;
+  retryAfterSeconds?: number;
 }
 
 const TOKEN_KEY = 'arsp_auth_token';
@@ -214,6 +221,37 @@ export const authApi = {
       }
       throw err;
     }
+  },
+
+  async verifyLoginOtp(challengeId: string, otp: string): Promise<AuthResponse> {
+    const res = await fetch('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId, otp }),
+    });
+    const { ok, data, error } = await safeParseResponse<AuthResponse>(res);
+    if (!ok || !data) {
+      throw new Error(error || data?.message || 'Verification failed.');
+    }
+    if (data.token && data.user) {
+      this.setSession(data.token, data.user);
+    }
+    return data;
+  },
+
+  async resendLoginOtp(challengeId: string): Promise<AuthResponse> {
+    const res = await fetch('/api/v1/auth/otp/resend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId }),
+    });
+    const { ok, data, error } = await safeParseResponse<AuthResponse>(res);
+    if (!ok || !data) {
+      const err: any = new Error(error || data?.message || 'Unable to resend verification code.');
+      err.retryAfterSeconds = data?.retryAfterSeconds;
+      throw err;
+    }
+    return data;
   },
 
   async googleLogin(payload: { email?: string; name?: string; idToken?: string; accessToken?: string }): Promise<AuthResponse & { accountExists?: boolean }> {
