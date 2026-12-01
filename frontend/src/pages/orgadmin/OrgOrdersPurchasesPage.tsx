@@ -55,7 +55,7 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
   // Form State
   const [formData, setFormData] = useState({
     customerName: 'Vertex Global Corp',
-    productName: 'ARSP Enterprise CRM Suite (250 Seats)',
+    productName: 'TENANTHRX Enterprise CRM Suite (250 Seats)',
     amount: 135000,
     status: 'FULFILLED',
     paymentStatus: 'PAID'

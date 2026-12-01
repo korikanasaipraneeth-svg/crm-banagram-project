@@ -337,7 +337,7 @@ export const OrgCustomerDashboardPage: React.FC = () => {
           <ExportButtons
             title="Enterprise Customer Portfolio Report"
             subtitle={`Tenant Scoped (${tenantId}) — Filtered Account Roster`}
-            filename={`arsp_customers_export_${tenantId}`}
+            filename={`tenanthrx_customers_export_${tenantId}`}
             headers={customerExportHeaders}
             rows={customerExportRows}
             compact

@@ -330,9 +330,9 @@ export const LeadsPage: React.FC = () => {
             onRefresh={triggerManualRefresh}
           />
           <ExportButtons
-            title="ARSP CRM — Lead Management Extract"
+            title="TENANTHRX CRM — Lead Management Extract"
             subtitle="Prospect Capture, AI Scoring & Ownership Report"
-            filename="arsp_leads_export"
+            filename="tenanthrx_leads_export"
             headers={leadExportHeaders}
             rows={leadExportRows}
           />

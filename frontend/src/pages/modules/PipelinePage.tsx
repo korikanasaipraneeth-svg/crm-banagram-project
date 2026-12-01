@@ -102,9 +102,9 @@ export const PipelinePage: React.FC = () => {
             onRefresh={triggerManualRefresh}
           />
           <ExportButtons
-            title="ARSP CRM — Revenue Pipeline Extract"
+            title="TENANTHRX CRM — Revenue Pipeline Extract"
             subtitle="Deal Progression, Stage Velocity & Risk Analysis Report"
-            filename="arsp_pipeline_deals_report"
+            filename="tenanthrx_pipeline_deals_report"
             headers={dealExportHeaders}
             rows={dealExportRows}
           />

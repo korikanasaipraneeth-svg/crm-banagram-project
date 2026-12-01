@@ -569,8 +569,8 @@ platformRouter.post('/email/send-test', async (req: Request, res: Response) => {
     
     const result = await EmailService.send({
       to,
-      subject: 'ARSP CRM - Test Email',
-      textBody: 'This is a test email sent from the ARSP CRM Platform Administration console.'
+      subject: 'TENANTHRX CRM - Test Email',
+      textBody: 'This is a test email sent from the TENANTHRX CRM Platform Administration console.'
     });
     
     res.json(result);

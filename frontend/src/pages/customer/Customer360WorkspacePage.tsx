@@ -959,7 +959,7 @@ export const Customer360WorkspacePage: React.FC = () => {
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Offerable Product Catalog</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Standard ARSP enterprise software, AI modules, and infrastructure packages available for quote generation.
+                Standard TENANTHRX enterprise software, AI modules, and infrastructure packages available for quote generation.
               </p>
             </div>
             <Button variant="primary" size="sm" onClick={() => setActiveTab('quotes')}>
@@ -1227,7 +1227,7 @@ export const Customer360WorkspacePage: React.FC = () => {
                 <Badge variant="error" size="xs">INTERNAL ONLY — CONFIDENTIAL</Badge>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Account strategy observations strictly restricted to ARSP personnel. Never exposed to customer portals.
+                Account strategy observations strictly restricted to TENANTHRX personnel. Never exposed to customer portals.
               </p>
             </div>
             <Button variant="primary" size="sm" onClick={() => setIsAddNoteOpen(true)}>

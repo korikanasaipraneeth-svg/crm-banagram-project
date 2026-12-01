@@ -129,7 +129,7 @@ export const QuotationsProposalsPage: React.FC = () => {
       productsSummary: `${quantity}x ${prod.name}`,
       pricingTotal: finalAmount,
       deliveryTimeline: '2-4 weeks phased rollout.',
-      termsAndConditions: 'Standard ARSP Enterprise MSA applying TLS 1.3 encryption and SOC2 Type II compliance.',
+      termsAndConditions: 'Standard TENANTHRX Enterprise MSA applying TLS 1.3 encryption and SOC2 Type II compliance.',
       status: 'SENT',
     });
 

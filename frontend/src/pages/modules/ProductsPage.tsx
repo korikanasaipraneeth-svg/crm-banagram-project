@@ -127,7 +127,7 @@ export const ProductsPage: React.FC = () => {
     setEditingProduct(null);
     setFormData({
       name: '',
-      sku: `ARSP-SKU-${Math.floor(1000 + Math.random() * 9000)}`,
+      sku: `TENANTHRX-SKU-${Math.floor(1000 + Math.random() * 9000)}`,
       category: categories[0] || 'SaaS Subscriptions',
       price: 299,
       billingPeriod: 'Monthly',

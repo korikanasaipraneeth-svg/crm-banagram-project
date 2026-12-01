@@ -82,9 +82,9 @@ export const OrdersBillingPage: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <ExportButtons
-            title="ARSP CRM — Orders & Invoices Report"
+            title="TENANTHRX CRM — Orders & Invoices Report"
             subtitle="Commercial Purchase Ledger & Accounts Receivable"
-            filename="arsp_orders_invoices_report"
+            filename="tenanthrx_orders_invoices_report"
             headers={invoiceExportHeaders}
             rows={invoiceExportRows}
           />

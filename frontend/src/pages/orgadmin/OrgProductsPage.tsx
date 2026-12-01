@@ -192,7 +192,7 @@ export const OrgProductsPage: React.FC = () => {
     setEditingProduct(null);
     setFormData({
       name: '',
-      sku: `ARSP-SKU-${Math.floor(100 + Math.random() * 900)}`,
+      sku: `TENANTHRX-SKU-${Math.floor(100 + Math.random() * 900)}`,
       category: categories[0] || 'SaaS Subscriptions',
       price: 250,
       billingPeriod: 'Monthly',
@@ -317,7 +317,7 @@ export const OrgProductsPage: React.FC = () => {
 
   // Share Product Payload
   const handleShareProduct = (prod: ProductItem) => {
-    const payload = `[ARSP CRM Product Offering]\nProduct Name: ${prod.name}\nSKU: ${prod.sku}\nCategory: ${prod.category}\nPrice: $${prod.price.toLocaleString()} / ${prod.billingPeriod}\nStatus: ${prod.status}\nDescription: ${prod.description || 'Enterprise Solution'}`;
+    const payload = `[TENANTHRX CRM Product Offering]\nProduct Name: ${prod.name}\nSKU: ${prod.sku}\nCategory: ${prod.category}\nPrice: $${prod.price.toLocaleString()} / ${prod.billingPeriod}\nStatus: ${prod.status}\nDescription: ${prod.description || 'Enterprise Solution'}`;
     
     try {
       navigator.clipboard.writeText(payload);
@@ -569,7 +569,7 @@ export const OrgProductsPage: React.FC = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. ARSP Enterprise AI Swarm"
+                    placeholder="e.g. TENANTHRX Enterprise AI Swarm"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
                   />
                 </div>
@@ -581,7 +581,7 @@ export const OrgProductsPage: React.FC = () => {
                     required
                     value={formData.sku}
                     onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                    placeholder="e.g. ARSP-AI-SWARM"
+                    placeholder="e.g. TENANTHRX-AI-SWARM"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                   />
                 </div>

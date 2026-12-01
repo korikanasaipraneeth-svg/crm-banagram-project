@@ -164,7 +164,7 @@ export function exportToPdf(
   subtitle: string,
   headers: string[],
   rows: (string | number | boolean)[][],
-  filename: string = 'arsp_export_report'
+  filename: string = 'tenanthrx_export_report'
 ) {
   const boundedRows = rows.length > MAX_EXPORT_ROWS ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
   const dateStr = new Date().toLocaleString();
@@ -183,7 +183,7 @@ export function exportToPdf(
     <!DOCTYPE html>
     <html>
       <head>
-        <title>${safeTitle} — ARSP CRM Report</title>
+        <title>${safeTitle} — TENANTHRX CRM Report</title>
         <style>
           @page {
             size: A4 landscape;
@@ -249,7 +249,7 @@ export function exportToPdf(
       <body>
         <div class="header">
           <div class="title-area">
-            <span class="meta-badge">ARSP Enterprise CRM</span>
+            <span class="meta-badge">TENANTHRX Enterprise CRM</span>
             <h1>${safeTitle}</h1>
             <p>${safeSubtitle}</p>
           </div>
@@ -270,7 +270,7 @@ export function exportToPdf(
         </table>
 
         <div class="footer">
-          <div>Confidential &bull; ARSP CRM Enterprise Operating System</div>
+          <div>Confidential &bull; TENANTHRX CRM Enterprise Operating System</div>
           <div>Page 1 of 1</div>
         </div>
 
@@ -338,7 +338,7 @@ export function downloadDocumentBlob(doc: {
   else if (ext === 'xlsx' || ext === 'xls') mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
   const defaultContent = doc.content || 
-`ARSP CRM SECURE DOCUMENT VAULT
+`TENANTHRX CRM SECURE DOCUMENT VAULT
 Document ID: ${doc.id || 'N/A'}
 Title: ${doc.title}
 Category: ${doc.category || 'General'}

@@ -445,7 +445,7 @@ app.get(['/api/docs', '/docs'], (req: Request, res: Response) => {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>ARSP CRM Enterprise REST API Documentation</title>
+  <title>TENANTHRX CRM Enterprise REST API Documentation</title>
   <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" >
   <style>
     html { box-sizing: border-box; overflow-y: scroll; }

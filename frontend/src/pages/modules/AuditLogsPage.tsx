@@ -268,7 +268,7 @@ export const AuditLogsPage: React.FC = () => {
           <ExportButtons
             title="Immutable AI & CRM Audit Trail"
             subtitle="Complete Governance Trail & System Executions"
-            filename="arsp_audit_trail_report"
+            filename="tenanthrx_audit_trail_report"
             headers={exportHeaders}
             rows={exportRows}
             disabled={filtered.length === 0}
