@@ -1139,20 +1139,17 @@ export const RoleSidebar: React.FC = () => {
   return (
     <aside className="w-64 h-full flex flex-col border-r border-slate-200/80 dark:border-border-dark bg-[#0B1F3A] dark:bg-[#07111F] text-slate-300 select-none z-20 overflow-hidden">
       {/* Brand Header */}
-      <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-400 flex items-center justify-center text-white font-bold font-heading text-lg shadow-md shadow-brand-blue/30 shrink-0">
-            A
-          </div>
-          <div className="min-w-0">
-            <div className="font-extrabold font-heading text-white text-base tracking-wider flex items-center gap-1.5">
-              <span>ARSP</span>
-              <span className="text-brand-gold text-xs font-semibold px-1.5 py-0.2 rounded bg-brand-gold/20 border border-brand-gold/30">CRM</span>
-            </div>
-            <div className="text-[10px] text-slate-400 tracking-tight font-medium truncate max-w-[150px]">
-              {isCustomer ? 'Client Portal' : 'Enterprise Operating System'}
-            </div>
-          </div>
+      <div className="h-16 px-4 flex items-center justify-center border-b border-white/10 shrink-0">
+        <Link
+          to="/"
+          className="flex w-full items-center justify-center rounded-xl bg-white/95 px-3 py-1.5 shadow-sm ring-1 ring-white/20 transition-all hover:bg-white"
+          title={isCustomer ? 'HRX Tech Solutions — Client Portal' : 'HRX Tech Solutions — Enterprise CRM'}
+        >
+          <img
+            src="/hrx-logo-sidebar.png"
+            alt="HRX Tech Solutions"
+            className="h-9 w-auto max-w-full object-contain"
+          />
         </Link>
       </div>
 
