@@ -448,7 +448,7 @@ export const SalesDashboardPage: React.FC = () => {
                 Department Pipeline Stages
               </h4>
               <Link to="/app/sales/pipeline" className="text-[11px] text-brand-blue hover:underline">
-                Full Kanban
+                View Bill Board
               </Link>
             </div>
 

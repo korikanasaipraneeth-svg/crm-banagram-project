@@ -533,7 +533,7 @@ export const SalesExecutiveDashboard: React.FC = () => {
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Link to="/app/executive/pipeline">
             <Button variant="premium" size="sm" icon={<Briefcase className="w-4 h-4" />}>
-              Open Pipeline Kanban
+              Open Pipeline Bill Board
             </Button>
           </Link>
           <Button
