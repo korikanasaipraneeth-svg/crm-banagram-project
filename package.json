@@ -20,7 +20,8 @@
     "typecheck:backend": "npm run typecheck --workspace=backend",
     "typecheck:frontend": "npm run typecheck --workspace=frontend",
     "start": "npm run start --workspace=backend",
-    "test:remediation": "node scripts/run_all_remediation_tests.cjs"
+    "test:remediation": "node scripts/run_all_remediation_tests.cjs",
+    "sync:watch": "node scripts/auto-sync-github.mjs"
   },
   "keywords": [
     "crm",
