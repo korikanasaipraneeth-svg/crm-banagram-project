@@ -115,14 +115,6 @@ export const DeptCustomersPage: React.FC = () => {
       setScrapedData({
         domain: account.domain || `${account.companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
         scrapedTimestamp: new Date().toISOString(),
-        techStack: [
-          'Next.js / React 18',
-          'TypeScript',
-          'AWS Graviton3 Elastic Clusters',
-          'OpenAI GPT-4o RAG Pipeline',
-          'PostgreSQL + PgVector',
-          'Datadog Telemetry'
-        ],
         recentNews: [
           `[Breaking Market News] ${account.companyName} announces $40M Series C expansion to scale autonomous enterprise operations.`,
           `[Procurement Signal] ${account.companyName} CTO posted public RFQ for AI-native CRM data governance software.`,
@@ -423,20 +415,6 @@ export const DeptCustomersPage: React.FC = () => {
                     <div>
                       <span className="text-[10px] text-slate-400 font-bold uppercase font-sans block">Estimated Revenue</span>
                       <span className="font-bold text-emerald-500">{scrapedData.annualRevenue}</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-xs uppercase font-bold text-slate-400 mb-2 flex items-center gap-1.5">
-                      <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-                      Detected Technology Stack
-                    </h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      {scrapedData.techStack.map((tech: string, idx: number) => (
-                        <span key={idx} className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-mono font-semibold">
-                          {tech}
-                        </span>
-                      ))}
                     </div>
                   </div>
 
