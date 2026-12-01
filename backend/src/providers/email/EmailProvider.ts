@@ -6,7 +6,13 @@ export interface EmailOptions {
   subject: string;
   textBody?: string;
   htmlBody?: string;
-  attachments?: Array<{ filename: string; content: string | Buffer }>;
+  attachments?: Array<{
+    filename: string;
+    content?: string | Buffer;
+    path?: string;
+    cid?: string;
+    contentType?: string;
+  }>;
   correlationId?: string;
   tenantId?: string;
 }

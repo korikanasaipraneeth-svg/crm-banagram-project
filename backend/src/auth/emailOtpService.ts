@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { pool, isDbOnline, requireDbOnline, withTransaction } from '../db/client.js';
 import { env } from '../config/env.js';
 import { EmailService } from '../providers/email/EmailService.js';
@@ -63,24 +65,48 @@ export function maskEmail(email: string): string {
   return `${local.slice(0, 2)}${'*'.repeat(Math.min(6, local.length - 2))}@${domain}`;
 }
 
-function buildOtpEmailContent(userName: string, otp: string): { subject: string; textBody: string; htmlBody: string } {
+function resolveCompanyLogoPath(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), 'frontend', 'public', 'hrx-logo.png'),
+    path.resolve(process.cwd(), '..', 'frontend', 'public', 'hrx-logo.png'),
+    path.resolve(process.cwd(), 'frontend', 'public', 'hrx-logo-sidebar.jpg'),
+    path.resolve(process.cwd(), '..', 'frontend', 'public', 'hrx-logo-sidebar.jpg'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function buildOtpEmailContent(userName: string, otp: string, hasLogo = false): { subject: string; textBody: string; htmlBody: string } {
   const safeName = (userName || 'User').replace(/[<>&"']/g, '');
-  const subject = 'ARSP CRM — Your 6-Digit Login Verification Code';
+  const subject = 'TENANTHRX CRM — Your 6-Digit Login Verification Code';
   const textBody = [
     `Hello ${safeName},`,
     '',
-    `Your ARSP CRM (TENANTHRX) two-factor authentication verification code is: ${otp}`,
+    `Your TENANTHRX CRM two-factor authentication verification code is: ${otp}`,
     '',
     'This code expires in 5 minutes and can only be used once.',
-    'Never share this code with anyone. ARSP CRM support will never ask for your verification code.',
+    'Never share this code with anyone. TENANTHRX CRM support will never ask for your verification code.',
     '',
     'If you did not attempt to sign in, please reset your password immediately or contact your organization administrator.',
   ].join('\n');
 
+  const logoBlock = hasLogo
+    ? `<img src="cid:tenanthrx-logo" alt="TENANTHRX CRM" style="height: 32px; width: auto; display: block; background: #ffffff; padding: 4px 8px; border-radius: 6px; margin-right: 12px;" />`
+    : '';
+
   const htmlBody = `
     <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc; border-radius: 16px;">
       <div style="background: #0B1F3A; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-        <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.4px;">ARSP CRM &bull; Security Verification</h2>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
+          <tr>
+            ${hasLogo ? `<td style="width: 1%; white-space: nowrap; vertical-align: middle;">${logoBlock}</td>` : ''}
+            <td style="vertical-align: middle;">
+              <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.4px; color: #ffffff;">TENANTHRX CRM &bull; Security Verification</h2>
+            </td>
+          </tr>
+        </table>
       </div>
       <div style="background: #ffffff; padding: 28px 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 12px 12px; color: #0f172a;">
         <p style="margin: 0 0 14px; font-size: 14px;">Hello <strong>${safeName}</strong>,</p>
@@ -176,12 +202,25 @@ export class EmailOtpService {
       );
     });
 
-    const emailContent = buildOtpEmailContent(user.name, otp);
+    const logoPath = resolveCompanyLogoPath();
+    const emailContent = buildOtpEmailContent(user.name, otp, Boolean(logoPath));
     const sendRes = await EmailService.send({
       to: user.email,
       subject: emailContent.subject,
       textBody: emailContent.textBody,
       htmlBody: emailContent.htmlBody,
+      ...(logoPath
+        ? {
+            attachments: [
+              {
+                filename: path.basename(logoPath),
+                path: logoPath,
+                cid: 'tenanthrx-logo',
+                contentType: logoPath.endsWith('.png') ? 'image/png' : 'image/jpeg',
+              },
+            ],
+          }
+        : {}),
     });
 
     if (!sendRes.success) {
