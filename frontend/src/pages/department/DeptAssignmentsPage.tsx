@@ -425,7 +425,7 @@ export const DeptAssignmentsPage: React.FC = () => {
                   disabled={isSubmitting}
                   className="bg-brand-blue hover:bg-blue-600 text-white min-w-[120px] justify-center"
                 >
-                  {isSubmitting ? 'Saving...' : 'Dispatch Work'}
+                  {isSubmitting ? 'Saving...' : 'Assign Work'}
                 </Button>
               </div>
             </form>
