@@ -599,17 +599,62 @@ let memoryHITLQueue = [
 // Core Data & Real-Time Sync Status Architecture
 // ==============================================================================
 app.get(['/api/v1/core/sync-status', '/api/core/sync-status'], async (req: Request, res: Response) => {
-  const customers = await crmDataCore.getCustomers();
-  const leads = await crmDataCore.getLeads();
-  const deals = await crmDataCore.getDeals();
-  const orders = await crmDataCore.getOrders();
-  const invoices = await crmDataCore.getInvoices();
-  const payments = await crmDataCore.getPayments();
-  const tickets = await crmDataCore.getTickets();
-  const tasks = await crmDataCore.getTasks();
-  const timeline = await crmDataCore.getTimeline();
-  const auditLogs = await crmDataCore.getAuditLogs();
-  const notifications = await crmDataCore.getNotifications();
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  if (
+    user.role === UserRole.CUSTOMER ||
+    user.role === 'Customer' ||
+    user.role === 'Customer / Client' ||
+    user.role === 'Customer Account'
+  ) {
+    return res.status(403).json({
+      success: false,
+      code: 'FORBIDDEN',
+      error: 'Forbidden: Customers cannot access platform sync telemetry.',
+    });
+  }
+
+  const tenantFilter = user.role === UserRole.PLATFORM_ADMIN ? undefined : user.tenantId;
+  const byTenant = <T extends { organizationId?: string; tenantId?: string }>(items: T[]) =>
+    tenantFilter ? items.filter((i) => (i.organizationId || i.tenantId) === tenantFilter) : items;
+
+  const [
+    rawCustomers,
+    rawLeads,
+    rawDeals,
+    rawOrders,
+    rawInvoices,
+    rawPayments,
+    rawTickets,
+    rawTasks,
+    rawTimeline,
+    rawAuditLogs,
+    rawNotifications,
+  ] = await Promise.all([
+    crmDataCore.getCustomers(),
+    crmDataCore.getLeads(),
+    crmDataCore.getDeals(),
+    crmDataCore.getOrders(),
+    crmDataCore.getInvoices(),
+    crmDataCore.getPayments(),
+    crmDataCore.getTickets(),
+    crmDataCore.getTasks(),
+    crmDataCore.getTimeline(),
+    crmDataCore.getAuditLogs(),
+    crmDataCore.getNotifications(),
+  ]);
+
+  const customers = byTenant(rawCustomers);
+  const leads = byTenant(rawLeads);
+  const deals = byTenant(rawDeals);
+  const orders = byTenant(rawOrders);
+  const invoices = byTenant(rawInvoices);
+  const payments = byTenant(rawPayments);
+  const tickets = byTenant(rawTickets);
+  const tasks = byTenant(rawTasks);
+  const timeline = byTenant(rawTimeline);
+  const auditLogs = byTenant(rawAuditLogs);
+  const notifications = byTenant(rawNotifications);
 
   res.json({
     success: true,
@@ -1293,6 +1338,18 @@ app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Respo
 app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (
+    user.role === UserRole.CUSTOMER ||
+    user.role === 'Customer' ||
+    user.role === 'Customer / Client' ||
+    user.role === 'Customer Account'
+  ) {
+    return res.status(403).json({
+      success: false,
+      code: 'FORBIDDEN',
+      error: 'Forbidden: Customers cannot create deals.',
+    });
+  }
   const orgId = user.role === UserRole.PLATFORM_ADMIN ? (req.body.organizationId || user.tenantId) : user.tenantId;
   try {
     const customerName = req.body.customerName || req.body.customer || 'Acme Corp';
