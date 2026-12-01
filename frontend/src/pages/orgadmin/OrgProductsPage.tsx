@@ -153,7 +153,7 @@ export const OrgProductsPage: React.FC = () => {
   const filteredProducts = products.filter(p => {
     const matchesCat = selectedCategory === 'ALL' || p.category === selectedCategory;
     const q = searchQuery.toLowerCase();
-    const matchesSearch = !searchQuery || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    const matchesSearch = !searchQuery || (p?.name || '').toLowerCase().includes(q) || (p?.sku || '').toLowerCase().includes(q) || (p?.category || '').toLowerCase().includes(q);
     return matchesCat && matchesSearch;
   });
 

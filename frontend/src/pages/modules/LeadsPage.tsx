@@ -254,8 +254,8 @@ export const LeadsPage: React.FC = () => {
     const matchesSearch =
       l.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       l.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      l.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      l.email.toLowerCase().includes(searchTerm.toLowerCase());
+      (l?.company || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+      (l?.email || '').toLowerCase().includes((searchTerm || '').toLowerCase());
     const matchesStatus = statusFilter === 'ALL' || l.status === statusFilter;
     const matchesSource = sourceFilter === 'ALL' || l.source === sourceFilter;
     const matchesOwner =

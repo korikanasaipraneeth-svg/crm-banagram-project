@@ -91,7 +91,7 @@ export const TeamDocumentsPage: React.FC = () => {
   };
 
   const filteredDocs = documents.filter(d => {
-    const matchesSearch = d.title.toLowerCase().includes(search.toLowerCase()) || d.category.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = (d?.title || '').toLowerCase().includes((search || '').toLowerCase()) || (d?.category || '').toLowerCase().includes((search || '').toLowerCase());
     const matchesCategory = categoryFilter === 'all' || d.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });

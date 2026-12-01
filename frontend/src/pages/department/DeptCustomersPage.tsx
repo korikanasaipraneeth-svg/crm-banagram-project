@@ -85,7 +85,7 @@ export const DeptCustomersPage: React.FC = () => {
           healthScore: c.healthScore || 92,
           contactPerson: (c as any).primaryContactName || (c as any).contactPerson || c.name || 'Executive Lead',
           email: c.email,
-          domain: (c as any).website || `${c.company.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+          domain: (c as any).website || `${(c.company || c.name || 'company').toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
           scrapedTechStack: ['AWS Cloud', 'Kubernetes', 'Salesforce CRM', 'PostgreSQL', 'Python AI API'],
           recentNews: `${c.company} expanded enterprise contract scope by +35% for Q3 AI copilot adoption.`,
           employeeCount: '500-1,000 Employees'
