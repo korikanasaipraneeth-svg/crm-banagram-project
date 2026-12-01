@@ -379,7 +379,11 @@ export const LoginPage: React.FC = () => {
             {/* Top Row: HRX Logo & Discreet Live Gateway Status */}
             <div className="flex items-center justify-between gap-3 mb-5">
               <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
-                <AuthBrandLogo />
+                <img
+                  src="/hrx-logo.png"
+                  alt="HRX Tech Solutions"
+                  className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+                />
               </Link>
               <div
                 title={
