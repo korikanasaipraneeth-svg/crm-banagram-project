@@ -88,7 +88,7 @@ export const SalesCustomersPage: React.FC = () => {
     setTimeout(() => {
       setScraping(false);
       setScrapeResults({
-        domain: cust.domain || `${cust.company.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+        domain: cust.domain || `${(cust.company || cust.name || 'company').toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
         scrapedAt: new Date().toLocaleTimeString(),
         companySize: cust.tier === 'ENTERPRISE' ? '5,000+ Employees' : '500 - 2,500 Employees',
         estimatedRevenue: `$${(cust.arr * 12).toLocaleString()} Estimated Corporate Revenue`,

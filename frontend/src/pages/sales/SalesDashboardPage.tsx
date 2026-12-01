@@ -111,38 +111,6 @@ export const SalesDashboardPage: React.FC = () => {
     showToast('Exported Sales Overview to PDF');
   };
 
-  if (loading && !data) {
-    return (
-      <div className="p-8 space-y-6">
-        <div className="h-32 bg-slate-200 dark:bg-slate-800 rounded-3xl animate-pulse" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 h-80 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
-          <div className="lg:col-span-4 h-80 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error && !data) {
-    return (
-      <div className="p-12 text-center max-w-lg mx-auto space-y-4">
-        <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
-          <AlertTriangle className="w-6 h-6" />
-        </div>
-        <h3 className="text-lg font-bold text-slate-900 dark:text-white">Unable to Load Sales Dashboard</h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{error}</p>
-        <Button variant="primary" onClick={loadData} icon={<RefreshCw className="w-4 h-4" />}>
-          Retry Connection
-        </Button>
-      </div>
-    );
-  }
-
   const summary = data?.summary || {};
   const teamReps = data?.teamReps || [];
   const stages = data?.stageDistribution || [];
@@ -183,6 +151,38 @@ export const SalesDashboardPage: React.FC = () => {
     }
     return [];
   }, [pipelineStages, stages]);
+
+  if (loading && !data) {
+    return (
+      <div className="p-8 space-y-6">
+        <div className="h-32 bg-slate-200 dark:bg-slate-800 rounded-3xl animate-pulse" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 h-80 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
+          <div className="lg:col-span-4 h-80 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="p-12 text-center max-w-lg mx-auto space-y-4">
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <h3 className="text-lg font-bold text-slate-900 dark:text-white">Unable to Load Sales Dashboard</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{error}</p>
+        <Button variant="primary" onClick={loadData} icon={<RefreshCw className="w-4 h-4" />}>
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 text-left p-6 max-w-7xl mx-auto">

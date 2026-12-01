@@ -196,7 +196,7 @@ export const SalesDealsPage: React.FC = () => {
     setTimeout(() => {
       setScraping(false);
       setScrapeResults({
-        domain: `${deal.customer.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+        domain: `${(deal.customer || deal.title || 'company').toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
         scrapedAt: new Date().toLocaleTimeString(),
         companySize: '1,200 - 3,500 Employees',
         estimatedRevenue: '$140M - $280M ARR',

@@ -500,7 +500,7 @@ export const SalesLeadsPage: React.FC = () => {
                     AI Web Search & Domain Scraping Intelligence
                   </h3>
                   <span className="text-slate-400 font-mono text-[11px]">
-                    Prospect Domain: {scrapingLead.company.toLowerCase().replace(/[^a-z0-9]/g, '')}.com
+                    Prospect Domain: {(scrapingLead.company || scrapingLead.name || 'company').toLowerCase().replace(/[^a-z0-9]/g, '')}.com
                   </span>
                 </div>
               </div>
