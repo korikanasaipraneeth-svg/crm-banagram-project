@@ -49,4 +49,14 @@ export class EmailService {
   static async healthCheck(): Promise<{ status: string; message: string }> {
     return this.provider.healthCheck();
   }
+
+  static setProviderOverride(provider: EmailProvider | null): void {
+    if (provider) {
+      this.provider = provider;
+    } else if (process.env.SMTP_HOST) {
+      this.provider = new SmtpEmailProvider();
+    } else {
+      this.provider = new MissingEmailProvider();
+    }
+  }
 }
