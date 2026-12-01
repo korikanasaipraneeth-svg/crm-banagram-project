@@ -33,7 +33,7 @@ const poolMin = process.env.DB_POOL_MIN ? parseInt(process.env.DB_POOL_MIN, 10) 
 
 export const pool = new Pool({
   connectionString,
-  max: 20,
+  max: poolMax,
   min: poolMin,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
