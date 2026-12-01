@@ -102,7 +102,43 @@ authRouter.post('/login', async (req: Request, res: Response) => {
   } catch (err: any) {
     const status = err.status || 401;
     const message = err.message || 'Invalid email or password.';
-    res.status(status).json({ success: false, message, requestId });
+    res.status(status).json({ success: false, message, code: err.code, requestId });
+  }
+});
+
+// POST /otp/verify & /verify-otp (Step 2 of 2FA Login)
+authRouter.post(['/otp/verify', '/verify-otp'], async (req: Request, res: Response) => {
+  const ipAddress = extractClientIp(req);
+  const userAgent = req.headers['user-agent'] || 'Unknown Browser';
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  try {
+    const result = await AuthService.verifyLoginOtp(req.body, { ipAddress, userAgent, requestId });
+    res.status(200).json(result);
+  } catch (err: any) {
+    const status = err.status || 400;
+    const message = err.message || 'OTP verification failed.';
+    res.status(status).json({ success: false, message, code: err.code, requestId });
+  }
+});
+
+// POST /otp/resend & /resend-otp (Resend 2FA OTP after cooldown)
+authRouter.post(['/otp/resend', '/resend-otp'], async (req: Request, res: Response) => {
+  const ipAddress = extractClientIp(req);
+  const userAgent = req.headers['user-agent'] || 'Unknown Browser';
+  const requestId = (req.headers['x-request-id'] as string) || (req as any).requestId || `req-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+  try {
+    const result = await AuthService.resendLoginOtp(req.body, { ipAddress, userAgent, requestId });
+    res.status(200).json(result);
+  } catch (err: any) {
+    const status = err.status || 400;
+    const message = err.message || 'Unable to resend verification code.';
+    res.status(status).json({
+      success: false,
+      message,
+      code: err.code,
+      retryAfterSeconds: err.retryAfterSeconds,
+      requestId,
+    });
   }
 });
 

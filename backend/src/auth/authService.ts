@@ -3,6 +3,7 @@ import { pool, getDbStatus, isDbOnline } from '../db/client.js';
 import { hashPassword, verifyPassword, generateToken, verifyToken } from './crypto.js';
 import { revokeToken, isTokenRevoked, hashToken, revokeAllUserSessions, enforceConcurrentSessionLimit } from './tokenRevocation.js';
 import { PlatformService, platformEventEmitter } from '../platform/platformService.js';
+import { EmailOtpService } from './emailOtpService.js';
 
 export interface UserRecord {
   id: string;
@@ -528,6 +529,39 @@ export class AuthService {
       throw { status: 403, message: 'Account is inactive. Please contact your organization administrator.' };
     }
 
+    const otpChallenge = await EmailOtpService.issueLoginChallenge(
+      {
+        id: user.id,
+        organizationId: user.organizationId,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
+      'LOGIN_2FA',
+      { ipAddress, userAgent: meta.userAgent }
+    );
+
+    return {
+      success: true,
+      requiresOtp: true,
+      message: 'Verification code sent to your registered email address.',
+      challengeId: otpChallenge.challengeId,
+      expiresInSeconds: otpChallenge.expiresInSeconds,
+      resendCooldownSeconds: otpChallenge.resendCooldownSeconds,
+      maskedEmail: otpChallenge.maskedEmail,
+      requestId,
+    };
+  }
+
+  /**
+   * Issues a full JWT session after 2FA OTP verification succeeds.
+   */
+  private static async issueAuthenticatedSession(
+    user: UserRecord,
+    meta: { ipAddress?: string; requestId?: string; methodLabel?: string } = {}
+  ) {
+    const ipAddress = meta.ipAddress || '127.0.0.1';
+    const requestId = meta.requestId || `req-${Date.now()}`;
     const nowIso = new Date().toISOString();
     user.lastLoginAt = nowIso;
 
@@ -546,7 +580,6 @@ export class AuthService {
       customerId: user.customerId || (user.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined),
     });
 
-    // Store active session token hash in DB
     if (isDbOnline()) {
       try {
         const sessId = `sess-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
@@ -571,7 +604,7 @@ export class AuthService {
         resourceId: user.id,
         result: 'SUCCESS',
         ipAddress,
-        details: `User ${user.email} successfully logged in from IP ${ipAddress}`,
+        details: `User ${user.email} successfully logged in (${meta.methodLabel || '2FA Email OTP'}) from IP ${ipAddress}`,
       });
     } catch (_) {}
 
@@ -583,6 +616,77 @@ export class AuthService {
       clientIp: ipAddress,
       loginTime: nowIso,
       requestId,
+    };
+  }
+
+  /**
+   * Step 2 of 2FA Login: Verify 6-digit Email OTP and issue authenticated session.
+   */
+  static async verifyLoginOtp(
+    payload: { challengeId?: string; otp?: string },
+    meta: { ipAddress?: string; userAgent?: string; requestId?: string } = {}
+  ) {
+    const verified = await EmailOtpService.verifyChallenge(
+      payload.challengeId || '',
+      payload.otp || '',
+      'LOGIN_2FA'
+    );
+
+    const res = await pool.query('SELECT * FROM users WHERE id = $1', [verified.userId]);
+    if (res.rows.length === 0) {
+      throw { status: 404, message: 'User account not found.' };
+    }
+
+    const row = res.rows[0];
+    if ((row.status || 'Active') !== 'Active') {
+      throw { status: 403, message: 'Account is inactive. Please contact your organization administrator.' };
+    }
+
+    const user: UserRecord = {
+      id: row.id,
+      organizationId: row.organization_id || row.tenant_id || 'tenant-acme',
+      name: row.name,
+      firstName: row.first_name || (row.name ? row.name.split(' ')[0] : ''),
+      lastName: row.last_name || (row.name ? row.name.split(' ').slice(1).join(' ') : ''),
+      email: row.email,
+      passwordHash: row.password_hash,
+      role: row.role,
+      department: row.department,
+      region: row.region,
+      status: row.status || 'Active',
+      createdAt: row.created_at,
+      lastLoginAt: row.last_login_at,
+      profilePicture: row.profile_picture,
+    };
+
+    return this.issueAuthenticatedSession(user, {
+      ipAddress: meta.ipAddress,
+      requestId: meta.requestId,
+      methodLabel: '2FA Email OTP',
+    });
+  }
+
+  /**
+   * Resend 6-digit Email OTP challenge after cooldown check.
+   */
+  static async resendLoginOtp(
+    payload: { challengeId?: string },
+    meta: { ipAddress?: string; userAgent?: string; requestId?: string } = {}
+  ) {
+    const otpChallenge = await EmailOtpService.resendChallenge(payload.challengeId || '', {
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return {
+      success: true,
+      requiresOtp: true,
+      message: 'A new verification code has been sent to your registered email address.',
+      challengeId: otpChallenge.challengeId,
+      expiresInSeconds: otpChallenge.expiresInSeconds,
+      resendCooldownSeconds: otpChallenge.resendCooldownSeconds,
+      maskedEmail: otpChallenge.maskedEmail,
+      requestId: meta.requestId,
     };
   }
 
