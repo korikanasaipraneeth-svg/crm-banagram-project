@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import '../backend/node_modules/dotenv/config.js';
 import { pool } from '../backend/dist/db/client.js';
 import { AuthService } from '../backend/dist/auth/authService.js';
 import { EmailService } from '../backend/dist/providers/email/EmailService.js';
