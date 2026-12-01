@@ -1,7 +1,7 @@
 {
   "name": "arsp-crm-backend",
   "version": "1.0.0",
-  "description": "ARSP CRM AI-Native Enterprise Platform — Backend REST API Gateway",
+  "description": "TENANTHRX CRM AI-Native Enterprise Platform — Backend REST API Gateway",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -21,7 +21,7 @@
     "express",
     "multi-tenant"
   ],
-  "author": "ARSP Enterprise Architecture Team",
+  "author": "TENANTHRX Enterprise Architecture Team",
   "license": "ISC",
   "dependencies": {
     "axios": "^1.20.0",

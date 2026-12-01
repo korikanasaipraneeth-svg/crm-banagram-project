@@ -1,22 +1,22 @@
 /**
- * ARSP CRM Enterprise — Master OpenAPI 3.0.3 Specification
+ * TENANTHRX CRM Enterprise — Master OpenAPI 3.0.3 Specification
  * Provides complete machine-readable contract documentation for all REST API endpoints.
  */
 
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'ARSP CRM Enterprise REST API',
+    title: 'TENANTHRX CRM Enterprise REST API',
     version: '4.0.0-enterprise',
     description: 'Autonomous AI-Native Customer Relationship Management Platform with 9-Tier RBAC, Multi-Tenant Isolation, Grounded RAG, and Real-Time Event Bus.',
     contact: {
-      name: 'ARSP Enterprise Architecture Team',
-      email: 'architecture@arsp.io',
-      url: 'https://arsp.io',
+      name: 'TENANTHRX Enterprise Architecture Team',
+      email: 'architecture@tenanthrx.io',
+      url: 'https://tenanthrx.io',
     },
     license: {
       name: 'Proprietary Enterprise License',
-      url: 'https://arsp.io/license',
+      url: 'https://tenanthrx.io/license',
     },
   },
   servers: [
@@ -25,7 +25,7 @@ export const openApiSpec = {
       description: 'Local Development Server',
     },
     {
-      url: 'https://api.crm.arsp.io',
+      url: 'https://api.crm.tenanthrx.io',
       description: 'Production Global Gateway',
     },
   ],

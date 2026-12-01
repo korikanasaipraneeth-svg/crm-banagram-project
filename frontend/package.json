@@ -1,7 +1,7 @@
 {
   "name": "arsp-crm-frontend",
   "version": "1.0.0",
-  "description": "ARSP CRM AI-Native Enterprise Customer Relationship Management Platform — Web Client",
+  "description": "TENANTHRX CRM AI-Native Enterprise Customer Relationship Management Platform — Web Client",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,7 @@
     "hitl",
     "multi-tenant"
   ],
-  "author": "ARSP Enterprise Architecture Team",
+  "author": "TENANTHRX Enterprise Architecture Team",
   "license": "ISC",
   "dependencies": {
     "lucide-react": "^1.48.0",

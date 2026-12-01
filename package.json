@@ -1,7 +1,7 @@
 {
   "name": "arsp-crm-monorepo",
   "version": "1.0.0",
-  "description": "ARSP CRM AI-Native Enterprise Customer Relationship Management Platform (Monorepo)",
+  "description": "TENANTHRX CRM AI-Native Enterprise Customer Relationship Management Platform (Monorepo)",
   "private": true,
   "workspaces": [
     "frontend",
@@ -32,7 +32,7 @@
     "multi-tenant",
     "monorepo"
   ],
-  "author": "ARSP Enterprise Architecture Team",
+  "author": "TENANTHRX Enterprise Architecture Team",
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^10.0.5"
