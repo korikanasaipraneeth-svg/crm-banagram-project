@@ -167,12 +167,12 @@ export const RegionalDashboardPage: React.FC = () => {
 
         <div className="relative z-10 flex items-center gap-2.5 shrink-0 flex-wrap">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={loadOverview}
             disabled={isLoading}
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
-            className="border-white/20 text-white hover:bg-white/10"
+            className="bg-white/10 border border-white/20 text-white hover:bg-white/20"
           >
             Refresh
           </Button>

@@ -218,11 +218,11 @@ export const SalesDashboardPage: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={loadData}
             icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
-            className="text-white border-white/20 hover:bg-white/10"
+            className="bg-white/10 text-white border border-white/20 hover:bg-white/20"
           >
             Refresh
           </Button>
