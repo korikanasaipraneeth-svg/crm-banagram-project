@@ -104,7 +104,7 @@ async function run() {
   assert('Workforce contains NO mock Arthur Pendelton', !empNames.includes('Arthur Pendelton'));
   assert('Workforce contains NO mock Alex Vance', !empNames.includes('Alex Vance'));
 
-  const tablesToCheck = ['departments', 'inbound_emails', 'email_accounts', 'sales_teams', 'lead_scoring_rules', 'saved_reports', 'sales_forecasts', 'automation_rules', 'crm_event_outbox'];
+  const tablesToCheck = ['departments', 'inbound_emails', 'inbound_email_accounts', 'sales_teams', 'lead_scoring_rules', 'saved_reports', 'sales_targets', 'automation_rules', 'crm_event_outbox'];
   for (const t of tablesToCheck) {
     const r = await pool.query('SELECT to_regclass($1) AS reg', [`public.${t}`]);
     assert(`PostgreSQL table "${t}" exists`, !!r.rows[0].reg);
