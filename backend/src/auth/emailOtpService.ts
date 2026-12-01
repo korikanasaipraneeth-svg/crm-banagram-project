@@ -92,26 +92,22 @@ function buildOtpEmailContent(userName: string, otp: string, hasLogo = false): {
     'If you did not attempt to sign in, please reset your password immediately or contact your organization administrator.',
   ].join('\n');
 
-  const logoBlock = hasLogo
-    ? `<img src="cid:tenanthrx-logo" alt="TENANTHRX CRM" style="height: 32px; width: auto; display: block; background: #ffffff; padding: 4px 8px; border-radius: 6px; margin-right: 12px;" />`
+  const topLogoHeader = hasLogo
+    ? `<div style="background: #ffffff; padding: 22px 24px 18px; text-align: center; border: 1px solid #e2e8f0; border-bottom: none; border-radius: 12px 12px 0 0;">
+        <img src="cid:tenanthrx-logo" alt="HRX Tech Solutions — TENANTHRX CRM" style="height: 46px; width: auto; display: inline-block; margin: 0 auto;" />
+      </div>`
     : '';
 
   const htmlBody = `
-    <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc; border-radius: 16px;">
-      <div style="background: #0B1F3A; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
-          <tr>
-            ${hasLogo ? `<td style="width: 1%; white-space: nowrap; vertical-align: middle;">${logoBlock}</td>` : ''}
-            <td style="vertical-align: middle;">
-              <h2 style="margin: 0; font-size: 18px; letter-spacing: 0.4px; color: #ffffff;">TENANTHRX CRM &bull; Security Verification</h2>
-            </td>
-          </tr>
-        </table>
+    <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f1f5f9; border-radius: 16px;">
+      ${topLogoHeader}
+      <div style="background: #0B1F3A; color: #ffffff; padding: 14px 24px; text-align: center;${hasLogo ? '' : ' border-radius: 12px 12px 0 0;'}">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.6px; color: #ffffff;">TENANTHRX CRM &bull; Security Verification</h2>
       </div>
       <div style="background: #ffffff; padding: 28px 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 12px 12px; color: #0f172a;">
         <p style="margin: 0 0 14px; font-size: 14px;">Hello <strong>${safeName}</strong>,</p>
         <p style="margin: 0 0 18px; font-size: 14px; color: #475569;">Use the six-digit verification code below to complete your sign-in:</p>
-        <div style="text-align: center; margin: 22px 0; padding: 16px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 12px;">
+        <div style="text-align: center; margin: 22px 0; padding: 18px 16px; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 12px;">
           <span style="font-family: 'Courier New', monospace; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0B1F3A;">${otp}</span>
         </div>
         <p style="margin: 0 0 10px; font-size: 13px; color: #475569;">This code expires in <strong>5 minutes</strong> and is valid for a single use.</p>
