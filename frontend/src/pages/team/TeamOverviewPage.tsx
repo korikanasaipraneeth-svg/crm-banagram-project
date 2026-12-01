@@ -549,7 +549,7 @@ export const TeamOverviewPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              When workload bottlenecks, deal resistance, or high-tier enterprise discount requirements exceed team limits, route direct escalation to Sales Manager David Kim.
+              When workload delay and jam, deal resistance, or high-tier enterprise discount requirements exceed team limits, route direct escalation to Sales Manager David Kim.
             </p>
 
             <button

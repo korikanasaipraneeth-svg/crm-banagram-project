@@ -999,7 +999,7 @@ export class TeamService {
         managerRole: 'Sales Manager',
         managerEmail: 'sales.mgr@enterprise.com',
         pendingCount: pendingEscalations,
-        description: 'When workload bottlenecks, deal resistance, or high-tier enterprise discount requirements exceed team limits, route direct escalation to Sales Manager David Kim.'
+        description: 'When workload delay and jam, deal resistance, or high-tier enterprise discount requirements exceed team limits, route direct escalation to Sales Manager David Kim.'
       },
       pendingApprovalsCount,
       recentActivities: memorySquadAuditLogs.slice(0, 5),

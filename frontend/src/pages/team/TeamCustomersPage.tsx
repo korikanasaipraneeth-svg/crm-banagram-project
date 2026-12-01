@@ -158,7 +158,7 @@ export const TeamCustomersPage: React.FC = () => {
             Customers & Follow-ups
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Supervise client communication cadences and resolve overdue follow-up bottlenecks.
+            Supervise client communication cadences and resolve overdue follow-up delay and jam.
           </p>
         </div>
 

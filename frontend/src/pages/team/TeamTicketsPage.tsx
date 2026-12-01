@@ -138,7 +138,7 @@ export const TeamTicketsPage: React.FC = () => {
             </span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-xl">
-            Resolve customer service blocks and route deal bottlenecks directly to Sales Management.
+            Resolve customer service blocks and route deal delay and jam directly to Sales Management.
           </p>
         </div>
 
@@ -294,7 +294,7 @@ export const TeamTicketsPage: React.FC = () => {
                   >
                     <option value="Deal Resistance">Deal Resistance & Concession Request</option>
                     <option value="High-Tier Discount">High-Tier Enterprise Discount Approval (&gt;15%)</option>
-                    <option value="Workload Bottleneck">Rep Workload Bottleneck / Over-capacity</option>
+                    <option value="Workload Bottleneck">Rep Workload Delay and Jam / Over-capacity</option>
                     <option value="Executive Access Required">Executive C-Suite Sponsorship</option>
                   </select>
                 </div>
