@@ -12,4 +12,5 @@
 | **Phase 2B (Frontend)** | `RecordChatter`, Activities UI, Enhanced Pipeline Kanban, Lead Conversion/Merge UI | **Done** | Verified `tsc --noEmit`, `vite build`, and Playwright `/login`, `/app/pipeline`, `/app/leads` |
 | **Phase 3A (Storage & Quotations)** | Real Chatter attachment storage + PostgreSQL Quotation/Proposal migration | **Done** | Migration `006` (`FORCE RLS`), 16/16 `phase3a_acceptance.test.cjs`, Playwright `/app/quotations` |
 | **Phase 3B (Inbound Email, Teams, Scoring)** | Inbound email webhooks/threading, Sales Teams & concurrent assignment, Deterministic Lead Scoring | **Done** | Migrations `007`–`009` (`FORCE RLS`), `phase3b_email/teams/scoring` all passed, Playwright verified |
-| **Phase 3C / Phase 4** | Forecasting/Reporting, Automation Rules, Custom Fields, Pivot Reporting | **Pending** | Awaiting approval |
+| **Phase 3C (Reporting, Forecasting, Automation)** | Pivot Reporting + CSV/XLSX, Deduplicated Forecasting + Targets, Async Automation Rule Engine | **Done** | Migrations `010`–`012` (`FORCE RLS`), `phase3c_reporting/forecasting/automation` all passed, Playwright verified |
+| **Phase 4** | Custom Fields & AI Enhancements | **Pending** | Awaiting separate approval |

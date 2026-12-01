@@ -13,11 +13,13 @@ import {
 } from 'lucide-react';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { PivotReportingPanel } from '../../components/analytics/PivotReportingPanel';
 
 export const SalesReportsPage: React.FC = () => {
   const [period, setPeriod] = useState('30d');
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'pivot' | 'summary'>('pivot');
 
   const loadReports = async () => {
     try {
@@ -79,7 +81,23 @@ export const SalesReportsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-border-dark bg-slate-100 dark:bg-surface-dark-subtle p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('pivot')}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'pivot' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Pivot &amp; Saved Reports
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('summary')}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'summary' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Executive Summary
+            </button>
+          </div>
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
@@ -96,6 +114,11 @@ export const SalesReportsPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {activeTab === 'pivot' ? (
+        <PivotReportingPanel />
+      ) : (
+        <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -149,6 +172,8 @@ export const SalesReportsPage: React.FC = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

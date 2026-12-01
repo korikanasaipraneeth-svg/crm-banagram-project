@@ -28,6 +28,10 @@ import { quotationRouter } from './quotations/quotationRoutes.js';
 import { inboundEmailRouter } from './email/inboundEmailRoutes.js';
 import { salesTeamRouter } from './teams/salesTeamRoutes.js';
 import { leadScoringRouter } from './leads/leadScoringRoutes.js';
+import { reportingRouter } from './reporting/reportingRoutes.js';
+import { forecastingRouter } from './forecasting/forecastingRoutes.js';
+import { automationRouter } from './automation/automationRoutes.js';
+import { AutomationService } from './automation/automationService.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -370,6 +374,10 @@ app.use(['/api/v1/quotations', '/api/quotations'], authenticateToken, quotationR
 app.use(['/api/v1/email', '/api/email'], inboundEmailRouter);
 app.use(['/api/v1/sales-teams', '/api/sales-teams'], authenticateToken, salesTeamRouter);
 app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, leadScoringRouter);
+app.use(['/api/v1/reports', '/api/reports'], authenticateToken, reportingRouter);
+app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, forecastingRouter);
+app.use(['/api/v1/automation', '/api/automation'], authenticateToken, automationRouter);
+AutomationService.initEventListener();
 
 // ==============================================================================
 // Health Check & Observability Endpoints (Liveness & Readiness)

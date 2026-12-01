@@ -1,146 +1,277 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { GitBranch, Play, Zap, Shield, Plus, RefreshCw, History, RotateCcw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { appToast } from '../../context/ToastContext';
+import { automationApi } from '../../services/phase3cApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
-import {
-  GitBranch,
-  Play,
-  Zap,
-  CheckCircle2,
-  Shield,
-  Layers,
-  ArrowRight,
-  Plus
-} from 'lucide-react';
+
+const TRIGGER_OPTIONS = [
+  'LEAD_CREATED',
+  'LEAD_UPDATED',
+  'LEAD_ASSIGNED',
+  'DEAL_STAGE_CHANGED',
+  'ACTIVITY_CREATED',
+  'ACTIVITY_OVERDUE',
+  'QUOTATION_CREATED',
+  'QUOTATION_STATUS_CHANGED',
+  'INBOUND_EMAIL_PROCESSED',
+];
 
 export const WorkflowsPage: React.FC = () => {
-  const { tenantId, currentUser } = useAuth();
+  const { currentUser } = useAuth();
+  const [tab, setTab] = useState<'rules' | 'executions' | 'audit'>('rules');
+  const [rules, setRules] = useState<any[]>([]);
+  const [executions, setExecutions] = useState<any[]>([]);
+  const [audit, setAudit] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
 
-  const [workflows, setWorkflows] = useState([
-    {
-      id: 'wf-1',
-      name: 'High-Value Lead Escalation & Immediate Routing',
-      trigger: 'WHEN: New Lead Captured from Website / Campaign',
-      condition: 'IF: Company Size > 250 Reps AND Domain is Verified B2B',
-      aiAnalysis: 'AI ANALYSIS: Score Intent & Velocity (Predictive Score > 85)',
-      proposedAction: 'THEN: Automatically Forward to Sales Manager David Kim',
-      approval: 'APPROVAL: Auto-executed with Notification',
-      status: 'ACTIVE',
-      executionsCount: 148,
-    },
-    {
-      id: 'wf-2',
-      name: 'Deal Stagnation & Negative Sentiment Alert',
-      trigger: 'WHEN: Opportunity Stagnant for > 14 Days in Proposal Stage',
-      condition: 'IF: Deal Value > $20,000 OR Missing Decision-Maker Touchpoint',
-      aiAnalysis: 'AI ANALYSIS: Risk Score Model identifies Stagnation Risk > 60',
-      proposedAction: 'THEN: Escalate to Department Head & Propose Technical Session',
-      approval: 'APPROVAL: Requires Human Review (HITL)',
-      status: 'ACTIVE',
-      executionsCount: 42,
-    },
-    {
-      id: 'wf-3',
-      name: 'Contract Renewal & Upsell Intelligence Trigger',
-      trigger: 'WHEN: Customer Contract is 60 Days Prior to Renewal Date',
-      condition: 'IF: Customer Health Score > 85 AND Zero Unresolved Tickets',
-      aiAnalysis: 'AI ANALYSIS: Evaluate Upsell Fit against Enterprise Cloud SKU',
-      proposedAction: 'THEN: Generate Draft Renewal Proposal v2 with 5% Multi-Year Discount',
-      approval: 'APPROVAL: Requires Sales Executive Sign-off (HITL)',
-      status: 'ACTIVE',
-      executionsCount: 31,
-    },
-  ]);
+  const [name, setName] = useState('');
+  const [triggerEvent, setTriggerEvent] = useState('LEAD_CREATED');
+  const [condField, setCondField] = useState('source');
+  const [condValue, setCondValue] = useState('Web');
+  const [actionType, setActionType] = useState('create_activity');
+  const [actionSummary, setActionSummary] = useState('Automated follow-up task');
+  const [requiresApproval, setRequiresApproval] = useState(false);
+
+  const canManage = ['Platform Admin', 'Org Admin', 'Regional Manager', 'Department Head', 'Sales Manager', 'Team Lead'].includes(currentUser?.role || '');
+
+  const loadAll = async () => {
+    setLoading(true);
+    try {
+      const [rRes, eRes, aRes] = await Promise.all([
+        automationApi.listRules(),
+        automationApi.listExecutions(),
+        automationApi.listAudit(),
+      ]);
+      setRules(rRes.data || []);
+      setExecutions(eRes.data || []);
+      setAudit(aRes.data || []);
+    } catch (err: any) {
+      appToast.error(err?.message || 'Failed to load automation engine.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const handleCreateRule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await automationApi.createRule({
+        name,
+        triggerEvent,
+        conditions: condField && condValue ? [{ field: condField, operator: 'equals', value: condValue }] : [],
+        actions: [{ type: actionType, params: { summary: actionSummary, message: actionSummary } }],
+        requiresHumanApproval: requiresApproval,
+      });
+      setShowModal(false);
+      setName('');
+      appToast.success('Automation rule created.');
+      loadAll();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Failed to create rule.');
+    }
+  };
+
+  const handleToggle = async (rule: any) => {
+    try {
+      await automationApi.updateRule(rule.id, { isActive: !rule.is_active });
+      appToast.success(`Rule ${!rule.is_active ? 'enabled' : 'paused'}.`);
+      loadAll();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Toggle failed.');
+    }
+  };
+
+  const handleDryRun = async (rule: any) => {
+    try {
+      const sample: Record<string, any> = {};
+      for (const c of rule.conditions || []) sample[c.field] = c.value;
+      const res = await automationApi.dryRun(rule.id, sample);
+      appToast.success(`Dry-Run: matched=${res.data.conditionsMatched}, actions=${res.data.plannedActions.length}`);
+    } catch (err: any) {
+      appToast.error(err?.message || 'Dry-run failed.');
+    }
+  };
+
+  const handleRetry = async (execId: string) => {
+    try {
+      await automationApi.retryExecution(execId);
+      appToast.success('Automation execution retried.');
+      loadAll();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Retry failed.');
+    }
+  };
 
   return (
     <div className="space-y-6 text-left">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight">
-            Intelligent Event-Driven Workflow Automation
+            Business Workflow Automation Engine
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Rules engine operating on: WHEN (Trigger) &rarr; IF (Rule) &rarr; AI Analysis &rarr; THEN (Proposed Action) &rarr; Approval (HITL) &rarr; Execution &rarr; Audit.
+            Event-driven triggers, deterministic conditions, loop prevention, idempotency, and audit-logged executions.
           </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-border-dark bg-slate-100 dark:bg-surface-dark-subtle p-1 text-xs">
+            <button type="button" onClick={() => setTab('rules')} className={`px-3 py-1.5 rounded-lg font-semibold ${tab === 'rules' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}>
+              Rules ({rules.length})
+            </button>
+            <button type="button" onClick={() => setTab('executions')} className={`px-3 py-1.5 rounded-lg font-semibold ${tab === 'executions' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}>
+              Executions ({executions.length})
+            </button>
+            <button type="button" onClick={() => setTab('audit')} className={`px-3 py-1.5 rounded-lg font-semibold ${tab === 'audit' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}>
+              Audit ({audit.length})
+            </button>
+          </div>
+          <Button variant="secondary" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadAll}>Refresh</Button>
+          {canManage && (
+            <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setShowModal(true)}>
+              New Rule
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Workflows Canvas / Cards */}
-      <div className="space-y-4">
-        {workflows.map(wf => (
-          <div
-            key={wf.id}
-            className="p-6 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm space-y-4 text-xs"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-brand-blue/10 text-brand-blue dark:text-cyan-400">
-                  <GitBranch className="w-5 h-5" />
+      {loading ? (
+        <div className="p-6 text-xs text-slate-500">Loading automation rules...</div>
+      ) : tab === 'rules' ? (
+        <div className="space-y-4 text-xs">
+          {rules.length === 0 ? (
+            <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-border-dark text-slate-500">
+              No automation rules configured yet. Create a rule to automate follow-ups, notifications, or field updates.
+            </div>
+          ) : (
+            rules.map((wf) => (
+              <div key={wf.id} className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <GitBranch className="w-4 h-4 text-brand-blue" />
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">{wf.name}</span>
+                    <Badge variant={wf.is_active ? 'success' : 'neutral'} size="sm">{wf.is_active ? 'ACTIVE' : 'PAUSED'}</Badge>
+                    {wf.requires_human_approval && <Badge variant="warning" size="sm">HITL Gate</Badge>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="secondary" icon={<Play className="w-3 h-3" />} onClick={() => handleDryRun(wf)}>Dry Run</Button>
+                    {canManage && (
+                      <Button size="sm" variant="outline" onClick={() => handleToggle(wf)}>
+                        {wf.is_active ? 'Pause' : 'Enable'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
+                    <span className="font-bold text-slate-400 block">TRIGGER</span>
+                    <span className="font-mono text-slate-800 dark:text-slate-200">{wf.trigger_event}</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
+                    <span className="font-bold text-slate-400 block">CONDITIONS</span>
+                    <span>{(wf.conditions || []).map((c: any) => `${c.field} ${c.operator} ${c.value}`).join(' AND ') || 'All events'}</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
+                    <span className="font-bold text-slate-400 block">ACTIONS</span>
+                    <span>{(wf.actions || []).map((a: any) => a.type).join(', ')}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : tab === 'executions' ? (
+        <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 space-y-2 text-xs">
+          {executions.length === 0 ? (
+            <div className="text-slate-500 py-4 text-center">No automation executions recorded yet.</div>
+          ) : (
+            executions.map((ex) => (
+              <div key={ex.id} className="p-3 rounded-xl border border-slate-200 dark:border-border-dark flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-slate-900 dark:text-white">{ex.rule_name} &bull; {ex.trigger_event}</div>
+                  <div className="text-[11px] text-slate-500">
+                    Entity: {ex.entity_type || '-'} ({ex.entity_id || '-'}) &bull; {new Date(ex.executed_at).toLocaleString()}
+                    {ex.error_message && <span className="text-rose-500 ml-2">{ex.error_message}</span>}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={ex.status === 'SUCCESS' ? 'success' : ex.status === 'FAILED' ? 'danger' : 'warning'} size="sm">{ex.status}</Badge>
+                  {ex.status === 'FAILED' && canManage && (
+                    <Button size="sm" variant="secondary" icon={<RotateCcw className="w-3 h-3" />} onClick={() => handleRetry(ex.id)}>Retry</Button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 space-y-2 text-xs">
+          {audit.map((a) => (
+            <div key={a.id} className="py-2 border-b border-slate-100 dark:border-border-dark flex items-center justify-between">
+              <span className="flex items-center gap-1.5"><History className="w-3.5 h-3.5 text-brand-blue" /> <strong>{a.action}</strong> rule {a.rule_id} by {a.actor_name}</span>
+              <span className="text-slate-400">{new Date(a.created_at).toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl text-xs space-y-4">
+            <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white flex items-center gap-2">
+              <Zap className="w-4 h-4 text-brand-blue" /> Create Automation Rule
+            </h3>
+            <form onSubmit={handleCreateRule} className="space-y-3">
+              <div>
+                <label className="block font-semibold mb-1">Rule Name *</label>
+                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Web Lead Follow-up" className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Trigger Event</label>
+                <select value={triggerEvent} onChange={(e) => setTriggerEvent(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle">
+                  {TRIGGER_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-semibold mb-1">Condition Field</label>
+                  <input value={condField} onChange={(e) => setCondField(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold font-heading text-slate-900 dark:text-white">
-                    {wf.name}
-                  </h3>
-                  <span className="text-[11px] text-slate-400 font-mono">
-                    Executions: {wf.executionsCount} times
-                  </span>
+                  <label className="block font-semibold mb-1">Equals Value</label>
+                  <input value={condValue} onChange={(e) => setCondValue(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle" />
                 </div>
               </div>
-              <Badge variant="success" size="sm">
-                {wf.status}
-              </Badge>
-            </div>
-
-            {/* Visual Logic Flow Steps */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-2 pt-2">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark">
-                <span className="text-[10px] font-bold text-brand-blue dark:text-cyan-400 uppercase block mb-1">
-                  1. Trigger
-                </span>
-                <span className="text-slate-700 dark:text-slate-200 font-medium">
-                  {wf.trigger}
-                </span>
+              <div>
+                <label className="block font-semibold mb-1">Action</label>
+                <select value={actionType} onChange={(e) => setActionType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle">
+                  <option value="create_activity">Create Follow-up Activity</option>
+                  <option value="send_notification">Send SSE Notification</option>
+                </select>
               </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark">
-                <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                  2. Rule Condition
-                </span>
-                <span className="text-slate-700 dark:text-slate-200 font-medium">
-                  {wf.condition}
-                </span>
+              <div>
+                <label className="block font-semibold mb-1">Action Summary / Message</label>
+                <input value={actionSummary} onChange={(e) => setActionSummary(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle" />
               </div>
-
-              <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300">
-                <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase block mb-1">
-                  3. AI Analysis
-                </span>
-                <span className="font-medium">
-                  {wf.aiAnalysis}
-                </span>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={requiresApproval} onChange={(e) => setRequiresApproval(e.target.checked)} />
+                <Shield className="w-3.5 h-3.5 text-amber-500" /> Require Human Approval (HITL) before executing
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>Cancel</Button>
+                <Button type="submit" variant="primary">Create Rule</Button>
               </div>
-
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark">
-                <span className="text-[10px] font-bold text-brand-gold uppercase block mb-1">
-                  4. Action & Approval
-                </span>
-                <span className="text-slate-700 dark:text-slate-200 font-medium">
-                  {wf.proposedAction} &bull; <strong className="text-cyan-500">{wf.approval}</strong>
-                </span>
-              </div>
-
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300">
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase block mb-1">
-                  5. Audit Record
-                </span>
-                <span className="font-medium">
-                  Immutable ledger recorded with user & agent timestamps.
-                </span>
-              </div>
-            </div>
+            </form>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { LiveForecastingPanel } from '../../components/analytics/LiveForecastingPanel';
 
 export const SalesForecastingPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'live' | 'variance'>('live');
 
   const loadData = async () => {
     try {
@@ -87,13 +89,34 @@ export const SalesForecastingPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-border-dark bg-slate-100 dark:bg-surface-dark-subtle p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('live')}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'live' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Live Revenue Forecast
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('variance')}
+              className={`px-3 py-1.5 rounded-lg font-semibold ${activeTab === 'variance' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Variance Breakdown
+            </button>
+          </div>
           <ExportButtons onExportExcel={exportExcel} onExportPdf={exportPdf} />
           <Button variant="outline" size="sm" onClick={loadData} icon={<RefreshCw className="w-3.5 h-3.5" />}>
             Recalculate Forecast
           </Button>
         </div>
       </div>
+
+      {activeTab === 'live' ? (
+        <LiveForecastingPanel />
+      ) : (
+        <>
 
       {/* Model Confidence Pill */}
       {data && (
@@ -174,6 +197,8 @@ export const SalesForecastingPage: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };
