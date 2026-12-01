@@ -587,7 +587,7 @@ export const LandingPage: React.FC = () => {
       <section
         id="overview"
         data-reveal-id="hero-reveal"
-        className="relative min-h-[calc(100svh-4rem)] flex items-center py-8 lg:py-10 scroll-mt-16 overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
+        className="relative flex items-center py-10 sm:py-14 lg:py-16 scroll-mt-16 overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
       >
         {/* Soft background ambient gradient */}
         <div className="absolute top-0 right-0 w-[600px] h-[500px] bg-gradient-to-bl from-amber-100/40 via-blue-50/30 to-transparent dark:from-blue-900/10 dark:via-purple-900/10 dark:to-transparent pointer-events-none rounded-full blur-3xl -z-10" />
