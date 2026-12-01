@@ -1142,11 +1142,11 @@ export const RoleSidebar: React.FC = () => {
       <div className="h-[68px] px-3 py-2 flex items-center justify-center border-b border-white/10 shrink-0">
         <Link
           to="/"
-          className="flex h-full w-full items-center justify-center rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/25 transition-all hover:shadow-md"
+          className="flex h-full w-full items-center justify-center rounded-xl bg-white px-2.5 py-1 shadow-sm ring-1 ring-white/25 transition-all hover:shadow-md"
           title={isCustomer ? 'HRX Tech Solutions — Client Portal' : 'HRX Tech Solutions — Enterprise CRM'}
         >
           <img
-            src="/hrx-logo-sidebar.png"
+            src="/hrx-logo.png"
             alt="HRX Tech Solutions"
             className="h-full w-auto max-w-full object-contain"
           />
