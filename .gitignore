@@ -36,3 +36,9 @@ frontend/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Audit, Roadmap & Runtime Artifacts
+.playwright-mcp/
+backend/storage/
+CRM_COMPETITIVE_ROADMAP/
+QA_AUDIT_REPORT/
