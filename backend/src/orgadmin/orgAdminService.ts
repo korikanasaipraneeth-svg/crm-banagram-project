@@ -1939,26 +1939,176 @@ export class OrgAdminService {
   // 15. Workforce & Employee 360°
   // ============================================================================
   static async getWorkforceOverview(tenantId: string) {
-    const users = memoryOrgUsers.filter(u => u.organizationId === tenantId);
-    const depts = memoryDepartments.filter(d => d.organizationId === tenantId);
+    const allUsers = await this.getUsers(tenantId);
+    // Exclude external Customer / Client accounts and Platform Admin from internal employee workforce roster
+    const users = allUsers.filter(
+      u => u.role !== 'Customer / Client' && u.role !== 'Platform Admin'
+    );
+    const depts = await this.getDepartments(tenantId);
 
-    const workforceList = users.map(u => ({
-      ...u,
-      attendanceRate: '98.4%',
-      performanceScore: 92,
-      quarterlyTarget: '$250,000',
-      achievedTarget: '$218,500',
-      assignedTasksCount: 4,
-      assignedLeadsCount: 12,
-      activeProjectsCount: 2,
-    }));
+    const attendanceByUser = new Map<string, { total: number; presentWeight: number }>();
+    const wonValueByUserId = new Map<string, number>();
+    const wonValueByName = new Map<string, number>();
+    const tasksByUserId = new Map<string, number>();
+    const tasksByName = new Map<string, number>();
+    const leadsByUserId = new Map<string, number>();
+    const leadsByName = new Map<string, number>();
+    const activeProjectsByUserId = new Map<string, number>();
+
+    if (isDbOnline() && users.length > 0) {
+      try {
+        const [attRes, dealsRes, tasksRes, deptTasksRes, leadsRes] = await Promise.all([
+          pool.query(
+            `SELECT employee_id, LOWER(status) AS status, COUNT(*)::int AS cnt
+             FROM department_attendance
+             WHERE organization_id = $1
+             GROUP BY employee_id, LOWER(status)`,
+            [tenantId]
+          ),
+          pool.query(
+            `SELECT owner_id, LOWER(COALESCE(owner_name, '')) AS owner_name,
+                    COALESCE(SUM(CASE WHEN LOWER(stage) IN ('closed won', 'closed_won', 'won') THEN value ELSE 0 END), 0)::numeric AS won_value,
+                    COUNT(CASE WHEN LOWER(stage) NOT IN ('closed won', 'closed_won', 'won', 'closed lost', 'closed_lost', 'lost') THEN 1 END)::int AS active_deals
+             FROM deals
+             WHERE organization_id = $1
+             GROUP BY owner_id, LOWER(COALESCE(owner_name, ''))`,
+            [tenantId]
+          ),
+          pool.query(
+            `SELECT assignee_id, owner_id, LOWER(COALESCE(assignee_name, '')) AS assignee_name, COUNT(*)::int AS cnt
+             FROM tasks
+             WHERE organization_id = $1
+             GROUP BY assignee_id, owner_id, LOWER(COALESCE(assignee_name, ''))`,
+            [tenantId]
+          ),
+          pool.query(
+            `SELECT assignee_id, LOWER(COALESCE(assignee_name, '')) AS assignee_name, COUNT(*)::int AS cnt
+             FROM department_tasks
+             WHERE organization_id = $1
+             GROUP BY assignee_id, LOWER(COALESCE(assignee_name, ''))`,
+            [tenantId]
+          ),
+          pool.query(
+            `SELECT assigned_to, owner_id, COUNT(*)::int AS cnt
+             FROM leads
+             WHERE organization_id = $1
+             GROUP BY assigned_to, owner_id`,
+            [tenantId]
+          ),
+        ]);
+
+        for (const r of attRes.rows) {
+          const prev = attendanceByUser.get(r.employee_id) || { total: 0, presentWeight: 0 };
+          const cnt = Number(r.cnt || 0);
+          const weight = r.status === 'present' ? 1 : r.status === 'late' ? 0.9 : 0;
+          prev.total += cnt;
+          prev.presentWeight += cnt * weight;
+          attendanceByUser.set(r.employee_id, prev);
+        }
+
+        for (const r of dealsRes.rows) {
+          const wonVal = Number(r.won_value || 0);
+          const activeDeals = Number(r.active_deals || 0);
+          if (r.owner_id) {
+            wonValueByUserId.set(r.owner_id, (wonValueByUserId.get(r.owner_id) || 0) + wonVal);
+            activeProjectsByUserId.set(r.owner_id, (activeProjectsByUserId.get(r.owner_id) || 0) + activeDeals);
+          }
+          if (r.owner_name) {
+            wonValueByName.set(r.owner_name, (wonValueByName.get(r.owner_name) || 0) + wonVal);
+          }
+        }
+
+        for (const r of tasksRes.rows) {
+          const cnt = Number(r.cnt || 0);
+          const id = r.assignee_id || r.owner_id;
+          if (id) {
+            tasksByUserId.set(id, (tasksByUserId.get(id) || 0) + cnt);
+          } else if (r.assignee_name) {
+            tasksByName.set(r.assignee_name, (tasksByName.get(r.assignee_name) || 0) + cnt);
+          }
+        }
+        for (const r of deptTasksRes.rows) {
+          const cnt = Number(r.cnt || 0);
+          if (r.assignee_id) {
+            tasksByUserId.set(r.assignee_id, (tasksByUserId.get(r.assignee_id) || 0) + cnt);
+          } else if (r.assignee_name) {
+            tasksByName.set(r.assignee_name, (tasksByName.get(r.assignee_name) || 0) + cnt);
+          }
+        }
+
+        for (const r of leadsRes.rows) {
+          const cnt = Number(r.cnt || 0);
+          const id = r.assigned_to || r.owner_id;
+          if (id) {
+            leadsByUserId.set(id, (leadsByUserId.get(id) || 0) + cnt);
+            leadsByName.set(String(id).toLowerCase(), (leadsByName.get(String(id).toLowerCase()) || 0) + cnt);
+          }
+        }
+      } catch (err: any) {
+        console.warn('[ORG ADMIN] Workforce DB metrics aggregation error:', err.message);
+      }
+    }
+
+    const roleTargets: Record<string, number> = {
+      'Organization Admin': 5000000,
+      'Regional Manager': 3500000,
+      'Department Head': 3000000,
+      'Sales Manager': 2500000,
+      'Sales Executive': 7500000,
+      'Business Development Executive': 1500000,
+      'Team Lead': 1000000,
+    };
+
+    const formatUsd = (val: number) => `$${Math.round(val).toLocaleString('en-US')}`;
+
+    let attSum = 0;
+    let attCount = 0;
+
+    const workforceList = users.map(u => {
+      const nameKey = (u.name || '').toLowerCase();
+      const att = attendanceByUser.get(u.id);
+      const attPct = att && att.total > 0 ? Math.round((att.presentWeight / att.total) * 1000) / 10 : null;
+      if (attPct !== null) {
+        attSum += attPct;
+        attCount += 1;
+      }
+
+      const achievedVal = wonValueByUserId.get(u.id) ?? wonValueByName.get(nameKey) ?? 0;
+      const targetVal = roleTargets[u.role] || 500000;
+      const targetProgressPct = targetVal > 0 ? Math.min(100, Math.round((achievedVal / targetVal) * 100)) : 0;
+
+      const assignedTasksCount = tasksByUserId.get(u.id) ?? tasksByName.get(nameKey) ?? 0;
+      const assignedLeadsCount = leadsByUserId.get(u.id) ?? leadsByName.get(nameKey) ?? 0;
+      const activeProjectsCount = activeProjectsByUserId.get(u.id) ?? 0;
+
+      const performanceScore = Math.min(
+        100,
+        Math.round(((attPct ?? 95) * 0.4) + (targetProgressPct * 0.4) + (Math.min(20, assignedTasksCount + assignedLeadsCount) * 1))
+      );
+
+      return {
+        ...u,
+        attendanceRate: attPct !== null ? `${attPct.toFixed(1)}%` : 'N/A',
+        performanceScore,
+        quarterlyTarget: formatUsd(targetVal),
+        achievedTarget: formatUsd(achievedVal),
+        quarterlyTargetAmount: targetVal,
+        achievedTargetAmount: achievedVal,
+        targetProgressPct,
+        assignedTasksCount,
+        assignedLeadsCount,
+        activeProjectsCount,
+      };
+    });
+
+    const avgAtt = attCount > 0 ? `${(attSum / attCount).toFixed(1)}%` : 'N/A';
 
     return {
       success: true,
       totalHeadcount: users.length,
       activeEmployees: users.filter(u => u.status === 'Active').length,
       departmentsCount: depts.length,
-      avgAttendanceRate: '97.8%',
+      avgAttendanceRate: avgAtt,
       employees: workforceList,
     };
   }
@@ -2649,8 +2799,8 @@ export class OrgAdminService {
     const orders = await crmDataCore.getOrders({ organizationId: tenantId });
     const activities = await crmDataCore.getActivities({ organizationId: tenantId });
     const tasks = await crmDataCore.getTasks({ organizationId: tenantId });
-    const users = memoryOrgUsers.filter(u => u.organizationId === tenantId);
-    const departments = memoryDepartments.filter(d => d.organizationId === tenantId);
+    const users = await this.getUsers(tenantId);
+    const departments = await this.getDepartments(tenantId);
 
     // 2. Date Filtering & Period Boundaries
     const now = new Date();
@@ -3156,7 +3306,7 @@ export class OrgAdminService {
   // 24. Real-Time & Activity Scoped
   // ============================================================================
   static async getOrgRealtimeActivity(tenantId: string) {
-    const users = memoryOrgUsers.filter(u => u.organizationId === tenantId);
+    const users = await this.getUsers(tenantId);
     const audits = memoryOrgAuditLogs[tenantId] || [];
 
     return {

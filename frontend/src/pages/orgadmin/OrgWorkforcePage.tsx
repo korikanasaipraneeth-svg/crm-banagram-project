@@ -61,6 +61,21 @@ export const OrgWorkforcePage: React.FC = () => {
 
   useEffect(() => {
     loadWorkforce();
+
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    if (!token) return;
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource(`/api/v1/organization-admin/events?token=${encodeURIComponent(token)}`);
+      es.onmessage = () => {
+        loadWorkforce();
+      };
+    } catch (_) {
+      // Ignore SSE connection failures; manual sync still works
+    }
+    return () => {
+      if (es) es.close();
+    };
   }, [tenantId]);
 
   const filteredEmployees = (data?.employees || []).filter((e: any) => {
