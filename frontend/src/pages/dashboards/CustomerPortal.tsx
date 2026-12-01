@@ -1148,7 +1148,7 @@ export const CustomerPortal: React.FC = () => {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-bold text-slate-400 uppercase tracking-wider">Transaction ID</span>
-                      <span className="text-lg font-mono font-bold text-brand-blue">ARSP-{Math.floor(1000000000 + Math.random() * 9000000000)}</span>
+                      <span className="text-lg font-mono font-bold text-brand-blue">TENANTHRX-{Math.floor(1000000000 + Math.random() * 9000000000)}</span>
                     </div>
                   </div>
                 </div>
