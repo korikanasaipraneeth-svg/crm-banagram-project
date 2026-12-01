@@ -615,8 +615,8 @@ app.get(['/api/v1/core/sync-status', '/api/core/sync-status'], async (req: Reque
   }
 
   const tenantFilter = user.role === UserRole.PLATFORM_ADMIN ? undefined : user.tenantId;
-  const byTenant = <T extends { organizationId?: string; tenantId?: string }>(items: T[]) =>
-    tenantFilter ? items.filter((i) => (i.organizationId || i.tenantId) === tenantFilter) : items;
+  const byTenant = (items: any[]): any[] =>
+    tenantFilter ? items.filter((i: any) => (i.organizationId || i.tenantId) === tenantFilter) : items;
 
   const [
     rawCustomers,
