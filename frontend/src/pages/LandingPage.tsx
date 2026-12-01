@@ -402,14 +402,14 @@ export const LandingPage: React.FC = () => {
             : 'bg-white/95 dark:bg-[#07111F]/95 backdrop-blur-sm border-b border-slate-200/70 dark:border-slate-800/80'
           }`}
       >
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto h-full px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
           {/* Logo & Platform Name */}
-          <div className="flex items-center gap-3.5 xl:gap-6 shrink-0">
-            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <div className="flex items-center gap-4 xl:gap-7 shrink-0">
+            <Link to="/" className="flex items-center gap-3 group shrink-0">
               <img
                 src="/hrx-logo.png"
                 alt="HRX Tech Solutions"
-                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2 dark:py-1 dark:rounded-lg"
+                className="h-10 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2 dark:py-1 dark:rounded-lg"
               />
               <div className="hidden sm:flex items-center gap-2">
                 <span className="text-slate-300 dark:text-slate-700">|</span>
@@ -608,8 +608,8 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               {/* Subheading */}
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
-                Deepen customer relationships and drive predictable revenue with agentic CRM solutions, explainable lead scoring, and multi-tenant enterprise governance.
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                Deepen customer relationships and drive predictable revenue with agentic CRM solutions, explainable AI lead scoring, automated multi-stage pipelines, real-time Customer 360 intelligence, and strict multi-tenant enterprise governance.
               </p>
 
               {/* Primary Buttons */}
@@ -631,7 +631,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* Trust Indicators */}
-              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <div className="pt-4 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>9 Role Hierarchy</span>
