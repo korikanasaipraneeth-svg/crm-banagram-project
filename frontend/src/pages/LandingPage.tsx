@@ -592,15 +592,15 @@ export const LandingPage: React.FC = () => {
         {/* Soft background ambient gradient */}
         <div className="absolute top-0 right-0 w-[600px] h-[500px] bg-gradient-to-bl from-amber-100/40 via-blue-50/30 to-transparent dark:from-blue-900/10 dark:via-purple-900/10 dark:to-transparent pointer-events-none rounded-full blur-3xl -z-10" />
 
-        <div className="w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-            {/* Left Content Column (Animated in) */}
+        <div className="w-full max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-12">
+          <div className="flex flex-col items-center text-center gap-10 lg:gap-12">
+            {/* Centered Hero Content Column */}
             <div
-              className={`lg:col-span-6 space-y-6 text-left transition-all duration-1000 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+              className={`w-full max-w-4xl mx-auto space-y-6 text-center transition-all duration-1000 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
                 }`}
             >
               {/* Massive Hero Heading with Rich Text Flow Animation */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold font-heading text-slate-900 dark:text-white tracking-tight leading-[1.14] animate-text-in">
+              <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold font-heading text-slate-900 dark:text-white tracking-tight leading-[1.14] animate-text-in">
                 Modernize your CRM to{' '}
                 <span className="animate-text-flow font-extrabold">
                   deliver personalized experiences at scale
@@ -608,12 +608,12 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               {/* Subheading */}
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
                 Deepen customer relationships and drive predictable revenue with agentic CRM solutions, explainable lead scoring, and multi-tenant enterprise governance.
               </p>
 
               {/* Primary Buttons */}
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
                 <Link
                   to="/signup"
                   className="px-6 py-3.5 rounded-full bg-[#0B1F3A] hover:bg-brand-blue text-white text-sm font-bold shadow-lg hover:shadow-brand-blue/30 transition-all flex items-center gap-2 group"
@@ -631,7 +631,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* Trust Indicators */}
-              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <div className="pt-4 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>9 Role Hierarchy</span>
@@ -647,9 +647,9 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Hero Visual: 3D Geometric Architectural Art with Animated Float */}
+            {/* Centered Hero Visual: 3D Geometric Architectural Art with Animated Float */}
             <div
-              className={`lg:col-span-6 relative flex items-center justify-center transition-all duration-1000 delay-200 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
+              className={`w-full relative flex items-center justify-center transition-all duration-1000 delay-200 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
                 }`}
             >
               <div className="relative w-full max-w-[520px] aspect-[4/3] flex items-center justify-center">
