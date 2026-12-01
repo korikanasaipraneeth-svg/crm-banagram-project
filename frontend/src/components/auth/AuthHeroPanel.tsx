@@ -91,34 +91,12 @@ export const AuthHeroPanel: React.FC<AuthHeroPanelProps> = ({ variant }) => {
 };
 
 /**
- * Crisp inline vector brand mark replacing the missing /hrx-logo.png image.
+ * HRX Tech Solutions brand logo using the uploaded /hrx-logo.png asset.
  */
 export const AuthBrandLogo: React.FC = () => (
-  <div className="inline-flex items-center gap-2.5 select-none">
-    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#002b6b] to-[#0073ea] text-white shadow-sm">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="h-4 w-4"
-      >
-        <path
-          d="M4 17L10 7L15 14L20 6"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="20" cy="6" r="2" fill="#22D3EE" />
-      </svg>
-    </div>
-    <div className="leading-tight">
-      <span className="block font-heading text-sm font-extrabold tracking-tight text-slate-900">
-        HRX <span className="text-[#0073ea]">Tech</span>
-      </span>
-      <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-        Solutions
-      </span>
-    </div>
-  </div>
+  <img
+    src="/hrx-logo.png"
+    alt="HRX Tech Solutions"
+    className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+  />
 );

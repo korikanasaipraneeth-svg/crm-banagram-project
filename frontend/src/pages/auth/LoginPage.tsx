@@ -10,7 +10,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
-import { AuthHeroPanel, AuthBrandLogo } from '../../components/auth/AuthHeroPanel';
+import { AuthHeroPanel } from '../../components/auth/AuthHeroPanel';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
