@@ -20,6 +20,57 @@ export enum UserRole {
   CUSTOMER = 'Customer',
 }
 
+/**
+ * Normalizes any role string or alias to one of the 9 canonical UserRole values.
+ * Returns null for unrecognized roles (deny-by-default).
+ */
+export function normalizeRole(role?: string | null): UserRole | null {
+  if (!role || typeof role !== 'string') return null;
+  const key = role.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  switch (key) {
+    case 'platform admin':
+    case 'platformadmin':
+      return UserRole.PLATFORM_ADMIN;
+    case 'organization admin':
+    case 'organization administrator':
+    case 'org admin':
+    case 'orgadmin':
+      return UserRole.ORG_ADMIN;
+    case 'regional manager':
+    case 'regional admin':
+      return UserRole.REGIONAL_MANAGER;
+    case 'department head':
+    case 'department manager':
+    case 'dept head':
+    case 'depthead':
+      return UserRole.DEPARTMENT_HEAD;
+    case 'sales manager':
+    case 'salesmanager':
+      return UserRole.SALES_MANAGER;
+    case 'team lead':
+    case 'teamlead':
+    case 'team manager':
+      return UserRole.TEAM_LEAD;
+    case 'sales executive':
+    case 'sales representative':
+    case 'sales rep':
+    case 'salesrep':
+      return UserRole.SALES_EXECUTIVE;
+    case 'business development executive':
+    case 'business development':
+    case 'bde':
+      return UserRole.BDE;
+    case 'customer':
+    case 'customer / client':
+    case 'customer/client':
+    case 'customer account':
+    case 'client':
+      return UserRole.CUSTOMER;
+    default:
+      return null;
+  }
+}
+
 // Internal Role Precedence Hierarchy
 export const ROLE_HIERARCHY: Record<string, number> = {
   [UserRole.PLATFORM_ADMIN]: 9,
@@ -480,8 +531,10 @@ const DEMO_SECURITY_CONTEXTS: Record<string, SecurityUserContext> = {
  * Builds a canonical AuthorizationContext for authenticated user.
  */
 export function buildAuthorizationContext(user: SecurityUserContext, authMethod: 'JWT' | 'OAUTH' | 'DEVELOPMENT_TEST' = 'JWT'): AuthorizationContext {
-  const roleName = user.role || UserRole.SALES_EXECUTIVE;
-  let permList: string[] = ROLE_PERMISSIONS[roleName] || ROLE_PERMISSIONS[UserRole.SALES_EXECUTIVE];
+  const canonicalRole = normalizeRole(user.role);
+  const roleName = canonicalRole || (user.role as UserRole) || 'Unknown';
+  // Deny-by-default: unrecognized roles receive an empty permission set (never escalate to Sales Executive)
+  let permList: string[] = canonicalRole ? (ROLE_PERMISSIONS[canonicalRole] || []) : [];
 
   // Check custom role definitions if applicable
   const customKey = `${user.tenantId}:${roleName.toLowerCase()}`;
@@ -797,6 +850,43 @@ export function requirePermission(permission: string) {
 }
 
 /**
+ * Express Middleware: Enforces centralized PBAC policy evaluation on a route.
+ */
+export function requirePolicy(resource: string, action: PbacAction) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.authorizationContext) {
+      res.status(401).json({ success: false, code: 'AUTH_REQUIRED', error: 'Authentication required' });
+      return;
+    }
+
+    const requestedOrg =
+      (req.params && req.params.tenantId) ||
+      (req.headers && ((req.headers['x-tenant-id'] as string) || (req.headers['x-organization-id'] as string))) ||
+      (req.body && (req.body.organizationId || req.body.tenantId)) ||
+      (req.query && (req.query.tenantId as string)) ||
+      req.authorizationContext.organizationId;
+
+    const decision = AbacPolicyEngine.evaluatePolicy(req.authorizationContext, {
+      resource,
+      action,
+      organizationId: requestedOrg,
+      discountPct: typeof req.body?.discountPct === 'number' ? req.body.discountPct : undefined,
+    });
+
+    if (!decision.allowed) {
+      res.status(403).json({
+        success: false,
+        code: decision.code,
+        error: `Forbidden: ${decision.reason}`,
+      });
+      return;
+    }
+
+    next();
+  };
+}
+
+/**
  * Express Middleware: Enforces minimum role rank or exact role membership.
  */
 export function requireRoles(...allowedRoles: string[]) {
@@ -806,13 +896,15 @@ export function requireRoles(...allowedRoles: string[]) {
       return;
     }
 
-    const userRank = ROLE_HIERARCHY[req.user.role] || 0;
-    const isExplicitlyAllowed = allowedRoles.includes(req.user.role);
+    const canonicalUserRole = normalizeRole(req.user.role);
+    const userRank = canonicalUserRole ? (ROLE_HIERARCHY[canonicalUserRole] || 0) : (ROLE_HIERARCHY[req.user.role] || 0);
+    const normalizedAllowed = allowedRoles.map(r => normalizeRole(r) || r);
+    const isExplicitlyAllowed = normalizedAllowed.includes(canonicalUserRole || req.user.role) || allowedRoles.includes(req.user.role);
     const minAllowedRank = Math.min(
-      ...allowedRoles.map(r => ROLE_HIERARCHY[r] || 99)
+      ...normalizedAllowed.map(r => ROLE_HIERARCHY[r] || 99)
     );
 
-    if (req.user.role === UserRole.PLATFORM_ADMIN || isExplicitlyAllowed || userRank >= minAllowedRank) {
+    if (canonicalUserRole === UserRole.PLATFORM_ADMIN || isExplicitlyAllowed || (userRank > 0 && userRank >= minAllowedRank)) {
       next();
       return;
     }
@@ -829,10 +921,128 @@ export function requireRoles(...allowedRoles: string[]) {
   };
 }
 
+export type PbacAction =
+  | 'CREATE'
+  | 'READ'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'APPROVE'
+  | 'REJECT'
+  | 'ASSIGN'
+  | 'TRANSFER'
+  | 'EXPORT'
+  | 'DOWNLOAD'
+  | 'SHARE'
+  | 'MANAGE';
+
+export interface PbacPolicyRequest {
+  resource: string;
+  action: PbacAction;
+  organizationId?: string;
+  ownerId?: string;
+  assignedToId?: string;
+  departmentId?: string;
+  regionId?: string;
+  teamId?: string;
+  customerId?: string;
+  classification?: 'PUBLIC' | 'INTERNAL' | 'CONFIDENTIAL' | 'RESTRICTED';
+  approvalStatus?: string;
+  discountPct?: number;
+}
+
+export interface PbacPolicyDecision {
+  allowed: boolean;
+  reason: string;
+  code: 'ALLOWED' | 'CROSS_TENANT_VIOLATION' | 'PERMISSION_DENIED' | 'OWNERSHIP_DENIED' | 'CLASSIFICATION_DENIED' | 'APPROVAL_POLICY_DENIED';
+}
+
+const CLEARANCE_RANK: Record<'PUBLIC' | 'INTERNAL' | 'CONFIDENTIAL' | 'RESTRICTED', number> = {
+  PUBLIC: 1,
+  INTERNAL: 2,
+  CONFIDENTIAL: 3,
+  RESTRICTED: 4,
+};
+
 /**
- * Attribute-Based Access Control (ABAC) Evaluator.
+ * Attribute-Based & Policy-Based Access Control (ABAC/PBAC) Evaluator.
  */
 export class AbacPolicyEngine {
+  /**
+   * Centralized reusable PBAC policy evaluation across all 12 actions and multi-dimensional context.
+   */
+  static evaluatePolicy(ctx: AuthorizationContext, req: PbacPolicyRequest): PbacPolicyDecision {
+    const canonicalRole = normalizeRole(ctx.roleName);
+    if (!canonicalRole) {
+      return { allowed: false, code: 'PERMISSION_DENIED', reason: 'Unrecognized role denied by default.' };
+    }
+
+    if (canonicalRole === UserRole.PLATFORM_ADMIN) {
+      return { allowed: true, code: 'ALLOWED', reason: 'Platform Admin global policy clearance.' };
+    }
+
+    // 1. Strict tenant boundary
+    if (req.organizationId && req.organizationId !== ctx.organizationId) {
+      return { allowed: false, code: 'CROSS_TENANT_VIOLATION', reason: 'Cross-organization access denied.' };
+    }
+
+    // 2. Record classification clearance check
+    if (req.classification) {
+      const userClearance = CLEARANCE_RANK[ctx.classificationClearance] || 1;
+      const requiredClearance = CLEARANCE_RANK[req.classification] || 4;
+      if (userClearance < requiredClearance) {
+        return {
+          allowed: false,
+          code: 'CLASSIFICATION_DENIED',
+          reason: `Clearance '${ctx.classificationClearance}' insufficient for '${req.classification}' record.`,
+        };
+      }
+    }
+
+    // 3. Explicit discount approval policy check
+    if ((req.action === 'APPROVE' || req.action === 'REJECT') && typeof req.discountPct === 'number') {
+      if (req.discountPct > ctx.approvalLimits.maxDiscountPct) {
+        return {
+          allowed: false,
+          code: 'APPROVAL_POLICY_DENIED',
+          reason: `Discount ${req.discountPct}% exceeds role approval limit of ${ctx.approvalLimits.maxDiscountPct}%.`,
+        };
+      }
+    }
+
+    // 4. Customer isolation: Customers may only READ/CREATE/DOWNLOAD their own customerId records
+    if (canonicalRole === UserRole.CUSTOMER) {
+      if (req.customerId && ctx.customerId && req.customerId !== ctx.customerId) {
+        return { allowed: false, code: 'OWNERSHIP_DENIED', reason: 'Customer cannot access another customer record.' };
+      }
+      if (['DELETE', 'ASSIGN', 'TRANSFER', 'MANAGE', 'APPROVE', 'REJECT'].includes(req.action)) {
+        return { allowed: false, code: 'PERMISSION_DENIED', reason: `Customer role cannot perform ${req.action}.` };
+      }
+    }
+
+    // 5. Scope & ownership checks for non-admin roles
+    if (ctx.dataScope === 'OWN') {
+      const isOwnerOrAssignee =
+        (!req.ownerId && !req.assignedToId) ||
+        req.ownerId === ctx.userId ||
+        req.assignedToId === ctx.userId;
+      if (!isOwnerOrAssignee && req.action !== 'CREATE') {
+        return { allowed: false, code: 'OWNERSHIP_DENIED', reason: 'Record ownership/assignment required.' };
+      }
+    } else if (ctx.dataScope === 'DEPARTMENT' && req.departmentId && ctx.departmentId && req.departmentId !== ctx.departmentId) {
+      return { allowed: false, code: 'OWNERSHIP_DENIED', reason: 'Record belongs to another department.' };
+    } else if (ctx.dataScope === 'REGION' && req.regionId && ctx.regionId && req.regionId !== ctx.regionId) {
+      return { allowed: false, code: 'OWNERSHIP_DENIED', reason: 'Record belongs to another region.' };
+    }
+
+    // 6. Granular permission check when a matching permission key exists
+    const candidatePerm = `${req.resource.toLowerCase()}.${req.action.toLowerCase()}`;
+    const allPermValues = new Set<string>(Object.values(PERMISSIONS));
+    if (allPermValues.has(candidatePerm) && !ctx.permissions.has(candidatePerm)) {
+      return { allowed: false, code: 'PERMISSION_DENIED', reason: `Missing required permission '${candidatePerm}'.` };
+    }
+
+    return { allowed: true, code: 'ALLOWED', reason: 'Policy evaluation passed.' };
+  }
   /**
    * Checks if user can access a lead based on ownership, team, department, or organization scope.
    */

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { AuthService } from './authService.js';
+import { authenticateToken, requireRoles, UserRole } from '../security/authorizationPolicy.js';
 
 export const authRouter = Router();
 
@@ -179,8 +180,8 @@ authRouter.get('/google-client-id', (_req: Request, res: Response) => {
   res.status(200).json({ success: true, clientId: isConfigured ? clientId : '', isConfigured });
 });
 
-// POST /google-client-id (Dynamically update and persist Google OAuth Client ID)
-authRouter.post('/google-client-id', (req: Request, res: Response) => {
+// POST /google-client-id (Dynamically update and persist Google OAuth Client ID — Platform Admin only)
+authRouter.post('/google-client-id', authenticateToken, requireRoles(UserRole.PLATFORM_ADMIN), (req: Request, res: Response) => {
   const { clientId } = req.body || {};
   if (!clientId || typeof clientId !== 'string' || !isValidGoogleClientId(clientId)) {
     return res.status(400).json({

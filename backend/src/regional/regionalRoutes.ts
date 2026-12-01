@@ -7,7 +7,7 @@ import { authenticateToken, requireRoles, requireTenantIsolation } from '../secu
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 regionalRouter.use(authenticateToken);
-regionalRouter.use(requireRoles(...['Regional Manager', 'Department Head', 'Organization Admin', 'Platform Admin']));
+regionalRouter.use(requireRoles(...['Regional Manager', 'Organization Admin', 'Platform Admin']));
 regionalRouter.use(requireTenantIsolation);
 
 // Attach legacy properties expected by services
