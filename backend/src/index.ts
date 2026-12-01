@@ -35,6 +35,7 @@ import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
 import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
 import { CustomFieldService } from './customFields/customFieldService.js';
+import { leadIntelligenceRouter } from './ai/leadIntelligence/leadIntelligenceRoutes.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -382,6 +383,7 @@ app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, requireT
 app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTenantIsolation, automationRouter);
 app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requireTenantIsolation, customFieldRouter);
 app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
+app.use(['/api/v1/ai/lead-intelligence', '/api/ai/lead-intelligence'], authenticateToken, requireTenantIsolation, leadIntelligenceRouter);
 AutomationService.initEventListener();
 
 // ==============================================================================
