@@ -11,11 +11,12 @@ import {
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
 import { AuthHeroPanel } from '../../components/auth/AuthHeroPanel';
+import { EmailOtpVerification } from '../../components/auth/EmailOtpVerification';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, googleLogin } = useAuth();
+  const { login, verifyOtp, resendOtp, googleLogin } = useAuth();
 
   const [email, setEmail] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -25,6 +26,15 @@ export const LoginPage: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [otpChallenge, setOtpChallenge] = useState<{
+    challengeId: string;
+    maskedEmail: string;
+    expiresInSeconds: number;
+    resendCooldownSeconds: number;
+  } | null>(null);
+  const [otpInfoMsg, setOtpInfoMsg] = useState('');
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isResendingOtp, setIsResendingOtp] = useState(false);
 
   // Live Server Health Connectivity Status
   const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
@@ -202,7 +212,15 @@ export const LoginPage: React.FC = () => {
 
     try {
       const res = await login(email.trim(), password);
-      if (res.success) {
+      if (res.requiresOtp && res.challengeId) {
+        setOtpChallenge({
+          challengeId: res.challengeId,
+          maskedEmail: res.maskedEmail || email.trim(),
+          expiresInSeconds: res.expiresInSeconds || 300,
+          resendCooldownSeconds: res.resendCooldownSeconds || 60,
+        });
+        setOtpInfoMsg('A 6-digit verification code has been sent to your email.');
+      } else if (res.success) {
         navigate(redirectTarget);
       } else {
         setErrorMsg(res.error || 'Authentication failed: Invalid credentials or inactive account.');
@@ -211,6 +229,50 @@ export const LoginPage: React.FC = () => {
       setErrorMsg(err.message || 'Unable to connect to authentication server. Please try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (otp: string) => {
+    if (!otpChallenge) return;
+    setIsVerifyingOtp(true);
+    setErrorMsg('');
+    setOtpInfoMsg('');
+    try {
+      const res = await verifyOtp(otpChallenge.challengeId, otp);
+      if (res.success) {
+        navigate(redirectTarget);
+      } else {
+        setErrorMsg(res.error || 'Invalid or expired verification code.');
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Verification failed. Please try again.');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!otpChallenge) return;
+    setIsResendingOtp(true);
+    setErrorMsg('');
+    setOtpInfoMsg('');
+    try {
+      const res = await resendOtp(otpChallenge.challengeId);
+      if (res.success && res.challengeId) {
+        setOtpChallenge({
+          challengeId: res.challengeId,
+          maskedEmail: res.maskedEmail || otpChallenge.maskedEmail,
+          expiresInSeconds: res.expiresInSeconds || 300,
+          resendCooldownSeconds: res.resendCooldownSeconds || 60,
+        });
+        setOtpInfoMsg('A fresh 6-digit verification code has been sent.');
+      } else {
+        setErrorMsg(res.error || 'Unable to resend verification code.');
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Unable to resend verification code.');
+    } finally {
+      setIsResendingOtp(false);
     }
   };
 
@@ -410,6 +472,29 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
+            {otpChallenge ? (
+              <EmailOtpVerification
+                maskedEmail={otpChallenge.maskedEmail}
+                initialExpiresInSeconds={otpChallenge.expiresInSeconds}
+                initialResendCooldownSeconds={otpChallenge.resendCooldownSeconds}
+                isVerifying={isVerifyingOtp}
+                isResending={isResendingOtp}
+                errorMsg={errorMsg}
+                infoMsg={otpInfoMsg}
+                onClearMessages={() => {
+                  setErrorMsg('');
+                  setOtpInfoMsg('');
+                }}
+                onVerify={handleVerifyOtp}
+                onResend={handleResendOtp}
+                onBackToLogin={() => {
+                  setOtpChallenge(null);
+                  setErrorMsg('');
+                  setOtpInfoMsg('');
+                }}
+              />
+            ) : (
+            <>
             {/* Centered Heading & Subtitle */}
             <div className="mb-6 text-center">
               <h1 className="text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight font-heading">
@@ -547,6 +632,8 @@ export const LoginPage: React.FC = () => {
                 )}
               </button>
             </form>
+            </>
+            )}
           </div>
 
           {/* Bottom Register Link */}
