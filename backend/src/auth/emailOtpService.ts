@@ -229,7 +229,7 @@ export class EmailOtpService {
       throw { status: 400, code: 'INVALID_OTP_FORMAT', message: 'Please enter a valid 6-digit verification code.' };
     }
 
-    return withTransaction(async (client) => {
+    const txResult = await withTransaction(async (client) => {
       const res = await client.query(
         `SELECT id, user_id, organization_id, email, purpose, otp_hash, status, attempts, max_attempts,
                 (expires_at <= CURRENT_TIMESTAMP) AS is_expired
@@ -240,37 +240,37 @@ export class EmailOtpService {
       );
 
       if (res.rows.length === 0) {
-        throw { status: 400, code: 'INVALID_CHALLENGE', message: 'Verification challenge not found or invalid.' };
+        return { ok: false as const, error: { status: 400, code: 'INVALID_CHALLENGE', message: 'Verification challenge not found or invalid.' } };
       }
 
       const row = res.rows[0];
 
       if (row.purpose !== expectedPurpose) {
-        throw { status: 400, code: 'INVALID_CHALLENGE_PURPOSE', message: 'Verification challenge purpose mismatch.' };
+        return { ok: false as const, error: { status: 400, code: 'INVALID_CHALLENGE_PURPOSE', message: 'Verification challenge purpose mismatch.' } };
       }
 
       if (row.status === 'CONSUMED') {
-        throw { status: 400, code: 'OTP_ALREADY_USED', message: 'This verification code has already been used. Please sign in again.' };
+        return { ok: false as const, error: { status: 400, code: 'OTP_ALREADY_USED', message: 'This verification code has already been used. Please sign in again.' } };
       }
 
       if (row.status === 'SUPERSEDED') {
-        throw { status: 400, code: 'OTP_SUPERSEDED', message: 'A newer verification code was issued. Please use the latest code.' };
+        return { ok: false as const, error: { status: 400, code: 'OTP_SUPERSEDED', message: 'A newer verification code was issued. Please use the latest code.' } };
       }
 
       if (row.status === 'LOCKED' || row.attempts >= row.max_attempts) {
         if (row.status !== 'LOCKED') {
           await client.query(`UPDATE email_otp_challenges SET status = 'LOCKED' WHERE id = $1`, [cleanId]);
         }
-        throw { status: 429, code: 'OTP_MAX_ATTEMPTS', message: 'Maximum verification attempts exceeded. Please sign in again.' };
+        return { ok: false as const, error: { status: 429, code: 'OTP_MAX_ATTEMPTS', message: 'Maximum verification attempts exceeded. Please sign in again.' } };
       }
 
       if (row.status !== 'PENDING') {
-        throw { status: 400, code: 'OTP_INVALID_STATUS', message: 'Verification challenge is no longer active. Please sign in again.' };
+        return { ok: false as const, error: { status: 400, code: 'OTP_INVALID_STATUS', message: 'Verification challenge is no longer active. Please sign in again.' } };
       }
 
       if (row.is_expired) {
         await client.query(`UPDATE email_otp_challenges SET status = 'EXPIRED' WHERE id = $1`, [cleanId]);
-        throw { status: 400, code: 'OTP_EXPIRED', message: 'Verification code has expired. Please request a new code.' };
+        return { ok: false as const, error: { status: 400, code: 'OTP_EXPIRED', message: 'Verification code has expired. Please request a new code.' } };
       }
 
       const candidateHash = hashOtp(row.id, row.user_id, row.purpose, cleanOtp);
@@ -286,12 +286,15 @@ export class EmailOtpService {
 
         const remaining = Math.max(0, Number(row.max_attempts) - nextAttempts);
         if (nextStatus === 'LOCKED') {
-          throw { status: 429, code: 'OTP_MAX_ATTEMPTS', message: 'Maximum verification attempts exceeded. Please sign in again.' };
+          return { ok: false as const, error: { status: 429, code: 'OTP_MAX_ATTEMPTS', message: 'Maximum verification attempts exceeded. Please sign in again.' } };
         }
-        throw {
-          status: 401,
-          code: 'OTP_INCORRECT',
-          message: `Incorrect verification code. ${remaining} attempt(s) remaining.`,
+        return {
+          ok: false as const,
+          error: {
+            status: 401,
+            code: 'OTP_INCORRECT',
+            message: `Incorrect verification code. ${remaining} attempt(s) remaining.`,
+          },
         };
       }
 
@@ -304,13 +307,22 @@ export class EmailOtpService {
       );
 
       return {
-        challengeId: row.id,
-        userId: row.user_id,
-        organizationId: row.organization_id,
-        email: row.email,
-        purpose: row.purpose,
+        ok: true as const,
+        data: {
+          challengeId: row.id,
+          userId: row.user_id,
+          organizationId: row.organization_id,
+          email: row.email,
+          purpose: row.purpose as OtpPurpose,
+        },
       };
     });
+
+    if (!txResult.ok) {
+      throw txResult.error;
+    }
+
+    return txResult.data;
   }
 
   /**
