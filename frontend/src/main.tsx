@@ -22,7 +22,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
           <ToastProvider>
             <DensityProvider>
               <ErrorBoundary
-                fallbackTitle="ARSP CRM Platform Error"
+                fallbackTitle="TENANTHRX CRM Platform Error"
                 fallbackMessage="An unexpected application error occurred. Click reload or return to the landing page."
               >
                 <App />

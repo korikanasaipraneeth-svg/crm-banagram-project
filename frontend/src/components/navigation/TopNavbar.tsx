@@ -384,7 +384,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           <button
             onClick={logout}
             className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-            title="Log out of ARSP CRM"
+            title="Log out of TENANTHRX CRM"
           >
             <LogOut className="w-4 h-4" />
           </button>

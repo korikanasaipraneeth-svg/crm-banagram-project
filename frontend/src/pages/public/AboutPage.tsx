@@ -10,7 +10,7 @@ export const AboutPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-8 h-8 bg-brand-blue rounded flex items-center justify-center font-bold text-white group-hover:bg-blue-600 transition-colors">A</div>
-            <span className="font-bold font-heading text-lg tracking-tight">ARSP <span className="text-brand-blue">CRM</span></span>
+            <span className="font-bold font-heading text-lg tracking-tight">TENANTHRX <span className="text-brand-blue">CRM</span></span>
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/" className="text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
@@ -23,7 +23,7 @@ export const AboutPage = () => {
 
       <main className="pt-32 pb-24 px-4 max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <h1 className="text-4xl md:text-6xl font-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400">About ARSP</h1>
+          <h1 className="text-4xl md:text-6xl font-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400">About TENANTHRX</h1>
           <p className="text-xl text-slate-600 dark:text-slate-400 leading-relaxed">
             We are redefining the planetary CRM universe with orchestrator-driven architectures and Human-in-the-Loop AI guardrails.
           </p>
@@ -33,7 +33,7 @@ export const AboutPage = () => {
           <div className="space-y-6">
             <h2 className="text-3xl font-bold">Our Mission</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-lg">
-              ARSP Dynamics was founded on a simple principle: Enterprise software should be as intelligent as the people using it. Our mission is to seamlessly connect sales, support, and executive functions through autonomous AI agents while preserving human oversight.
+              TENANTHRX Dynamics was founded on a simple principle: Enterprise software should be as intelligent as the people using it. Our mission is to seamlessly connect sales, support, and executive functions through autonomous AI agents while preserving human oversight.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -62,7 +62,7 @@ export const AboutPage = () => {
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 ARSP Dynamics CRM Corporation. All rights reserved.
+        © 2026 TENANTHRX CRM Corporation. All rights reserved.
       </footer>
     </div>
   );

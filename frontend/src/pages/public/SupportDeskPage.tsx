@@ -18,7 +18,7 @@ export const SupportDeskPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-8 h-8 bg-brand-blue rounded flex items-center justify-center font-bold text-white group-hover:bg-blue-600 transition-colors">A</div>
-            <span className="font-bold font-heading text-lg tracking-tight">ARSP <span className="text-brand-blue">CRM</span></span>
+            <span className="font-bold font-heading text-lg tracking-tight">TENANTHRX <span className="text-brand-blue">CRM</span></span>
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/" className="text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
@@ -94,7 +94,7 @@ export const SupportDeskPage = () => {
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 ARSP Dynamics CRM Corporation. All rights reserved.
+        © 2026 TENANTHRX CRM Corporation. All rights reserved.
       </footer>
     </div>
   );

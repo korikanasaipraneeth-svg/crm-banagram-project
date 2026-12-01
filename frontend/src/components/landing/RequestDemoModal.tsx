@@ -56,7 +56,7 @@ export const RequestDemoModal: React.FC<RequestDemoModalProps> = ({ isOpen, onCl
               </div>
               <div>
                 <h3 className="text-lg font-bold font-heading text-white">
-                  Experience ARSP CRM Live
+                  Experience TENANTHRX CRM Live
                 </h3>
                 <p className="text-xs text-slate-400">
                   Private enterprise demonstration with autonomous AI agents

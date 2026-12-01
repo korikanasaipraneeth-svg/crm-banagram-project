@@ -224,7 +224,7 @@ export const RenameDocumentModal: React.FC<RenameDocumentModalProps> = ({
  * rather than displaying a browser alert().
  */
 export function downloadDocumentFile(doc: CRMDocument) {
-  const fileContent = `--- ARSP CRM ENTERPRISE REPOSITORY ---
+  const fileContent = `--- TENANTHRX CRM ENTERPRISE REPOSITORY ---
 Document Title: ${doc.title}
 Category: ${doc.category}
 File Format: ${doc.fileType}
@@ -234,7 +234,7 @@ Uploaded At: ${doc.uploadedAt}
 Integrity Checksum: SHA-256 Verified
 Classification: RESTRICTED / MULTI-TENANT ISOLATED
 --------------------------------------
-This file represents a verified copy downloaded from the ARSP CRM Document Repository.
+This file represents a verified copy downloaded from the TENANTHRX CRM Document Repository.
 `;
 
   const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });

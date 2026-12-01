@@ -836,7 +836,7 @@ export const CustomerPortal: React.FC = () => {
                
                <div className="relative z-10">
                  <div className="flex items-center gap-3 text-slate-900 dark:text-white font-black text-2xl tracking-tight mb-14">
-                   <Shield className="w-8 h-8 text-emerald-500" /> ARSP SecurePay 
+                   <Shield className="w-8 h-8 text-emerald-500" /> TENANTHRX SecurePay 
                    <span className="hidden sm:inline text-[10px] font-bold bg-emerald-500/10 text-emerald-600 px-2.5 py-1 rounded-full uppercase tracking-widest ml-2 border border-emerald-500/20">PCI-DSS Certified</span>
                  </div>
 

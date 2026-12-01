@@ -10,7 +10,7 @@ export const PrivacyPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-8 h-8 bg-brand-blue rounded flex items-center justify-center font-bold text-white group-hover:bg-blue-600 transition-colors">A</div>
-            <span className="font-bold font-heading text-lg tracking-tight">ARSP <span className="text-brand-blue">CRM</span></span>
+            <span className="font-bold font-heading text-lg tracking-tight">TENANTHRX <span className="text-brand-blue">CRM</span></span>
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/" className="text-sm font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
@@ -34,7 +34,7 @@ export const PrivacyPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">1. Data Privacy Framework</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-              At ARSP Dynamics CRM, your data security is our paramount concern. We utilize state-of-the-art multi-tenant architectural isolation to ensure your corporate data is completely walled off from other tenants in the system.
+              At TENANTHRX CRM, your data security is our paramount concern. We utilize state-of-the-art multi-tenant architectural isolation to ensure your corporate data is completely walled off from other tenants in the system.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               We comply with GDPR, CCPA, HIPAA (on Enterprise Healthcare tiers), and maintain SOC 2 Type II compliance continuously.
@@ -51,14 +51,14 @@ export const PrivacyPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">3. Terms of Service</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              By utilizing the ARSP Dynamics platform, organizations agree to the acceptable use policy, which prohibits reverse engineering, abuse of API rate limits, and unauthorized security scanning. Please contact your dedicated Account Executive for a copy of your specific Master Services Agreement (MSA).
+              By utilizing the TENANTHRX platform, organizations agree to the acceptable use policy, which prohibits reverse engineering, abuse of API rate limits, and unauthorized security scanning. Please contact your dedicated Account Executive for a copy of your specific Master Services Agreement (MSA).
             </p>
           </section>
         </div>
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 ARSP Dynamics CRM Corporation. All rights reserved.
+        © 2026 TENANTHRX CRM Corporation. All rights reserved.
       </footer>
     </div>
   );

@@ -115,7 +115,7 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
         {/* Modal Footer */}
         <div className="p-4 border-t border-white/10 bg-black/30 flex items-center justify-between">
           <span className="text-[11px] text-slate-400">
-            Model: <strong className="text-slate-300">ARSP Explainable XGBoost + Transformer Intent v3.2</strong>
+            Model: <strong className="text-slate-300">TENANTHRX Explainable XGBoost + Transformer Intent v3.2</strong>
           </span>
           <button
             onClick={() => {

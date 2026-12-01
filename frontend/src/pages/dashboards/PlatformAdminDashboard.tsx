@@ -578,7 +578,7 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-white tracking-tight">
-            ARSP CRM Platform Command Center
+            TENANTHRX CRM Platform Command Center
           </h1>
           <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
             Multi-tenant governance, cross-organization cluster telemetry, security event auditing, and global platform configuration. Powered by real database &amp; application services.

@@ -179,7 +179,7 @@ export const ExecutiveDocumentsPage: React.FC = () => {
                   title: doc.title,
                   category: doc.category,
                   fileType: doc.fileType || 'pdf',
-                  content: `Asset Title: ${doc.title}\nCategory: ${doc.category}\nAccount: ${doc.customer || 'General'}\nGenerated via ARSP CRM Enablement Hub.`
+                  content: `Asset Title: ${doc.title}\nCategory: ${doc.category}\nAccount: ${doc.customer || 'General'}\nGenerated via TENANTHRX CRM Enablement Hub.`
                 })}
                 className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-surface-dark-subtle hover:bg-brand-blue hover:text-white font-semibold transition-all flex items-center gap-1.5"
               >
