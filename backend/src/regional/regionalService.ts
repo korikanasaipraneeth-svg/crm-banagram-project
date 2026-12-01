@@ -383,7 +383,7 @@ let memoryApprovals: RegionalApproval[] = [
     requesterRole: 'Team Lead',
     priority: 'MEDIUM',
     status: 'PENDING',
-    details: 'Requesting 4 enterprise leads from Chicago queue to be handled by NYC specialists due to capacity bottlenecks.',
+    details: 'Requesting 4 enterprise leads from Chicago queue to be handled by NYC specialists due to capacity delay and jam.',
     submittedAt: new Date(Date.now() - 12 * 3600000).toISOString(),
   },
   {

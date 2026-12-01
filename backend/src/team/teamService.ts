@@ -562,7 +562,7 @@ let memorySquadFollowups: SquadFollowup[] = [
     priority: 'High',
     channel: 'Phone',
     objective: 'Urgent redline review - contract stalled for 48 hours',
-    notes: 'Bottleneck identified in legal indemnity clause. Needs workload rebalancing or escalation.',
+    notes: 'Delay and jam identified in legal indemnity clause. Needs workload rebalancing or escalation.',
     lastTouchDate: '3 days ago',
   }
 ];

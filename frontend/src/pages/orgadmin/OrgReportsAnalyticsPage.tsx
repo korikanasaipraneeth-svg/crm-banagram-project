@@ -727,7 +727,7 @@ export const OrgReportsAnalyticsPage: React.FC = () => {
               <Sparkles className="w-4 h-4 text-amber-500" />
               AI Sales Intelligence
             </h3>
-            <p className="text-xs text-slate-500">Live recommendations derived from real pipeline bottlenecks</p>
+            <p className="text-xs text-slate-500">Live recommendations derived from real pipeline delay and jam</p>
           </div>
 
           {!aiIntelligence?.recommendations || aiIntelligence.recommendations.length === 0 ? (

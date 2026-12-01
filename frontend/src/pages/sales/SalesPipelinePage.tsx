@@ -202,7 +202,7 @@ export const SalesPipelinePage: React.FC = () => {
           </div>
           <div className="text-xs space-y-1">
             <h4 className="font-bold text-slate-900 dark:text-white">
-              Pipeline Bottleneck Flagged in {bottlenecks[0].stage} Stage
+              Pipeline Delay and Jam Flagged in {bottlenecks[0].stage} Stage
             </h4>
             <p className="text-slate-600 dark:text-slate-300">{bottlenecks[0].description}</p>
             <p className="text-brand-blue dark:text-cyan-400 font-semibold">{bottlenecks[0].recommendation}</p>

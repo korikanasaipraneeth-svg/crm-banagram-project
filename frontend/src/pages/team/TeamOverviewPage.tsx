@@ -639,7 +639,7 @@ export const TeamOverviewPage: React.FC = () => {
                 >
                   <option value="Deal Resistance">Deal Resistance & Executive Pushback</option>
                   <option value="High-Tier Discount">High-Tier Enterprise Discount Approval (&gt;15%)</option>
-                  <option value="Workload Bottleneck">Rep Workload Bottleneck / Over-capacity</option>
+                  <option value="Workload Bottleneck">Rep Workload Delay and Jam / Over-capacity</option>
                   <option value="Executive Access Required">C-Suite Sponsorship Required</option>
                 </select>
               </div>
@@ -674,7 +674,7 @@ export const TeamOverviewPage: React.FC = () => {
                 <textarea
                   rows={3}
                   required
-                  placeholder="Describe the bottleneck, client requirement, and required manager action..."
+                  placeholder="Describe the delay and jam, client requirement, and required manager action..."
                   value={escalationData.description}
                   onChange={(e) => setEscalationData({ ...escalationData, description: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-white dark:bg-surface-dark-elevated text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-border-dark"
