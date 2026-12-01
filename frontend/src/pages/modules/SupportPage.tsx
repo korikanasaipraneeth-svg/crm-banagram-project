@@ -7,6 +7,8 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { RecordChatter } from '../../components/chatter/RecordChatter';
+import { ActivityPanel } from '../../components/activities/ActivityPanel';
 import {
   LifeBuoy,
   Plus,
@@ -15,7 +17,9 @@ import {
   Sparkles,
   AlertTriangle,
   Send,
-  Building2
+  Building2,
+  MessageSquare,
+  X
 } from 'lucide-react';
 
 export const SupportPage: React.FC = () => {
@@ -155,22 +159,57 @@ export const SupportPage: React.FC = () => {
                 </div>
               )}
 
-              {ticket.status !== 'RESOLVED' && (
-                <div className="pt-2 flex justify-end">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSelectedTicket(ticket)}
+                  icon={<MessageSquare className="w-3.5 h-3.5" />}
+                >
+                  Chatter &amp; Activities
+                </Button>
+                {ticket.status !== 'RESOLVED' && (
                   <Button
                     variant="primary"
                     size="sm"
                     onClick={() => handleResolveTicket(ticket.id)}
                     icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                   >
-                    Accept AI Resolution & Close Ticket
+                    Accept AI Resolution &amp; Close Ticket
                   </Button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ))}
         </div>
       </div>
+
+      {selectedTicket && (
+        <div role="dialog" aria-modal="true" aria-labelledby="ticket-drawer-title" className="fixed inset-0 z-50 flex justify-end bg-slate-950/50">
+          <div className="w-full max-w-2xl h-full overflow-y-auto bg-[#F8FAFC] dark:bg-[#07111F] border-l border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h2 id="ticket-drawer-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                  {selectedTicket.ticketNumber} — {selectedTicket.issue}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {selectedTicket.customerName} • Status: {selectedTicket.status}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                aria-label="Close ticket drawer"
+                className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ActivityPanel entityType="ticket" entityId={selectedTicket.id} title="Ticket Activities" />
+            <RecordChatter entityType="ticket" entityId={selectedTicket.id} title="Ticket Chatter" />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

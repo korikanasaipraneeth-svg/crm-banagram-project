@@ -24,6 +24,10 @@ import { chatterRouter } from './chatter/chatterRoutes.js';
 import { activityRouter } from './activities/activityRoutes.js';
 import { pipelineRouter } from './pipeline/pipelineRoutes.js';
 import { leadLifecycleRouter } from './leads/leadLifecycleRoutes.js';
+import { quotationRouter } from './quotations/quotationRoutes.js';
+import { inboundEmailRouter } from './email/inboundEmailRoutes.js';
+import { salesTeamRouter } from './teams/salesTeamRoutes.js';
+import { leadScoringRouter } from './leads/leadScoringRoutes.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -244,7 +248,12 @@ app.use((req: Request, res: Response, next) => {
 
 // Global Body Limits (A2: Controlled 2MB limit preventing memory exhaustion)
 const GLOBAL_BODY_LIMIT = process.env.GLOBAL_BODY_LIMIT || '2mb';
-app.use(express.json({ limit: GLOBAL_BODY_LIMIT }));
+app.use(express.json({
+  limit: GLOBAL_BODY_LIMIT,
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf.toString('utf8');
+  },
+}));
 app.use(express.urlencoded({ limit: GLOBAL_BODY_LIMIT, extended: true }));
 
 // Lightweight zero-dependency gzip compression for JSON/text API responses >= 1KB
@@ -357,6 +366,10 @@ app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, chatterRouter);
 app.use(['/api/v1/activities', '/api/activities'], authenticateToken, activityRouter);
 app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, pipelineRouter);
 app.use(['/api/v1/leads', '/api/leads'], authenticateToken, leadLifecycleRouter);
+app.use(['/api/v1/quotations', '/api/quotations'], authenticateToken, quotationRouter);
+app.use(['/api/v1/email', '/api/email'], inboundEmailRouter);
+app.use(['/api/v1/sales-teams', '/api/sales-teams'], authenticateToken, salesTeamRouter);
+app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, leadScoringRouter);
 
 // ==============================================================================
 // Health Check & Observability Endpoints (Liveness & Readiness)

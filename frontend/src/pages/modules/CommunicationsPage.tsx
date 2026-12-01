@@ -4,6 +4,7 @@ import { crmStorage } from '../../services/crmStorage';
 import { CustomerInteraction } from '../../types/crm';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { InboundEmailPanel } from '../../components/email/InboundEmailPanel';
 import {
   MessageSquare,
   PhoneCall,
@@ -22,6 +23,7 @@ export const CommunicationsPage: React.FC = () => {
   const [interactions, setInteractions] = useState<CustomerInteraction[]>(() =>
     crmStorage.getInteractions(tenantId, isPlatformAdmin)
   );
+  const [activeTab, setActiveTab] = useState<'interactions' | 'inbound_email'>('interactions');
   const customers = crmStorage.getCustomers(tenantId, isPlatformAdmin);
 
   // New Log State
@@ -81,16 +83,39 @@ export const CommunicationsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setNewLogModal(true)}
-            icon={<Plus className="w-4 h-4" />}
-          >
-            Log Interaction
-          </Button>
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-border-dark bg-slate-100 dark:bg-surface-dark-subtle p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('interactions')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'interactions' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Interaction Log
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('inbound_email')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'inbound_email' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Inbound Email &amp; Ingestion
+            </button>
+          </div>
+          {activeTab === 'interactions' && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setNewLogModal(true)}
+              icon={<Plus className="w-4 h-4" />}
+            >
+              Log Interaction
+            </Button>
+          )}
         </div>
       </div>
+
+      {activeTab === 'inbound_email' ? (
+        <InboundEmailPanel />
+      ) : (
+        <>
 
       {/* Interactions Feed */}
       <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm p-6 space-y-4">
@@ -216,6 +241,8 @@ export const CommunicationsPage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

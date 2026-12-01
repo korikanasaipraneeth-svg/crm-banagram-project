@@ -1,8 +1,56 @@
 import { Router, Request, Response } from 'express';
 import { extractSecurityContext } from '../security/authorizationPolicy.js';
 import { ChatterService } from './chatterService.js';
+import { parseMultipartFormData } from '../storage/multipartParser.js';
+import { getMaxAttachmentBytes, sanitizeFileName } from '../storage/storageProvider.js';
 
 export const chatterRouter = Router();
+
+chatterRouter.post('/:entityType/:entityId/attachments', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
+
+  try {
+    const { files } = await parseMultipartFormData(req, getMaxAttachmentBytes());
+    const uploaded = await ChatterService.uploadAttachments(
+      user,
+      String(req.params.entityType),
+      String(req.params.entityId),
+      files
+    );
+    res.status(201).json({ success: true, data: uploaded });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+chatterRouter.get('/attachments/:attachmentId/download', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
+
+  try {
+    const file = await ChatterService.downloadAttachment(user, String(req.params.attachmentId));
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${sanitizeFileName(file.fileName)}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(file.buffer);
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+chatterRouter.delete('/attachments/:attachmentId', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
+
+  try {
+    const result = await ChatterService.deleteAttachment(user, String(req.params.attachmentId));
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
 
 chatterRouter.get('/:entityType/:entityId/messages', async (req: Request, res: Response) => {
   const user = extractSecurityContext(req);
@@ -38,6 +86,7 @@ chatterRouter.post('/:entityType/:entityId/messages', async (req: Request, res: 
       body: req.body?.body,
       mentions: req.body?.mentions,
       attachments: req.body?.attachments,
+      attachmentIds: req.body?.attachmentIds,
       metadata: req.body?.metadata,
     });
     res.status(201).json({ success: true, data: created });

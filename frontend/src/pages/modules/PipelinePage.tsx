@@ -1,85 +1,134 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { crmStorage } from '../../services/crmStorage';
-import { useCrmSync } from '../../hooks/useCrmSync';
-import { Deal, DealStage } from '../../types/crm';
-import { Badge } from '../../components/common/Badge';
-import { Button } from '../../components/common/Button';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Briefcase,
   AlertTriangle,
-  Sparkles,
   ArrowRight,
-  Plus,
-  DollarSign,
-  TrendingUp,
-  CheckCircle2,
-  XCircle,
   Clock,
-  Shield
+  CheckCircle2,
+  Loader2,
+  Search,
+  RefreshCw,
+  X,
+  AlertCircle,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { LiveUpdateBadge } from '../../components/common/LiveUpdateBadge';
-import { useConfirmDialog } from '../../hooks/useConfirmDialog';
-import { PipelineStageProgressBar } from '../../components/crm/PipelineStageProgressBar';
-import { StageTransitionModal, StageTransitionPayload } from '../../components/crm/StageTransitionModal';
+import { RecordChatter } from '../../components/chatter/RecordChatter';
+import { ActivityPanel } from '../../components/activities/ActivityPanel';
+import { realtimeClient } from '../../services/realtimeClient';
+import {
+  pipelineApi,
+  PipelineKanbanCard,
+  PipelineKanbanColumn,
+  PipelineKanbanResponse,
+} from '../../services/phase2Api';
 
 export const PipelinePage: React.FC = () => {
-  const { tenantId, isPlatformAdmin, currentUser } = useAuth();
-  const [deals, setDeals] = useState<Deal[]>(() => crmStorage.getDeals(tenantId, isPlatformAdmin));
+  const [kanban, setKanban] = useState<PipelineKanbanResponse | null>(null);
+  const [lostReasons, setLostReasons] = useState<{ id: string; reason: string; category: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [conflictBanner, setConflictBanner] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [search, setSearch] = useState('');
+  const [draggedCard, setDraggedCard] = useState<PipelineKanbanCard | null>(null);
 
-  // Stage Transition Validation Modal State
-  const [transitionDeal, setTransitionDeal] = useState<Deal | null>(null);
-  const [transitionTargetStage, setTransitionTargetStage] = useState<DealStage | null>(null);
+  // Lost Reason modal state
+  const [lostModalCard, setLostModalCard] = useState<{ card: PipelineKanbanCard; targetStage: string } | null>(null);
+  const [selectedLostReasonId, setSelectedLostReasonId] = useState('');
+  const [lostReasonText, setLostReasonText] = useState('');
+  const [movingDealId, setMovingDealId] = useState<string | null>(null);
 
-  const refreshDeals = () => {
-    setDeals(crmStorage.getDeals(tenantId, isPlatformAdmin));
-  };
+  // Selected card for Chatter & Activities drawer
+  const [activeCard, setActiveCard] = useState<PipelineKanbanCard | null>(null);
 
-  const { isLiveUpdated, timeAgoText, triggerManualRefresh } = useCrmSync(refreshDeals);
+  const loadBoard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [boardRes, reasonsRes] = await Promise.all([
+        pipelineApi.getKanban(search.trim() ? { search: search.trim() } : {}),
+        pipelineApi.getLostReasons(),
+      ]);
+      setKanban(boardRes.data);
+      setLostReasons(reasonsRes.data || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load pipeline board.');
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
 
   useEffect(() => {
-    refreshDeals();
-  }, [tenantId, isPlatformAdmin]);
+    loadBoard();
+  }, [loadBoard]);
 
-  const { confirm, ConfirmDialogComponent } = useConfirmDialog();
+  useEffect(() => {
+    const unsub = realtimeClient.on('DEAL_STAGE_UPDATED', () => {
+      loadBoard();
+    });
+    return () => unsub();
+  }, [loadBoard]);
 
-  const promptStageTransition = (deal: Deal, targetStage: DealStage) => {
-    setTransitionDeal(deal);
-    setTransitionTargetStage(targetStage);
-  };
-
-  const handleConfirmTransition = async (payload: StageTransitionPayload) => {
-    crmStorage.updateDealStage(payload.dealId, payload.toStage);
-    if (payload.finalContractValue) {
-      crmStorage.updateDeal(payload.dealId, { value: payload.finalContractValue });
+  const executeMove = async (
+    card: PipelineKanbanCard,
+    targetStage: string,
+    extra: { lostReasonId?: string; lostReasonText?: string } = {}
+  ) => {
+    if (card.stage === targetStage) return;
+    setMovingDealId(card.id);
+    setError(null);
+    setConflictBanner(null);
+    try {
+      await pipelineApi.moveDeal(card.id, {
+        targetStage,
+        expectedVersion: card.version,
+        ...extra,
+      });
+      await loadBoard();
+    } catch (err: any) {
+      if (err?.status === 409) {
+        setConflictBanner(
+          err?.message ||
+            'Concurrent modification detected (HTTP 409). The pipeline board has been refreshed with the latest server state.'
+        );
+        await loadBoard();
+      } else {
+        setError(err?.message || 'Failed to move deal stage.');
+      }
+    } finally {
+      setMovingDealId(null);
     }
-    refreshDeals();
   };
 
-  const stages: { stage: DealStage; label: string }[] = [
-    { stage: 'OPEN', label: '1. Discovery & Open' },
-    { stage: 'PROPOSAL_SUBMITTED', label: '2. Proposal Submitted' },
-    { stage: 'IN_NEGOTIATION', label: '3. In Negotiation' },
-    { stage: 'WON', label: '4. Closed / Won (Order Created)' },
-    { stage: 'LOST', label: '5. Closed / Lost' },
-  ];
+  const handleStageTarget = (card: PipelineKanbanCard, targetCol: PipelineKanbanColumn) => {
+    if (card.stage === targetCol.stage) return;
+    if (targetCol.isLost) {
+      setLostModalCard({ card, targetStage: targetCol.stage });
+      setSelectedLostReasonId(lostReasons[0]?.id || '');
+      setLostReasonText('');
+      return;
+    }
+    executeMove(card, targetCol.stage);
+  };
 
-  const totalValue = (deals || []).reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+  const columns = kanban?.columns || [];
+  const allCards = columns.flatMap((c) => c.cards);
+  const summary = kanban?.summary || {
+    totalDeals: 0,
+    totalExpectedRevenue: 0,
+    totalWeightedRevenue: 0,
+    wonRevenue: 0,
+  };
 
-  const dealExportHeaders = ['Deal Name', 'Customer / Account', 'Value ($)', 'Stage', 'Win Probability (%)', 'Risk Level', 'Risk Score', 'Owner'];
-  const dealExportRows = (deals || []).map(d => [
-    d.name,
+  const dealExportHeaders = ['Deal', 'Customer', 'Stage', 'Expected ($)', 'Probability (%)', 'Weighted ($)', 'Owner'];
+  const dealExportRows = allCards.map((d) => [
+    d.title,
     d.customerName,
-    Number(d.value || 0),
     d.stage,
-    `${d.probability || 0}%`,
-    d.riskLevel,
-    d.riskScore,
-    d.assignedSalesName,
+    d.expectedRevenue,
+    `${d.probability}%`,
+    d.weightedRevenue,
+    d.ownerName || 'Unassigned',
   ]);
 
   return (
@@ -88,254 +137,375 @@ export const PipelinePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight">
-            Sales Pipeline &amp; Deal-Risk Modeling
+            Sales Pipeline &amp; Weighted Forecasting
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Track deal progression from proposal through negotiation to order fulfillment with automated deal-risk analysis.
+            Drag and drop deals across stages with live weighted revenue, activity indicators, and optimistic locking.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <LiveUpdateBadge
-            isLiveUpdated={isLiveUpdated}
-            timeAgoText={timeAgoText}
-            onRefresh={triggerManualRefresh}
-          />
-          <ExportButtons
-            title="TENANTHRX CRM — Revenue Pipeline Extract"
-            subtitle="Deal Progression, Stage Velocity & Risk Analysis Report"
-            filename="tenanthrx_pipeline_deals_report"
-            headers={dealExportHeaders}
-            rows={dealExportRows}
-          />
-          <div className="flex items-center bg-slate-100 dark:bg-surface-dark-subtle p-1 rounded-xl border border-slate-200 dark:border-border-dark text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-2">
+          <LiveUpdateBadge isLiveUpdated={true} timeAgoText="Live" onRefresh={loadBoard} />
+          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1628] p-0.5 text-xs">
             <button
+              type="button"
               onClick={() => setViewMode('kanban')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                viewMode === 'kanban' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-md font-semibold ${
+                viewMode === 'kanban' ? 'bg-brand-blue text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Kanban Board
+              Kanban
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('list')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
-                viewMode === 'list' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-md font-semibold ${
+                viewMode === 'list' ? 'bg-brand-blue text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              List Table
+              List
             </button>
+          </div>
+          <ExportButtons filename="arsp_pipeline" headers={dealExportHeaders} rows={dealExportRows} />
+        </div>
+      </div>
+
+      {/* Pipeline Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-4">
+          <div className="text-xs text-slate-500">Total Deals</div>
+          <div className="text-xl font-extrabold font-heading text-slate-900 dark:text-white mt-1">
+            {summary.totalDeals}
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-4">
+          <div className="text-xs text-slate-500">Expected Revenue</div>
+          <div className="text-xl font-extrabold font-heading text-slate-900 dark:text-white mt-1">
+            ${summary.totalExpectedRevenue.toLocaleString()}
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-4">
+          <div className="text-xs text-slate-500">Weighted Forecast</div>
+          <div className="text-xl font-extrabold font-heading text-brand-blue dark:text-cyan-400 mt-1">
+            ${summary.totalWeightedRevenue.toLocaleString()}
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-4">
+          <div className="text-xs text-slate-500">Won Revenue</div>
+          <div className="text-xl font-extrabold font-heading text-emerald-600 dark:text-emerald-400 mt-1">
+            ${summary.wonRevenue.toLocaleString()}
           </div>
         </div>
       </div>
 
-      {/* Stage Progression Stepper */}
-      <PipelineStageProgressBar currentStage="IN_NEGOTIATION" />
-
-      {/* Metrics Strip */}
-      <div className="p-4 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-emerald-500" />
-          <span className="text-slate-500">Total Active Pipeline:</span>
-          <strong className="text-sm font-heading font-bold text-slate-900 dark:text-white">
-            ${totalValue.toLocaleString()}
-          </strong>
+      {/* Filter & Refresh */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <label htmlFor="pipeline-search" className="sr-only">Search deals</label>
+          <input
+            id="pipeline-search"
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter deals by title or customer..."
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1628] text-xs text-slate-900 dark:text-white"
+          />
         </div>
-
-        <div className="flex items-center gap-2">
-          <Briefcase className="w-4 h-4 text-brand-blue" />
-          <span className="text-slate-500">Deals in Negotiation:</span>
-          <strong className="text-sm font-heading font-bold text-brand-blue dark:text-cyan-400">
-            {deals.filter(d => d.stage === 'IN_NEGOTIATION').length} Deals
-          </strong>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-500" />
-          <span className="text-slate-500">At-Risk Deals:</span>
-          <strong className="text-sm font-heading font-bold text-rose-500">
-            {deals.filter(d => d.riskScore > 50).length} Deals
-          </strong>
-        </div>
+        <button
+          type="button"
+          onClick={loadBoard}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1628] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh
+        </button>
       </div>
 
-      {/* Kanban Board View */}
-      {viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {stages.map(({ stage, label }) => {
-            const stageDeals = deals.filter(d => d.stage === stage);
-            const stageTotal = stageDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+      {conflictBanner && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{conflictBanner}</span>
+          </div>
+          <button type="button" onClick={() => setConflictBanner(null)} aria-label="Dismiss conflict notice">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
-            return (
+      {error && (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-xs text-red-700 dark:text-red-300">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading && !kanban ? (
+        <div className="flex items-center justify-center py-16 text-xs text-slate-500 gap-2">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span>Loading pipeline board...</span>
+        </div>
+      ) : viewMode === 'kanban' ? (
+        <div className="overflow-x-auto pb-4">
+          <div className="grid grid-flow-col auto-cols-[minmax(260px,1fr)] gap-4">
+            {columns.map((col, colIdx) => (
               <div
-                key={stage}
-                className="rounded-2xl border border-slate-200/80 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/50 p-3.5 flex flex-col justify-between min-h-[500px]"
+                key={col.stage}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (draggedCard) {
+                    handleStageTarget(draggedCard, col);
+                    setDraggedCard(null);
+                  }
+                }}
+                className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0F1C2E]/60 p-3.5 flex flex-col min-h-[480px]"
               >
-                <div>
-                  <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200 dark:border-border-dark text-xs">
-                    <span className="font-bold text-slate-900 dark:text-white font-heading">
-                      {label}
+                <div className="pb-2.5 mb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-900 dark:text-white font-heading flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
+                      {col.stage}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-surface-dark text-slate-700 dark:text-slate-300 font-bold text-[10px]">
-                      {stageDeals.length}
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px] font-bold">
+                      {col.count}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-400 mb-3 font-mono font-medium">
-                    ${stageTotal.toLocaleString()}
-                  </div>
-
-                  <div className="space-y-3">
-                    {stageDeals.map(deal => (
-                      <div
-                        key={deal.id}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm space-y-2 text-xs hover:border-brand-blue/40 transition-all"
-                      >
-                        <div className="font-bold text-slate-900 dark:text-white text-xs">
-                          {deal.name}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {deal.customerName}
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="font-bold font-heading text-sm text-brand-blue dark:text-cyan-400">
-                            ${deal.value.toLocaleString()}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            {deal.probability}% Prob
-                          </span>
-                        </div>
-
-                        {/* Lifecycle Progress Bar */}
-                        <PipelineStageProgressBar compact currentStage={deal.stage} />
-
-                        {/* Deal Risk Indicator */}
-                        <div className="pt-2 border-t border-slate-100 dark:border-border-dark/60 flex items-center justify-between text-[11px]">
-                          <Badge
-                            variant={
-                              deal.riskLevel === 'LOW'
-                                ? 'success'
-                                : deal.riskLevel === 'HIGH' || deal.riskLevel === 'CRITICAL'
-                                ? 'danger'
-                                : 'warning'
-                            }
-                            size="sm"
-                            dot
-                          >
-                            {deal.riskLevel} ({deal.riskScore}/100)
-                          </Badge>
-                          <span className="text-[10px] text-slate-400">Rep: {deal.assignedSalesName.split(' ')[0]}</span>
-                        </div>
-
-                        {/* Stage Controls */}
-                        <div className="pt-2 flex items-center justify-between gap-1">
-                          {stage !== 'WON' && stage !== 'LOST' && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  const nextIdx = stages.findIndex(s => s.stage === stage) + 1;
-                                  if (nextIdx < stages.length) promptStageTransition(deal, stages[nextIdx].stage);
-                                }}
-                                className="w-full py-1 rounded bg-brand-blue/10 hover:bg-brand-blue hover:text-white text-brand-blue text-[11px] font-semibold transition-colors flex items-center justify-center gap-1"
-                                title="Advance to next pipeline stage with validation"
-                              >
-                                <span>Advance</span>
-                                <ArrowRight className="w-3 h-3" />
-                              </button>
-                            </>
-                          )}
-                          {stage !== 'WON' && stage !== 'LOST' && (
-                            <button
-                              onClick={() => promptStageTransition(deal, 'LOST')}
-                              className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 text-[10px] font-bold transition-colors"
-                              title="Mark deal as Closed Lost with reason logging"
-                            >
-                              Drop
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                    <span>${col.totalExpectedRevenue.toLocaleString()}</span>
+                    <span className="text-brand-blue dark:text-cyan-400 font-semibold">
+                      W: ${col.totalWeightedRevenue.toLocaleString()}
+                    </span>
                   </div>
                 </div>
+
+                <div className="space-y-2.5 flex-1">
+                  {col.cards.length === 0 ? (
+                    <div className="text-center py-8 text-[11px] text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                      Drop deal here
+                    </div>
+                  ) : (
+                    col.cards.map((card) => {
+                      const nextCol = colIdx + 1 < columns.length ? columns[colIdx + 1] : null;
+                      return (
+                        <div
+                          key={card.id}
+                          draggable
+                          onDragStart={() => setDraggedCard(card)}
+                          onDragEnd={() => setDraggedCard(null)}
+                          className={`p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-sm space-y-2 text-xs cursor-grab active:cursor-grabbing hover:border-brand-blue/50 transition-all ${
+                            movingDealId === card.id ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setActiveCard(card)}
+                              className="font-bold text-left text-slate-900 dark:text-white hover:text-brand-blue transition-colors"
+                            >
+                              {card.title}
+                            </button>
+                            <span className="text-[10px] text-slate-400 shrink-0">v{card.version}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">{card.customerName}</div>
+
+                          <div className="flex items-center justify-between pt-1">
+                            <div>
+                              <div className="font-bold font-heading text-sm text-brand-blue dark:text-cyan-400">
+                                ${card.expectedRevenue.toLocaleString()}
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                Weighted: ${card.weightedRevenue.toLocaleString()} ({card.probability}%)
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Activity Indicators */}
+                          <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                            {card.activityIndicators.overdueCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 text-[10px] font-semibold">
+                                <AlertTriangle className="w-3 h-3" /> {card.activityIndicators.overdueCount} Overdue
+                              </span>
+                            )}
+                            {card.activityIndicators.todayCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-[10px] font-semibold">
+                                <Clock className="w-3 h-3" /> {card.activityIndicators.todayCount} Today
+                              </span>
+                            )}
+                            {card.activityIndicators.plannedCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] font-semibold">
+                                <CheckCircle2 className="w-3 h-3" /> {card.activityIndicators.plannedCount} Planned
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setActiveCard(card)}
+                              className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-blue"
+                            >
+                              Chatter &amp; Tasks
+                            </button>
+                            {nextCol && !col.isWon && !col.isLost && (
+                              <button
+                                type="button"
+                                onClick={() => handleStageTarget(card, nextCol)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-brand-blue/10 hover:bg-brand-blue hover:text-white text-brand-blue text-[11px] font-semibold transition-colors"
+                              >
+                                <span>{nextCol.stage}</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       ) : (
-        /* List Table View */
-        <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-border-dark bg-slate-50/60 dark:bg-surface-dark-subtle text-[11px] font-bold uppercase text-slate-400">
-                  <th className="py-3 px-4">Deal Name</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Value</th>
-                  <th className="py-3 px-4">Stage</th>
-                  <th className="py-3 px-4">Win Probability</th>
-                  <th className="py-3 px-4">Deal Risk</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1628] overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 dark:bg-[#0F1C2E] border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th className="p-3 font-bold">Deal</th>
+                <th className="p-3 font-bold">Customer</th>
+                <th className="p-3 font-bold">Stage</th>
+                <th className="p-3 font-bold">Expected</th>
+                <th className="p-3 font-bold">Prob</th>
+                <th className="p-3 font-bold">Weighted</th>
+                <th className="p-3 font-bold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {allCards.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0F1C2E]/60">
+                  <td className="p-3 font-semibold">{c.title}</td>
+                  <td className="p-3 text-slate-500">{c.customerName}</td>
+                  <td className="p-3">{c.stage}</td>
+                  <td className="p-3 font-mono">${c.expectedRevenue.toLocaleString()}</td>
+                  <td className="p-3">{c.probability}%</td>
+                  <td className="p-3 font-mono text-brand-blue dark:text-cyan-400">${c.weightedRevenue.toLocaleString()}</td>
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCard(c)}
+                      className="text-brand-blue font-semibold hover:underline"
+                    >
+                      Open Chatter
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-border-dark/60">
-                {(deals || []).map(deal => (
-                  <tr key={deal.id} className="hover:bg-slate-50 dark:hover:bg-surface-dark-subtle/70 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">{deal.name}</td>
-                    <td className="py-3.5 px-4">{deal.customerName}</td>
-                    <td className="py-3.5 px-4 font-bold font-heading">${Number(deal.value || 0).toLocaleString()}</td>
-                    <td className="py-3.5 px-4">
-                      <div className="space-y-1">
-                        <Badge variant="info" size="sm">{deal.stage}</Badge>
-                        <PipelineStageProgressBar compact currentStage={deal.stage} />
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">{deal.probability}%</td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant={deal.riskScore > 50 ? 'danger' : 'success'} size="sm" dot>
-                        {deal.riskLevel} ({deal.riskScore}/100)
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {deal.stage !== 'WON' && deal.stage !== 'LOST' ? (
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => promptStageTransition(deal, 'WON')}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px]"
-                          >
-                            Mark Won
-                          </button>
-                          <button
-                            onClick={() => promptStageTransition(deal, 'LOST')}
-                            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 font-semibold text-[11px]"
-                          >
-                            Mark Lost
-                          </button>
-                        </div>
-                      ) : deal.stage === 'WON' ? (
-                        <span className="text-emerald-500 font-bold">Order Fulfilled</span>
-                      ) : (
-                        <span className="text-rose-500 font-bold">Closed Lost</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Lost Reason Modal */}
+      {lostModalCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lost-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0B1628] border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 id="lost-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Mark Deal as Closed Lost
+              </h2>
+              <button type="button" onClick={() => setLostModalCard(null)} aria-label="Close modal">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Select a lost reason for <strong>{lostModalCard.card.title}</strong>.
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="lost-reason-select" className="block text-xs font-semibold mb-1">Lost Reason</label>
+                <select
+                  id="lost-reason-select"
+                  value={selectedLostReasonId}
+                  onChange={(e) => setSelectedLostReasonId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#07111F] px-3 py-2 text-xs"
+                >
+                  {lostReasons.map((r) => (
+                    <option key={r.id} value={r.id}>{r.reason} ({r.category})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="lost-reason-notes" className="block text-xs font-semibold mb-1">Notes</label>
+                <textarea
+                  id="lost-reason-notes"
+                  rows={2}
+                  value={lostReasonText}
+                  onChange={(e) => setLostReasonText(e.target.value)}
+                  placeholder="Optional competitive or commercial context..."
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#07111F] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setLostModalCard(null)} className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = lostModalCard;
+                  setLostModalCard(null);
+                  await executeMove(target.card, target.targetStage, {
+                    lostReasonId: selectedLostReasonId || undefined,
+                    lostReasonText: lostReasonText.trim() || undefined,
+                  });
+                }}
+                className="px-4 py-1.5 text-xs rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold"
+              >
+                Confirm Closed Lost
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Stage Transition Validation Modal */}
-      <StageTransitionModal
-        isOpen={!!transitionDeal}
-        onClose={() => setTransitionDeal(null)}
-        deal={transitionDeal}
-        targetStage={transitionTargetStage}
-        onConfirmTransition={handleConfirmTransition}
-      />
-
-      {ConfirmDialogComponent}
+      {/* Deal Detail Drawer with RecordChatter & ActivityPanel */}
+      {activeCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="deal-drawer-title"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/50"
+        >
+          <div className="w-full max-w-2xl h-full overflow-y-auto bg-[#F8FAFC] dark:bg-[#07111F] border-l border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h2 id="deal-drawer-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                  {activeCard.title}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {activeCard.customerName} • {activeCard.stage} • ${activeCard.expectedRevenue.toLocaleString()} ({activeCard.probability}%)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveCard(null)}
+                aria-label="Close deal drawer"
+                className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ActivityPanel entityType="deal" entityId={activeCard.id} title="Deal Activities" />
+            <RecordChatter entityType="deal" entityId={activeCard.id} title="Deal Chatter" />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { SalesTeamsManagementPanel } from '../../components/teams/SalesTeamsManagementPanel';
 import {
   Users,
   Shield,
@@ -24,6 +25,7 @@ import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 export const SalesTeamsPage: React.FC = () => {
   const [teams, setTeams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'roster' | 'routing'>('roster');
   const [toastMessage, setToastMessage] = useState<string>('');
 
   // Rebalance modal state
@@ -145,13 +147,34 @@ export const SalesTeamsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-xl border border-slate-200 dark:border-border-dark bg-slate-100 dark:bg-surface-dark-subtle p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('roster')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'roster' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Team Roster
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('routing')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'routing' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Teams, Rules &amp; Unassigned
+            </button>
+          </div>
           <ExportButtons onExportExcel={exportExcel} onExportPdf={exportPdf} />
           <Button variant="outline" size="sm" onClick={loadTeams} icon={<RefreshCw className="w-3.5 h-3.5" />}>
             Refresh
           </Button>
         </div>
       </div>
+
+      {activeTab === 'routing' ? (
+        <SalesTeamsManagementPanel />
+      ) : (
+        <>
 
       {/* Team Hierarchy Architecture Card */}
       <div className="p-5 rounded-2xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark space-y-2 text-xs shadow-sm">
@@ -339,6 +362,8 @@ export const SalesTeamsPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

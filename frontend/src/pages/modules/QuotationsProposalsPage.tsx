@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { crmStorage } from '../../services/crmStorage';
-import { Quotation, Proposal, Customer, Product } from '../../types/crm';
+import { realtimeClient } from '../../services/realtimeClient';
+import { quotationsApi } from '../../services/phase2Api';
+import { Quotation } from '../../types/crm';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { RecordChatter } from '../../components/chatter/RecordChatter';
+import { ActivityPanel } from '../../components/activities/ActivityPanel';
 import {
   FileText,
   Plus,
@@ -15,15 +19,21 @@ import {
   Printer,
   Send,
   Building2,
-  ArrowRight
+  ArrowRight,
+  MessageSquare,
+  X
 } from 'lucide-react';
 
 export const QuotationsProposalsPage: React.FC = () => {
-  const { tenantId, isPlatformAdmin, currentUser } = useAuth();
-  const [quotations, setQuotations] = useState<Quotation[]>(() => crmStorage.getQuotations(tenantId, isPlatformAdmin));
-  const [proposals, setProposals] = useState<Proposal[]>(() => crmStorage.getProposals(tenantId, isPlatformAdmin));
+  const { tenantId, isPlatformAdmin } = useAuth();
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
+  const [proposals, setProposals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const customers = crmStorage.getCustomers(tenantId, isPlatformAdmin);
   const products = crmStorage.getProducts(tenantId, isPlatformAdmin);
+  const legacyQuotes = crmStorage.getQuotations(tenantId, isPlatformAdmin);
 
   // New Quote Modal State
   const [newQuoteModal, setNewQuoteModal] = useState(false);
@@ -36,18 +46,46 @@ export const QuotationsProposalsPage: React.FC = () => {
   // Edit Discount Modal State
   const [editDiscountQuote, setEditDiscountQuote] = useState<Quotation | null>(null);
   const [newDiscountPct, setNewDiscountPct] = useState(10);
+  const [chatterQuote, setChatterQuote] = useState<Quotation | null>(null);
 
-  const refreshData = () => {
-    setQuotations(crmStorage.getQuotations(tenantId, isPlatformAdmin));
-    setProposals(crmStorage.getProposals(tenantId, isPlatformAdmin));
-  };
+  const refreshData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [qRes, pRes] = await Promise.all([quotationsApi.list(), quotationsApi.listProposals()]);
+      setQuotations(qRes.data || []);
+      setProposals(pRes.data || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load quotations from server.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const handleUpdateDiscountSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  useEffect(() => {
+    const u1 = realtimeClient.on('QUOTATION_CREATED', () => refreshData());
+    const u2 = realtimeClient.on('QUOTATION_UPDATED', () => refreshData());
+    return () => {
+      u1();
+      u2();
+    };
+  }, [refreshData]);
+
+  const handleUpdateDiscountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editDiscountQuote) return;
-    crmStorage.updateQuotationDiscount(editDiscountQuote.id, newDiscountPct);
-    refreshData();
-    setEditDiscountQuote(null);
+    setError(null);
+    try {
+      await quotationsApi.update(editDiscountQuote.id, { discountPct: newDiscountPct });
+      await refreshData();
+      setEditDiscountQuote(null);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update discount.');
+    }
   };
 
   const handleExportExcel = () => {
@@ -80,61 +118,82 @@ export const QuotationsProposalsPage: React.FC = () => {
     exportToPdf('Commercial Quotations & Proposals Summary', 'Official Commercial Quotes, Line-item Discounts & Tax Breakdown', headers, rows, 'Quotations_Proposals_Report');
   };
 
-  const handleCreateQuotation = (e: React.FormEvent) => {
+  const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     const cust = customers.find(c => c.id === selectedCustomerId);
     const prod = products.find(p => p.id === selectedProductId);
     if (!cust || !prod) return;
 
-    const unitPrice = prod.price;
-    const subtotal = unitPrice * quantity;
-    const discountAmount = Math.round(subtotal * (discountPct / 100));
-    const taxableAmount = subtotal - discountAmount;
-    const taxAmount = Math.round(taxableAmount * 0.18);
-    const finalAmount = taxableAmount + taxAmount;
+    setError(null);
+    try {
+      const created = await quotationsApi.create({
+        customerId: cust.id,
+        customerName: cust.company,
+        discountPct,
+        taxPct: 18,
+        validityDate: new Date(Date.now() + validityDays * 24 * 3600 * 1000).toISOString().split('T')[0],
+        status: 'SENT',
+        terms: 'Standard enterprise terms: payment net 30 days. Dedicated support engineer included.',
+        items: [
+          {
+            productId: prod.id,
+            productName: prod.name,
+            quantity,
+            unitPrice: prod.price,
+            discountPct,
+            taxPct: 18,
+          },
+        ],
+      });
 
-    const newQuote = crmStorage.createQuotation({
-      tenantId,
-      opportunityId: 'opp-201',
-      customerId: cust.id,
-      customerName: cust.company,
-      items: [
-        {
-          productId: prod.id,
-          productName: prod.name,
-          quantity,
-          unitPrice,
-          discount: discountPct,
-          tax: 18,
-          total: finalAmount,
-        }
-      ],
-      subtotal,
-      discountAmount,
-      taxAmount,
-      finalAmount,
-      validityDate: new Date(Date.now() + validityDays * 24 * 3600 * 1000).toISOString().split('T')[0],
-      status: 'SENT',
-      terms: 'Standard enterprise terms: payment net 30 days. Dedicated support engineer included.',
-    });
+      await quotationsApi.createProposal({
+        quotationId: created.data.id,
+        customerId: cust.id,
+        customerName: cust.company,
+        proposedSolution: `Enterprise deployment of ${prod.name} with isolated tenant partition.`,
+        deliveryTimeline: '2-4 weeks phased rollout.',
+        pricingTotal: created.data.finalAmount,
+        status: 'SENT',
+      });
 
-    // Also auto-generate linked formal Proposal
-    crmStorage.createProposal({
-      tenantId,
-      quoteId: newQuote.id,
-      customerId: cust.id,
-      customerName: cust.company,
-      businessRequirement: `Enterprise deployment of ${prod.name} for ${cust.company}.`,
-      proposedSolution: `Cloud deployment with isolated tenant partition and pgvector RAG configuration.`,
-      productsSummary: `${quantity}x ${prod.name}`,
-      pricingTotal: finalAmount,
-      deliveryTimeline: '2-4 weeks phased rollout.',
-      termsAndConditions: 'Standard TENANTHRX Enterprise MSA applying TLS 1.3 encryption and SOC2 Type II compliance.',
-      status: 'SENT',
-    });
+      await refreshData();
+      setNewQuoteModal(false);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to create quotation.');
+    }
+  };
 
-    refreshData();
-    setNewQuoteModal(false);
+  const handleImportLegacy = async () => {
+    if (legacyQuotes.length === 0 || importing) return;
+    setImporting(true);
+    setError(null);
+    try {
+      const payload = legacyQuotes.map((q) => ({
+        id: q.id,
+        opportunityId: q.opportunityId,
+        customerId: q.customerId,
+        customerName: q.customerName,
+        discountPct: q.subtotal > 0 ? Math.round((q.discountAmount / q.subtotal) * 100) : 0,
+        taxPct: 18,
+        validityDate: q.validityDate,
+        status: q.status,
+        terms: q.terms,
+        items: (q.items || []).map((it) => ({
+          productId: it.productId,
+          productName: it.productName,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          discountPct: it.discount,
+          taxPct: it.tax,
+        })),
+      }));
+      await quotationsApi.importLegacy(payload);
+      await refreshData();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to import legacy quotations.');
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -150,6 +209,16 @@ export const QuotationsProposalsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {legacyQuotes.length > 0 && quotations.length === 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleImportLegacy}
+              disabled={importing}
+            >
+              {importing ? 'Importing...' : `Import Local Quotes (${legacyQuotes.length})`}
+            </Button>
+          )}
           <ExportButtons
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
@@ -166,6 +235,13 @@ export const QuotationsProposalsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-xs text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      )}
+
       {/* Quotations List */}
       <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm p-6 space-y-4">
         <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
@@ -173,7 +249,14 @@ export const QuotationsProposalsPage: React.FC = () => {
         </h3>
 
         <div className="space-y-4">
-          {quotations.map(quote => (
+          {loading ? (
+            <div className="py-8 text-center text-xs text-slate-500">Loading quotations...</div>
+          ) : quotations.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+              No quotations yet. Create a quotation or import existing local quotes.
+            </div>
+          ) : (
+            quotations.map(quote => (
             <div
               key={quote.id}
               className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/50 space-y-3 text-xs"
@@ -219,19 +302,29 @@ export const QuotationsProposalsPage: React.FC = () => {
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-slate-200 dark:border-border-dark flex items-center justify-between">
+              <div className="pt-2 border-t border-slate-200 dark:border-border-dark flex flex-wrap items-center justify-between gap-2">
                 <div className="text-[11px] text-slate-500 italic max-w-sm">
                   "{quote.terms}"
                 </div>
-                <div className="text-right">
-                  <span className="text-[11px] text-slate-400 block">Total Final Investment (Incl. Tax):</span>
-                  <span className="text-xl font-extrabold font-heading text-brand-blue dark:text-cyan-400">
-                    ${quote.finalAmount.toLocaleString()}
-                  </span>
+                <div className="flex items-center gap-4">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setChatterQuote(quote)}
+                    icon={<MessageSquare className="w-3.5 h-3.5" />}
+                  >
+                    Chatter &amp; Tasks
+                  </Button>
+                  <div className="text-right">
+                    <span className="text-[11px] text-slate-400 block">Total Final Investment (Incl. Tax):</span>
+                    <span className="text-xl font-extrabold font-heading text-brand-blue dark:text-cyan-400">
+                      ${quote.finalAmount.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
-          ))}
+          )))}
         </div>
       </div>
 
@@ -405,6 +498,33 @@ export const QuotationsProposalsPage: React.FC = () => {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {chatterQuote && (
+        <div role="dialog" aria-modal="true" aria-labelledby="quote-drawer-title" className="fixed inset-0 z-50 flex justify-end bg-slate-950/50">
+          <div className="w-full max-w-2xl h-full overflow-y-auto bg-[#F8FAFC] dark:bg-[#07111F] border-l border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h2 id="quote-drawer-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                  Quotation {chatterQuote.id} — {chatterQuote.customerName}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Status: {chatterQuote.status} • Total: ${chatterQuote.finalAmount.toLocaleString()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatterQuote(null)}
+                aria-label="Close quotation drawer"
+                className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ActivityPanel entityType="quotation" entityId={chatterQuote.id} title="Quotation Activities" />
+            <RecordChatter entityType="quotation" entityId={chatterQuote.id} title="Quotation Chatter" />
           </div>
         </div>
       )}

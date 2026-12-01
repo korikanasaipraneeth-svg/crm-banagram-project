@@ -9,6 +9,7 @@
 | **Phase 1.4** | Script & test cleanup (`scripts/archive/`, `backend/tests/`) | **Done** | 24 historical patch scripts archived to `scripts/archive/` |
 | **Phase 2A (Backend)** | Chatter, Activities/Plans, Pipeline Kanban, Lead Conversion/Merge | **Done** | Migrations `003`–`005` applied; `phase2a_parity.test.cjs` passed `7/7` groups |
 | **Phase 2A (Inbound Email)** | Webhook/IMAP inbound email & thread matching | **Deferred** | Planned for next backend batch or Phase 3 |
-| **Phase 2B (Frontend)** | `RecordChatter`, Activities UI, Enhanced Pipeline Kanban, Lead Conversion/Merge UI | **Awaiting Approval** | Contracts documented in `PHASE2A_BACKEND_API_AND_CONTRACTS.md` |
-| **Phase 3** | Sales Teams/Assignment, Lead Scoring, Forecasting/Reporting, Quotations | **Pending** | — |
-| **Phase 4** | Automation Rules, Custom Fields, Advanced Pivot Reporting | **Pending** | — |
+| **Phase 2B (Frontend)** | `RecordChatter`, Activities UI, Enhanced Pipeline Kanban, Lead Conversion/Merge UI | **Done** | Verified `tsc --noEmit`, `vite build`, and Playwright `/login`, `/app/pipeline`, `/app/leads` |
+| **Phase 3A (Storage & Quotations)** | Real Chatter attachment storage + PostgreSQL Quotation/Proposal migration | **Done** | Migration `006` (`FORCE RLS`), 16/16 `phase3a_acceptance.test.cjs`, Playwright `/app/quotations` |
+| **Phase 3B (Inbound Email, Teams, Scoring)** | Inbound email webhooks/threading, Sales Teams & concurrent assignment, Deterministic Lead Scoring | **Done** | Migrations `007`–`009` (`FORCE RLS`), `phase3b_email/teams/scoring` all passed, Playwright verified |
+| **Phase 3C / Phase 4** | Forecasting/Reporting, Automation Rules, Custom Fields, Pivot Reporting | **Pending** | Awaiting approval |

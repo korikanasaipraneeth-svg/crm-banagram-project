@@ -9,6 +9,8 @@ import { AIInsightCard } from '../../components/cards/AIInsightCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ActivityTimeline } from '../../components/crm/ActivityTimeline';
+import { RecordChatter } from '../../components/chatter/RecordChatter';
+import { ActivityPanel } from '../../components/activities/ActivityPanel';
 import { DealDetailsDrawer } from '../../components/crm/DealDetailsDrawer';
 import { CallLoggerModal } from '../../components/crm/CallLoggerModal';
 import { DocumentUploadModal } from '../../components/documents/DocumentUploadModal';
@@ -266,17 +268,25 @@ export const Customer360Page: React.FC = () => {
           </button>
         </div>
 
-        {/* Tab 1: Omnichannel Timeline */}
+        {/* Tab 1: Omnichannel Timeline, Record Chatter & Activities */}
         {activeTab === 'timeline' && (
-          <ActivityTimeline
-            activities={activityList}
-            entityType="CUSTOMER"
-            entityId={customer.id}
-            entityName={customer.company}
-            contactPerson={customer.name}
-            contactPhone={customer.phone}
-            onActivityAdded={refreshData}
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 space-y-4">
+              <RecordChatter entityType="customer" entityId={customer.id} title="Customer Chatter" />
+              <ActivityTimeline
+                activities={activityList}
+                entityType="CUSTOMER"
+                entityId={customer.id}
+                entityName={customer.company}
+                contactPerson={customer.name}
+                contactPhone={customer.phone}
+                onActivityAdded={refreshData}
+              />
+            </div>
+            <div className="lg:col-span-5">
+              <ActivityPanel entityType="customer" entityId={customer.id} title="Customer Activities" />
+            </div>
+          </div>
         )}
 
         {/* Tab 2: Deals */}

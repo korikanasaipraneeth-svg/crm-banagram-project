@@ -1,6 +1,8 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
 import { publishCrmEvent } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
+import { chatterStorage, getMaxAttachmentBytes, validateMagicBytes } from '../storage/storageProvider.js';
+import { ParsedMultipartFile } from '../storage/multipartParser.js';
 
 export type ChatterEntityType = 'lead' | 'opportunity' | 'deal' | 'customer' | 'contact' | 'ticket' | 'quotation';
 export type ChatterMessageType = 'note' | 'email' | 'comment' | 'system' | 'activity_log';
@@ -163,6 +165,7 @@ export class ChatterService {
       body: string;
       mentions?: string[];
       attachments?: ChatterAttachmentInput[];
+      attachmentIds?: string[];
       metadata?: Record<string, any>;
     }
   ) {
@@ -232,6 +235,28 @@ export class ChatterService {
           uploadedBy: a.uploaded_by,
           createdAt: a.created_at,
         });
+      }
+
+      // Link previously uploaded binary attachments by ID
+      if (Array.isArray(input.attachmentIds) && input.attachmentIds.length > 0) {
+        const linked = await client.query(
+          `UPDATE chatter_attachments
+           SET message_id = $1
+           WHERE tenant_id = $2 AND entity_type = $3 AND entity_id = $4 AND id = ANY($5::uuid[])
+           RETURNING *`,
+          [msg.id, user.tenantId, entityType, input.entityId, input.attachmentIds]
+        );
+        for (const a of linked.rows) {
+          savedAttachments.push({
+            id: a.id,
+            fileName: a.file_name,
+            mimeType: a.mime_type,
+            sizeBytes: a.size_bytes,
+            storageKey: a.storage_key,
+            uploadedBy: a.uploaded_by,
+            createdAt: a.created_at,
+          });
+        }
       }
 
       // Auto-follow author on post
@@ -393,5 +418,125 @@ export class ChatterService {
       await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
       client.release();
     }
+  }
+
+  static async uploadAttachments(
+    user: SecurityUserContext,
+    entityTypeRaw: string,
+    entityId: string,
+    files: ParsedMultipartFile[]
+  ) {
+    requireDbOnline('chatter.uploadAttachments');
+    const entityType = this.validateEntityType(entityTypeRaw);
+    this.assertRecordAccess(user, entityType);
+
+    if (!files || files.length === 0) {
+      throw { status: 400, code: 'NO_FILES', message: 'At least one file is required.' };
+    }
+
+    const maxBytes = getMaxAttachmentBytes();
+    const savedKeys: string[] = [];
+
+    try {
+      return await withTransaction(async (client) => {
+        await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
+        const results: any[] = [];
+
+        for (const f of files) {
+          if (f.buffer.length > maxBytes) {
+            throw { status: 413, code: 'FILE_TOO_LARGE', message: `File ${f.fileName} exceeds max size.` };
+          }
+          validateMagicBytes(f.buffer, f.mimeType);
+          const stored = await chatterStorage.save(user.tenantId, f.fileName, f.buffer);
+          savedKeys.push(stored.storageKey);
+
+          const ins = await client.query(
+            `INSERT INTO chatter_attachments (
+              tenant_id, message_id, entity_type, entity_id, file_name, mime_type, size_bytes, storage_key, uploaded_by
+            ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8)
+            RETURNING *`,
+            [
+              user.tenantId,
+              entityType,
+              entityId,
+              stored.safeName,
+              f.mimeType,
+              f.buffer.length,
+              stored.storageKey,
+              user.id,
+            ]
+          );
+          const a = ins.rows[0];
+          results.push({
+            id: a.id,
+            fileName: a.file_name,
+            mimeType: a.mime_type,
+            sizeBytes: a.size_bytes,
+            storageKey: a.storage_key,
+            uploadedBy: a.uploaded_by,
+            createdAt: a.created_at,
+          });
+        }
+        return results;
+      });
+    } catch (err) {
+      for (const k of savedKeys) {
+        await chatterStorage.delete(user.tenantId, k).catch(() => {});
+      }
+      throw err;
+    }
+  }
+
+  static async downloadAttachment(user: SecurityUserContext, attachmentId: string) {
+    requireDbOnline('chatter.downloadAttachment');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const res = await client.query(
+        `SELECT * FROM chatter_attachments WHERE id = $1 AND tenant_id = $2`,
+        [attachmentId, user.tenantId]
+      );
+      if (res.rows.length === 0) {
+        throw { status: 404, code: 'ATTACHMENT_NOT_FOUND', message: 'Attachment not found.' };
+      }
+      const row = res.rows[0];
+      this.assertRecordAccess(user, row.entity_type);
+      const buffer = await chatterStorage.read(user.tenantId, row.storage_key);
+      return {
+        id: row.id,
+        fileName: row.file_name,
+        mimeType: row.mime_type,
+        sizeBytes: row.size_bytes,
+        buffer,
+      };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async deleteAttachment(user: SecurityUserContext, attachmentId: string) {
+    requireDbOnline('chatter.deleteAttachment');
+    return withTransaction(async (client) => {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
+      const res = await client.query(
+        `SELECT * FROM chatter_attachments WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+        [attachmentId, user.tenantId]
+      );
+      if (res.rows.length === 0) {
+        throw { status: 404, code: 'ATTACHMENT_NOT_FOUND', message: 'Attachment not found.' };
+      }
+      const row = res.rows[0];
+      this.assertRecordAccess(user, row.entity_type);
+
+      const isAdmin = (ROLE_HIERARCHY[user.role] || 0) >= ROLE_HIERARCHY[UserRole.ORG_ADMIN];
+      if (row.uploaded_by !== user.id && !isAdmin) {
+        throw { status: 403, code: 'FORBIDDEN', message: 'Only the uploader or an Admin can delete this attachment.' };
+      }
+
+      await client.query(`DELETE FROM chatter_attachments WHERE id = $1 AND tenant_id = $2`, [attachmentId, user.tenantId]);
+      await chatterStorage.delete(user.tenantId, row.storage_key);
+      return { deleted: true, id: attachmentId };
+    });
   }
 }
