@@ -222,7 +222,7 @@ export const OrgWorkforcePage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Avg Attendance Rate</span>
           <div className="text-2xl font-black text-emerald-500 font-mono">
-            {data?.avgAttendanceRate ?? '97.8%'}
+            {data?.avgAttendanceRate ?? '—'}
           </div>
           <p className="text-[11px] text-slate-400">Quarterly attendance metric</p>
         </div>
@@ -230,7 +230,7 @@ export const OrgWorkforcePage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] shadow-xs space-y-2">
           <span className="text-[11px] font-bold text-slate-400 uppercase">Departments</span>
           <div className="text-2xl font-black text-brand-blue dark:text-cyan-400 font-mono">
-            {data?.departmentsCount ?? 4}
+            {data?.departmentsCount ?? 0}
           </div>
           <p className="text-[11px] text-slate-400">Functional business units</p>
         </div>
@@ -265,9 +265,12 @@ export const OrgWorkforcePage: React.FC = () => {
           >
             <option value="ALL">All Roles</option>
             <option value="Organization Admin">Organization Admin</option>
+            <option value="Regional Manager">Regional Manager</option>
             <option value="Department Head">Department Head</option>
+            <option value="Sales Manager">Sales Manager</option>
+            <option value="Team Lead">Team Lead</option>
             <option value="Sales Executive">Sales Executive</option>
-            <option value="Business Development Executive">BDE</option>
+            <option value="Business Development Executive">Business Development Executive</option>
           </select>
         </div>
       </div>
@@ -300,14 +303,17 @@ export const OrgWorkforcePage: React.FC = () => {
                     </span>
                   </td>
                   <td className="py-3.5 font-mono text-emerald-500 font-bold">
-                    {emp.attendanceRate || '98.0%'}
+                    {emp.attendanceRate || 'N/A'}
                   </td>
                   <td className="py-3.5">
                     <div className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
                       {emp.achievedTarget} / {emp.quarterlyTarget}
                     </div>
                     <div className="w-28 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 mt-1 overflow-hidden">
-                      <div className="h-full bg-brand-blue rounded-full" style={{ width: '87%' }} />
+                      <div
+                        className="h-full bg-brand-blue rounded-full transition-all duration-300"
+                        style={{ width: `${Math.min(100, Math.max(0, Number(emp.targetProgressPct ?? 0)))}%` }}
+                      />
                     </div>
                   </td>
                   <td className="py-3.5 text-slate-500 text-[11px] font-mono">
@@ -377,7 +383,10 @@ export const OrgWorkforcePage: React.FC = () => {
                   className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
                   <option value="Organization Admin">Organization Admin</option>
+                  <option value="Regional Manager">Regional Manager</option>
                   <option value="Department Head">Department Head</option>
+                  <option value="Sales Manager">Sales Manager</option>
+                  <option value="Team Lead">Team Lead</option>
                   <option value="Sales Executive">Sales Executive</option>
                   <option value="Business Development Executive">Business Development Executive</option>
                   <option value="Support Representative">Support Representative</option>

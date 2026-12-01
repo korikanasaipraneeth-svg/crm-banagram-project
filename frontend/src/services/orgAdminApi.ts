@@ -682,51 +682,35 @@ export const orgAdminApi = {
    */
   async getWorkforce(tenantId?: string): Promise<{
     success: boolean;
-    workforce: Array<{
+    totalHeadcount: number;
+    activeEmployees: number;
+    departmentsCount: number;
+    avgAttendanceRate: string;
+    employees: Array<{
       id: string;
+      organizationId: string;
       name: string;
       email: string;
       role: string;
       department: string;
       region: string;
       status: string;
-      dealsClosed: number;
-      revenueContributed: number;
-      activeTasks: number;
-      rating: number;
+      attendanceRate: string;
+      performanceScore: number;
+      quarterlyTarget: string;
+      achievedTarget: string;
+      quarterlyTargetAmount: number;
+      achievedTargetAmount: number;
+      targetProgressPct: number;
+      assignedTasksCount: number;
+      assignedLeadsCount: number;
+      activeProjectsCount: number;
     }>;
-    summary: {
-      totalEmployees: number;
-      activeReps: number;
-      topPerformer: string;
-      avgQuotaAttainment: number;
-    };
   }> {
     const res = await fetch('/api/v1/organization-admin/workforce', {
       headers: getHeaders(tenantId),
     });
-    return await handleApiResponse<{
-      success: boolean;
-      workforce: Array<{
-        id: string;
-        name: string;
-        email: string;
-        role: string;
-        department: string;
-        region: string;
-        status: string;
-        dealsClosed: number;
-        revenueContributed: number;
-        activeTasks: number;
-        rating: number;
-      }>;
-      summary: {
-        totalEmployees: number;
-        activeReps: number;
-        topPerformer: string;
-        avgQuotaAttainment: number;
-      };
-    }>(res);
+    return await handleApiResponse(res);
   },
 
   /**
