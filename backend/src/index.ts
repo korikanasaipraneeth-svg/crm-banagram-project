@@ -1477,10 +1477,10 @@ const defaultProductsCatalog = [
     id: 'prod-01',
     organizationId: 'tenant-acme',
     tenantId: 'tenant-acme',
-    name: 'ARSP Enterprise CRM Core Seat',
+    name: 'TENANTHRX Enterprise CRM Core Seat',
     category: 'SaaS Subscriptions',
-    sku: 'ARSP-CRM-SEAT',
-    code: 'ARSP-CRM-SEAT',
+    sku: 'TENANTHRX-CRM-SEAT',
+    code: 'TENANTHRX-CRM-SEAT',
     price: 120,
     billingFrequency: 'Annual',
     billingPeriod: 'Monthly',
@@ -1494,8 +1494,8 @@ const defaultProductsCatalog = [
     tenantId: 'tenant-acme',
     name: 'Autonomous Agent Swarm Orchestrator',
     category: 'Autonomous AI Engines',
-    sku: 'ARSP-AI-SWARM',
-    code: 'ARSP-AI-SWARM',
+    sku: 'TENANTHRX-AI-SWARM',
+    code: 'TENANTHRX-AI-SWARM',
     price: 1500,
     billingFrequency: 'Annual',
     billingPeriod: 'Monthly',
@@ -1509,8 +1509,8 @@ const defaultProductsCatalog = [
     tenantId: 'tenant-acme',
     name: 'RAG Knowledge Graph Vector Storage Module',
     category: 'Autonomous AI Engines',
-    sku: 'ARSP-RAG-VEC',
-    code: 'ARSP-RAG-VEC',
+    sku: 'TENANTHRX-RAG-VEC',
+    code: 'TENANTHRX-RAG-VEC',
     price: 800,
     billingFrequency: 'Annual',
     billingPeriod: 'Monthly',
@@ -3761,7 +3761,7 @@ if (process.env.NODE_ENV !== 'test') {
   DynamicService.initSchema().catch(console.error);
   initRevocationsFromDb().catch(console.error);
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[SERVER] ARSP CRM Backend API server listening on http://0.0.0.0:${PORT}`);
+    console.log(`[SERVER] TENANTHRX CRM Backend API server listening on http://0.0.0.0:${PORT}`);
     console.log(`[SERVER] Health check available at http://0.0.0.0:${PORT}/health`);
     console.log(`[SERVER] Readiness check available at http://0.0.0.0:${PORT}/health/ready`);
     console.log(`[SERVER] Liveness check available at http://0.0.0.0:${PORT}/health/live`);

@@ -581,7 +581,7 @@ teamRouter.get('/documents/:id/download', async (req: Request, res: Response) =>
     TeamService.logAudit(tenantId, name, 'DOCUMENT_DOWNLOADED', doc.title, doc.id, `Downloaded by ${name} (${role})`);
 
     const sanitizedFilename = doc.title.replace(/[^a-zA-Z0-9._-]/g, '_') + '.pdf';
-    const content = `--- ARSP CRM TEAM RESOURCE REPOSITORY ---
+    const content = `--- TENANTHRX CRM TEAM RESOURCE REPOSITORY ---
 Resource ID: ${doc.id}
 Title: ${doc.title}
 Category: ${doc.category}
@@ -622,7 +622,7 @@ teamRouter.get('/customers/:customerId/documents/:docId/download', async (req: R
     TeamService.logAudit(tenantId, name, 'CUSTOMER_DOCUMENT_DOWNLOADED', doc.title, doc.id, `Downloaded for customer ${customerId}`);
 
     const sanitizedFilename = doc.title.replace(/[^a-zA-Z0-9._-]/g, '_') + '.pdf';
-    const content = `--- ARSP CRM AUTHORITATIVE CLIENT AGREEMENT & SPEC ---
+    const content = `--- TENANTHRX CRM AUTHORITATIVE CLIENT AGREEMENT & SPEC ---
 Document ID: ${doc.id}
 Title: ${doc.title}
 Document Type: ${doc.type}

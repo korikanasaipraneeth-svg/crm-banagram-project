@@ -82,9 +82,9 @@ const KNOWLEDGE_BASE: KnowledgeDocument[] = [
   {
     id: 'kb-prod-specs',
     tenantId: 'tenant-acme',
-    title: 'ARSP Omnichannel Suite V4 Feature Specifications',
+    title: 'TENANTHRX Omnichannel Suite V4 Feature Specifications',
     category: 'Product',
-    content: 'ARSP CRM includes native real-time SSE event bus, multi-tenant RBAC/ABAC engine, dynamic 3D WebGL analytics visualization, automated BANT lead scoring, and bi-directional customer timeline sync.',
+    content: 'TENANTHRX CRM includes native real-time SSE event bus, multi-tenant RBAC/ABAC engine, dynamic 3D WebGL analytics visualization, automated BANT lead scoring, and bi-directional customer timeline sync.',
     requiredRole: UserRole.CUSTOMER,
     tags: ['product', 'architecture', 'features', 'specifications'],
     updatedAt: '2026-09-28T08:00:00Z',

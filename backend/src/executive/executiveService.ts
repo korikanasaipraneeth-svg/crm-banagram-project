@@ -1444,7 +1444,7 @@ export class ExecutiveService {
       time: data.time || '10:00 AM - 11:00 AM',
       client: data.client || 'Enterprise Client',
       status: 'Scheduled',
-      meetingUrl: data.meetingUrl || `https://meet.arsp.io/${newId}`,
+      meetingUrl: data.meetingUrl || `https://meet.tenanthrx.io/${newId}`,
     };
 
     if (isDbOnline()) {
