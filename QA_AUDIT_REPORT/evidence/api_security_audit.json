@@ -1,0 +1,410 @@
+{
+  "timestamp": "2026-12-01T13:19:19.599Z",
+  "baseUrl": "http://localhost:5000",
+  "authTests": [
+    {
+      "test": "login_Platform Admin",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Platform Admin",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Organization Admin",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Organization Admin",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Department Head",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Department Head",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Regional Manager",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Regional Manager",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Sales Manager",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Sales Manager",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Sales Executive",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Sales Executive",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Team Lead",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Team Lead",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_BDE",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Business Development Executive",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "login_Customer",
+      "status": 200,
+      "passed": true,
+      "roleReturned": "Customer / Client",
+      "exposesPasswordHash": false
+    },
+    {
+      "test": "invalid_password",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "test": "malformed_json",
+      "status": 400,
+      "passed": true,
+      "leaksStack": false
+    },
+    {
+      "test": "jwt_alg_none_rejected",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "test": "jwt_tampered_sig_rejected",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "test": "logout_revokes_token_on_replay",
+      "logoutStatus": 200,
+      "replayStatus": 401,
+      "passed": true
+    }
+  ],
+  "securityHeaders": {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data: https:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' 'unsafe-inline';upgrade-insecure-requests;connect-src 'self' ws: wss:",
+    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "x-powered-by": null,
+    "cache-control": null
+  },
+  "corsTest": {
+    "status": 401,
+    "allowOrigin": null,
+    "allowCredentials": null
+  },
+  "unauthenticatedExposure": [
+    {
+      "endpoint": "/health",
+      "status": 200,
+      "latencyMs": 43.03,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/health/live",
+      "status": 200,
+      "latencyMs": 6.26,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/health/ready",
+      "status": 200,
+      "latencyMs": 5.16,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/metrics",
+      "status": 200,
+      "latencyMs": 5.73,
+      "contentType": "text/plain; charset=utf-8; version=0.0.4"
+    },
+    {
+      "endpoint": "/api/docs",
+      "status": 200,
+      "latencyMs": 2.46,
+      "contentType": "text/html; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/docs/openapi.json",
+      "status": 200,
+      "latencyMs": 6.46,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/observability/alerts",
+      "status": 200,
+      "latencyMs": 3.05,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/observability/cache",
+      "status": 200,
+      "latencyMs": 3,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/core/sync-status",
+      "status": 401,
+      "latencyMs": 2.49,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/leads",
+      "status": 401,
+      "latencyMs": 3.07,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/customers",
+      "status": 401,
+      "latencyMs": 5.39,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/platform-admin/tenants",
+      "status": 401,
+      "latencyMs": 3.91,
+      "contentType": "application/json; charset=utf-8"
+    },
+    {
+      "endpoint": "/api/v1/organization-admin/users",
+      "status": 401,
+      "latencyMs": 6.73,
+      "contentType": "application/json; charset=utf-8"
+    }
+  ],
+  "rbacMatrix": [
+    {
+      "role": "Customer",
+      "endpoint": "/api/v1/leads",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Customer",
+      "endpoint": "/api/v1/platform-admin/tenants",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Customer",
+      "endpoint": "/api/v1/organization-admin/users",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Customer",
+      "endpoint": "/api/v1/sales/deals",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Customer",
+      "endpoint": "/api/v1/executive/tasks",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Sales Executive",
+      "endpoint": "/api/v1/platform-admin/tenants",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Sales Executive",
+      "endpoint": "/api/v1/organization-admin/users",
+      "expectedDeny": true,
+      "actualStatus": 403,
+      "passed": true
+    },
+    {
+      "role": "Sales Executive",
+      "endpoint": "/api/v1/leads",
+      "expectedDeny": false,
+      "actualStatus": 200,
+      "passed": true
+    },
+    {
+      "role": "Platform Admin",
+      "endpoint": "/api/v1/platform-admin/tenants",
+      "expectedDeny": false,
+      "actualStatus": 404,
+      "passed": false
+    },
+    {
+      "role": "Organization Admin",
+      "endpoint": "/api/v1/organization-admin/users",
+      "expectedDeny": false,
+      "actualStatus": 200,
+      "passed": true
+    },
+    {
+      "role": "Sales Executive",
+      "endpoint": "/api/v1/leads (with x-tenant-id: tenant-globex)",
+      "expectedDeny": true,
+      "actualStatus": 200,
+      "leakedOtherTenant": false,
+      "passed": true
+    }
+  ],
+  "injectionTests": [
+    {
+      "test": "sqli_search_query",
+      "status": 200,
+      "leaksSqlError": false,
+      "passed": true
+    },
+    {
+      "test": "xss_payload_lead_create",
+      "status": 201,
+      "storedRawScript": false,
+      "createdId": "lead-1796131161827"
+    }
+  ],
+  "crudLifecycleTests": [
+    {
+      "resource": "leads",
+      "createStatus": 201,
+      "readStatus": 200,
+      "patchStatus": 200,
+      "deleteStatus": 200,
+      "afterDeleteGetStatus": 404,
+      "passed": true
+    }
+  ],
+  "latencies": [
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Platform Admin",
+      "status": 200,
+      "latencyMs": 582.08
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Organization Admin",
+      "status": 200,
+      "latencyMs": 128.99
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Department Head",
+      "status": 200,
+      "latencyMs": 132.22
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Regional Manager",
+      "status": 200,
+      "latencyMs": 121.92
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Sales Manager",
+      "status": 200,
+      "latencyMs": 123.7
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Sales Executive",
+      "status": 200,
+      "latencyMs": 119.57
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Team Lead",
+      "status": 200,
+      "latencyMs": 127.62
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "BDE",
+      "status": 200,
+      "latencyMs": 114.97
+    },
+    {
+      "endpoint": "POST /api/v1/auth/login",
+      "role": "Customer",
+      "status": 200,
+      "latencyMs": 117.78
+    },
+    {
+      "endpoint": "GET /api/v1/leads",
+      "role": "Customer",
+      "status": 403,
+      "latencyMs": 60.72
+    },
+    {
+      "endpoint": "GET /api/v1/platform-admin/tenants",
+      "role": "Customer",
+      "status": 403,
+      "latencyMs": 4.49
+    },
+    {
+      "endpoint": "GET /api/v1/organization-admin/users",
+      "role": "Customer",
+      "status": 403,
+      "latencyMs": 5.35
+    },
+    {
+      "endpoint": "GET /api/v1/sales/deals",
+      "role": "Customer",
+      "status": 403,
+      "latencyMs": 7.42
+    },
+    {
+      "endpoint": "GET /api/v1/executive/tasks",
+      "role": "Customer",
+      "status": 403,
+      "latencyMs": 6.88
+    },
+    {
+      "endpoint": "GET /api/v1/platform-admin/tenants",
+      "role": "Sales Executive",
+      "status": 403,
+      "latencyMs": 4.81
+    },
+    {
+      "endpoint": "GET /api/v1/organization-admin/users",
+      "role": "Sales Executive",
+      "status": 403,
+      "latencyMs": 4
+    },
+    {
+      "endpoint": "GET /api/v1/leads",
+      "role": "Sales Executive",
+      "status": 200,
+      "latencyMs": 42.72
+    },
+    {
+      "endpoint": "GET /api/v1/platform-admin/tenants",
+      "role": "Platform Admin",
+      "status": 404,
+      "latencyMs": 10.58
+    },
+    {
+      "endpoint": "GET /api/v1/organization-admin/users",
+      "role": "Organization Admin",
+      "status": 200,
+      "latencyMs": 10.01
+    }
+  ]
+}

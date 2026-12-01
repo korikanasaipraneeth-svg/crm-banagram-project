@@ -1,0 +1,518 @@
+[
+  {
+    "file": "backend/src/auth/authRoutes.ts",
+    "line": 9,
+    "method": "GET",
+    "path": "trust proxy"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 329,
+    "method": "GET",
+    "path": "'/health', '/api/health', '/api/v1/health'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 344,
+    "method": "GET",
+    "path": "'/health/live', '/api/health/live', '/api/v1/health/live'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 357,
+    "method": "GET",
+    "path": "'/health/ready', '/api/health/ready', '/api/v1/health/ready'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 388,
+    "method": "GET",
+    "path": "'/metrics', '/api/v1/observability/metrics', '/api/observability/metrics'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 402,
+    "method": "GET",
+    "path": "/api/v1/observability/alerts"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 414,
+    "method": "GET",
+    "path": "/api/v1/observability/cache"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 427,
+    "method": "GET",
+    "path": "'/api/docs/openapi.json', '/docs/openapi.json', '/openapi.json'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 432,
+    "method": "GET",
+    "path": "'/api/docs', '/docs'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 545,
+    "method": "GET",
+    "path": "'/api/v1/core/sync-status', '/api/core/sync-status'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 626,
+    "method": "GET",
+    "path": "'/api/v1/leads', '/api/leads'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 700,
+    "method": "GET",
+    "path": "'/api/v1/leads/:id', '/api/leads/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 712,
+    "method": "POST",
+    "path": "'/api/v1/leads', '/api/leads'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 810,
+    "method": "PATCH",
+    "path": "'/api/v1/leads/:id', '/api/leads/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 867,
+    "method": "DELETE",
+    "path": "'/api/v1/leads/:id', '/api/leads/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 904,
+    "method": "POST",
+    "path": "'/api/v1/leads/:id/convert', '/api/leads/:id/convert'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 978,
+    "method": "POST",
+    "path": "'/api/v1/leads/:id/score', '/api/leads/:id/score'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 997,
+    "method": "POST",
+    "path": "'/api/v1/leads/:id/forward', '/api/leads/:id/forward'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1128,
+    "method": "GET",
+    "path": "'/api/v1/deals', '/api/deals'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1221,
+    "method": "GET",
+    "path": "'/api/v1/deals/:id', '/api/deals/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1233,
+    "method": "POST",
+    "path": "'/api/v1/deals', '/api/deals'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1271,
+    "method": "PATCH",
+    "path": "'/api/v1/deals/:id', '/api/deals/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1306,
+    "method": "PATCH",
+    "path": "'/api/v1/deals/:id/stage', '/api/deals/:id/stage'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1406,
+    "method": "POST",
+    "path": "'/api/v1/deals/:id/ai-rescue', '/api/deals/:id/ai-rescue'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1432,
+    "method": "DELETE",
+    "path": "'/api/v1/deals/:id', '/api/deals/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1513,
+    "method": "GET",
+    "path": "'/api/v1/products', '/api/products'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1540,
+    "method": "POST",
+    "path": "'/api/v1/products', '/api/products'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1582,
+    "method": "GET",
+    "path": "'/api/v1/products/:id', '/api/products/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1684,
+    "method": "PATCH",
+    "path": "'/api/v1/products/:id', '/api/products/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1685,
+    "method": "PUT",
+    "path": "'/api/v1/products/:id', '/api/products/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1687,
+    "method": "DELETE",
+    "path": "'/api/v1/products/:id', '/api/products/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1727,
+    "method": "GET",
+    "path": "'/api/v1/orders', '/api/orders'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1788,
+    "method": "POST",
+    "path": "'/api/v1/orders', '/api/orders'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1808,
+    "method": "GET",
+    "path": "'/api/v1/invoices', '/api/invoices'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1876,
+    "method": "POST",
+    "path": "'/api/v1/invoices', '/api/invoices'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 1898,
+    "method": "POST",
+    "path": "'/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2053,
+    "method": "GET",
+    "path": "'/api/v1/tickets', '/api/tickets'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2111,
+    "method": "POST",
+    "path": "'/api/v1/tickets', '/api/tickets'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2161,
+    "method": "GET",
+    "path": "'/api/v1/tickets/:id', '/api/tickets/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2250,
+    "method": "PATCH",
+    "path": "'/api/v1/tickets/:id', '/api/tickets/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2251,
+    "method": "PUT",
+    "path": "'/api/v1/tickets/:id', '/api/tickets/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2253,
+    "method": "DELETE",
+    "path": "'/api/v1/tickets/:id', '/api/tickets/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2293,
+    "method": "GET",
+    "path": "'/api/v1/quotations', '/api/quotations'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2339,
+    "method": "POST",
+    "path": "'/api/v1/quotations', '/api/quotations'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2365,
+    "method": "GET",
+    "path": "'/api/v1/tasks', '/api/tasks'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2415,
+    "method": "POST",
+    "path": "'/api/v1/tasks', '/api/tasks'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2443,
+    "method": "PATCH",
+    "path": "'/api/v1/tasks/:id', '/api/tasks/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2475,
+    "method": "GET",
+    "path": "'/api/v1/documents', '/api/documents'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2517,
+    "method": "POST",
+    "path": "'/api/v1/documents', '/api/documents'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2615,
+    "method": "GET",
+    "path": "'/api/v1/documents/:id', '/api/documents/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2640,
+    "method": "GET",
+    "path": "'/api/v1/documents/:id/download', '/api/documents/:id/download'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2678,
+    "method": "POST",
+    "path": "'/api/v1/documents/process', '/api/documents/process'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2723,
+    "method": "GET",
+    "path": "'/api/v1/analytics/summary', '/api/analytics/summary'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2771,
+    "method": "GET",
+    "path": "'/api/v1/analytics/kpis', '/api/analytics/kpis'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2792,
+    "method": "GET",
+    "path": "'/api/v1/analytics/sales-growth', '/api/analytics/sales-growth'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2810,
+    "method": "GET",
+    "path": "'/api/v1/analytics/lead-funnel', '/api/analytics/lead-funnel'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2852,
+    "method": "GET",
+    "path": "'/api/v1/activities', '/api/activities'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2910,
+    "method": "POST",
+    "path": "'/api/v1/activities', '/api/activities'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2935,
+    "method": "GET",
+    "path": "'/api/v1/notifications', '/api/crm/notifications'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 2952,
+    "method": "POST",
+    "path": "'/api/v1/notifications', '/api/crm/notifications'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3001,
+    "method": "PATCH",
+    "path": "'/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3002,
+    "method": "PUT",
+    "path": "'/api/v1/notifications/:id/read', '/api/crm/notifications/:id/read'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3015,
+    "method": "POST",
+    "path": "'/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3016,
+    "method": "PUT",
+    "path": "'/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3017,
+    "method": "PATCH",
+    "path": "'/api/v1/notifications/read-all', '/api/crm/notifications/read-all', '/api/v1/notifications/mark-all-read', '/api/crm/notifications/mark-all-read'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3019,
+    "method": "DELETE",
+    "path": "'/api/v1/notifications/:id', '/api/crm/notifications/:id'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3038,
+    "method": "GET",
+    "path": "'/api/v1/ai/status', '/api/ai/status', '/api/v1/ai/agents', '/api/ai/agents'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3052,
+    "method": "GET",
+    "path": "'/api/v1/ai/hitl', '/api/ai/hitl'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3064,
+    "method": "POST",
+    "path": "'/api/v1/ai/hitl/:id/action', '/api/ai/hitl/:id/action'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3091,
+    "method": "POST",
+    "path": "'/api/v1/ai/query', '/api/ai/query'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3145,
+    "method": "POST",
+    "path": "/api/v1/security/policy/evaluate"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3183,
+    "method": "GET",
+    "path": "/api/v1/security/masking-demo"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3207,
+    "method": "POST",
+    "path": "/api/v1/ai/copilot/query"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3247,
+    "method": "POST",
+    "path": "/api/v1/ai/copilot/action"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3293,
+    "method": "GET",
+    "path": "/api/v1/ai/audit-logs"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3307,
+    "method": "GET",
+    "path": "/api/v1/ai/rag/search"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3327,
+    "method": "GET",
+    "path": "/api/v1/approvals"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3343,
+    "method": "POST",
+    "path": "/api/v1/approvals"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3356,
+    "method": "POST",
+    "path": "/api/v1/approvals/:id/action"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3381,
+    "method": "GET",
+    "path": "/api/v1/data-quality/health"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3391,
+    "method": "GET",
+    "path": "/api/v1/data-quality/duplicates"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3402,
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge/preview"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3428,
+    "method": "POST",
+    "path": "/api/v1/data-quality/merge"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3463,
+    "method": "POST",
+    "path": "'/api/v1/realtime/ticket', '/api/v1/auth/sse-ticket'"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3477,
+    "method": "GET",
+    "path": "/api/v1/realtime/stream"
+  },
+  {
+    "file": "backend/src/index.ts",
+    "line": 3585,
+    "method": "GET",
+    "path": "*"
+  }
+]

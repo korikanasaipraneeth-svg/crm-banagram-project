@@ -117,6 +117,24 @@ pool.connect()
 export const isDbOnline = () => isDatabaseConnected;
 
 /**
+ * Explicit opt-in memory fallback for local/test only; strictly prohibited in production.
+ */
+export const isMemoryFallbackAllowed = (): boolean =>
+  process.env.NODE_ENV !== 'production' && process.env.ALLOW_MEMORY_FALLBACK === 'true';
+
+/**
+ * Fail-closed guard for database operations.
+ */
+export function requireDbOnline(context = 'database operation'): void {
+  if (!isDatabaseConnected && !isMemoryFallbackAllowed()) {
+    const err: any = new Error(`Service unavailable: PostgreSQL connection is offline during ${context}.`);
+    err.status = 503;
+    err.code = 'DATABASE_UNAVAILABLE';
+    throw err;
+  }
+}
+
+/**
  * Executes a database query with performance instrumentation and slow-query notification (O7).
  */
 export async function instrumentedQuery(text: string, params?: any[]): Promise<pg.QueryResult<any>> {

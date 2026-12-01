@@ -19,6 +19,10 @@ import { customerRouter } from './customer/customerRoutes.js';
 import { dynamicRouter } from './dynamic/dynamicRoutes.js';
 import { DynamicService } from './dynamic/dynamicService.js';
 import { searchRouter } from './search/searchRoutes.js';
+import { chatterRouter } from './chatter/chatterRoutes.js';
+import { activityRouter } from './activities/activityRoutes.js';
+import { pipelineRouter } from './pipeline/pipelineRoutes.js';
+import { leadLifecycleRouter } from './leads/leadLifecycleRoutes.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -322,6 +326,12 @@ app.use('/api/customers', customerRouter);
 
 // Global CRM Unified Search Routes
 app.use(['/api/v1/search', '/api/search'], searchRouter);
+
+// Phase 2A: Odoo-Parity Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
+app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, chatterRouter);
+app.use(['/api/v1/activities', '/api/activities'], authenticateToken, activityRouter);
+app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, pipelineRouter);
+app.use(['/api/v1/leads', '/api/leads'], authenticateToken, leadLifecycleRouter);
 
 // ==============================================================================
 // Health Check & Observability Endpoints (Liveness & Readiness)
@@ -3346,11 +3356,28 @@ app.post('/api/v1/approvals', async (req: Request, res: Response) => {
     return res.status(401).json({ success: false, error: 'Authentication required' });
   }
 
-  const item = await ApprovalCenter.createApproval(req.body, user);
-  res.status(201).json({
-    success: true,
-    data: item,
-  });
+  try {
+    const item = await ApprovalCenter.createApproval(req.body, user);
+    res.status(201).json({
+      success: true,
+      data: item,
+    });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, error: err.message });
+  }
+});
+
+app.get('/api/v1/approvals/:id/history', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Authentication required' });
+  }
+  try {
+    const history = await ApprovalCenter.getApprovalHistory(String(req.params.id), user);
+    res.json({ success: true, data: history });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, error: err.message });
+  }
 });
 
 app.post('/api/v1/approvals/:id/action', async (req: Request, res: Response) => {

@@ -17,15 +17,12 @@ import {
   Users,
   CheckCircle2,
   ChevronRight,
-  Play,
-  Pause,
   Zap,
   Globe,
   Briefcase,
   Target,
   FileText,
   Activity,
-  Award,
   Building2,
   RefreshCw,
   FolderGit2,
@@ -41,7 +38,6 @@ import {
   UserCheck,
   Compass,
   ShieldCheck,
-  Orbit,
   ExternalLink,
   Menu,
   X,
@@ -60,8 +56,8 @@ export const LandingPage: React.FC = () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'ARSP Dynamics CRM Platform',
-          text: 'Explore ARSP Dynamics CRM - Enterprise Multi-Tenant AI Agentic CRM Platform',
+          title: 'Tenant Dynamics CRM Platform',
+          text: 'Explore Tenant Dynamics CRM - Enterprise Multi-Tenant AI Agentic CRM Platform',
           url: window.location.href,
         });
         return;
@@ -80,9 +76,6 @@ export const LandingPage: React.FC = () => {
     }
   };
 
-  // Subnav active tab
-  const [activeSubnav, setActiveSubnav] = useState<string>('overview');
-
   // Interactive Overview pill switcher (Matching Dynamics 365 Screenshot 2)
   const [activeOverviewPill, setActiveOverviewPill] = useState<number>(0);
   const [expandedAccordion, setExpandedAccordion] = useState<number>(0);
@@ -90,12 +83,8 @@ export const LandingPage: React.FC = () => {
   // Active loop node highlight
   const [highlightedLoopNode, setHighlightedLoopNode] = useState<'marketing' | 'sales' | 'service' | 'customer'>('sales');
 
-  // Interactive Lifecycle Stage
-  const [activeLifecycleStage, setActiveLifecycleStage] = useState(0);
-
   // Solar System State
   const [selectedPlanet, setSelectedPlanet] = useState<number>(0);
-  const [isOrbitPaused, setIsOrbitPaused] = useState<boolean>(false);
 
   // Scroll reveal observer - Hero is visible immediately, other sections trigger entrance animation smoothly on scroll
   const [visibleSections, setVisibleSections] = useState<Record<string, boolean>>({
@@ -106,24 +95,11 @@ export const LandingPage: React.FC = () => {
     'agents-reveal': false,
     'lifecycle-reveal': false,
     'roles-reveal': false,
-    'security-reveal': false,
   });
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
-
-      const sections = ['overview', 'unify', 'solar-system', 'agents', 'lifecycle', 'roles', 'security'];
-      for (const section of sections) {
-        const el = document.getElementById(section);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= 250 && rect.bottom >= 250) {
-            setActiveSubnav(section);
-            break;
-          }
-        }
-      }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
@@ -164,7 +140,7 @@ export const LandingPage: React.FC = () => {
       id: 'unify',
       label: 'Unify your data',
       heading: 'Meaningfully connect to your customers with AI-powered insights',
-      description: 'Use unified data to deliver personalized experiences across sales, marketing, and service with ARSP CRM enterprise solutions.',
+      description: 'Use unified data to deliver personalized experiences across sales, marketing, and service with Tenant CRM enterprise solutions.',
       accordions: [
         {
           title: 'Meaningfully connect to your customers with AI-powered insights',
@@ -418,26 +394,24 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#07111F] text-slate-900 dark:text-slate-100 transition-colors selection:bg-brand-blue selection:text-white font-sans antialiased overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#07111F] text-slate-900 dark:text-slate-100 transition-colors selection:bg-brand-blue selection:text-white font-sans antialiased overflow-x-clip">
       {/* 1. TOP ENTERPRISE NAVBAR (Executive Microsoft Dynamics 365 Architecture Style) */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? 'h-16 bg-white/95 dark:bg-[#07111F]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-sm'
-            : 'h-18 bg-white/90 dark:bg-[#07111F]/90 backdrop-blur-sm border-b border-slate-100/90 dark:border-slate-900'
-        }`}
+        className={`sticky top-0 z-50 h-16 transition-all duration-300 ${scrolled
+            ? 'bg-white/95 dark:bg-[#07111F]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-sm'
+            : 'bg-white/95 dark:bg-[#07111F]/95 backdrop-blur-sm border-b border-slate-200/70 dark:border-slate-800/80'
+          }`}
       >
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Logo & Platform Name */}
           <div className="flex items-center gap-3.5 xl:gap-6 shrink-0">
             <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-[#0B1F3A] dark:bg-brand-blue flex items-center justify-center text-white font-black text-sm tracking-wider shadow-sm group-hover:scale-105 transition-transform">
-                A
-              </div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg tracking-tight font-heading">
-                  ARSP
-                </span>
+              <img
+                src="/hrx-logo.png"
+                alt="HRX Tech Solutions"
+                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2 dark:py-1 dark:rounded-lg"
+              />
+              <div className="hidden sm:flex items-center gap-2">
                 <span className="text-slate-300 dark:text-slate-700">|</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-300 text-xs sm:text-sm whitespace-nowrap">
                   Dynamics CRM
@@ -453,12 +427,8 @@ export const LandingPage: React.FC = () => {
               <a href="#unify" className="hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap py-1">
                 Customer 360
               </a>
-              <a
-                href="#solar-system"
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-brand-blue dark:text-cyan-400 font-bold bg-blue-50/90 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/80 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-all whitespace-nowrap shadow-xs"
-              >
-                <Orbit className="w-3 h-3 animate-spin-slow shrink-0 text-amber-500" />
-                <span>Feature Universe</span>
+              <a href="#solar-system" className="hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap py-1">
+                Feature Universe
               </a>
               <a href="#agents" className="hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap py-1">
                 AI Agents
@@ -468,9 +438,6 @@ export const LandingPage: React.FC = () => {
               </a>
               <a href="#roles" className="hidden xl:inline-block hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap py-1">
                 Role Portals
-              </a>
-              <a href="#security" className="hidden 2xl:inline-block hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap py-1">
-                Trust & Security
               </a>
             </nav>
           </div>
@@ -482,9 +449,9 @@ export const LandingPage: React.FC = () => {
             {/* Share Platform Button (Compact Executive Circular Icon) */}
             <button
               onClick={handleShare}
-              title={copiedShare ? 'Copied link to clipboard!' : 'Share ARSP Platform'}
+              title={copiedShare ? 'Copied link to clipboard!' : 'Share Tenant Platform'}
               className="relative w-8 h-8 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all shrink-0 shadow-xs group"
-              aria-label="Share ARSP Platform"
+              aria-label="Share Tenant Platform"
             >
               {copiedShare ? (
                 <Check className="w-3.5 h-3.5 text-emerald-500 animate-in zoom-in" />
@@ -552,10 +519,9 @@ export const LandingPage: React.FC = () => {
               <a
                 href="#solar-system"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-brand-blue dark:text-cyan-400 font-bold flex items-center gap-2"
+                className="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
-                <Orbit className="w-4 h-4 text-amber-500 animate-spin-slow" />
-                <span>Feature Universe</span>
+                Feature Universe
               </a>
               <a
                 href="#agents"
@@ -577,13 +543,6 @@ export const LandingPage: React.FC = () => {
                 className="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 Role Portals
-              </a>
-              <a
-                href="#security"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Trust & Security
               </a>
             </nav>
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -628,25 +587,18 @@ export const LandingPage: React.FC = () => {
       <section
         id="overview"
         data-reveal-id="hero-reveal"
-        className="relative pt-36 sm:pt-44 lg:pt-48 pb-16 lg:pb-24 overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
+        className="relative min-h-[calc(100svh-4rem)] flex items-center py-8 lg:py-10 scroll-mt-16 overflow-hidden border-b border-slate-200/80 dark:border-slate-800/80"
       >
         {/* Soft background ambient gradient */}
         <div className="absolute top-0 right-0 w-[600px] h-[500px] bg-gradient-to-bl from-amber-100/40 via-blue-50/30 to-transparent dark:from-blue-900/10 dark:via-purple-900/10 dark:to-transparent pointer-events-none rounded-full blur-3xl -z-10" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Content Column (Animated in) */}
             <div
-              className={`lg:col-span-6 space-y-6 text-left transition-all duration-1000 ${
-                visibleSections['hero-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
+              className={`lg:col-span-6 space-y-6 text-left transition-all duration-1000 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+                }`}
             >
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/80 text-brand-blue dark:text-cyan-300 text-xs font-semibold shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-brand-gold animate-pulse" />
-                <span>Autonomous AI Agent Orchestration & Customer 360</span>
-              </div>
-
               {/* Massive Hero Heading with Rich Text Flow Animation */}
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold font-heading text-slate-900 dark:text-white tracking-tight leading-[1.14] animate-text-in">
                 Modernize your CRM to{' '}
@@ -679,7 +631,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* Trust Indicators */}
-              <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>9 Role Hierarchy</span>
@@ -690,10 +642,6 @@ export const LandingPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Grounded RAG</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>Multi-Tenant ACL</span>
                 </div>
               </div>
@@ -701,9 +649,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Right Hero Visual: 3D Geometric Architectural Art with Animated Float */}
             <div
-              className={`lg:col-span-6 relative flex items-center justify-center transition-all duration-1000 delay-200 ${
-                visibleSections['hero-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
-              }`}
+              className={`lg:col-span-6 relative flex items-center justify-center transition-all duration-1000 delay-200 ${visibleSections['hero-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
+                }`}
             >
               <div className="relative w-full max-w-[520px] aspect-[4/3] flex items-center justify-center">
                 {/* Layer 1: Warm Terra-Cotta / Coral Curved Base Card */}
@@ -724,7 +671,7 @@ export const LandingPage: React.FC = () => {
                       </div>
                       <div>
                         <div className="text-xs font-bold text-slate-900 dark:text-white font-heading">
-                          ARSP Intelligence Orchestrator
+                          Tenant Intelligence Orchestrator
                         </div>
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           Autonomous Multi-Agent Telemetry
@@ -758,7 +705,6 @@ export const LandingPage: React.FC = () => {
                   {/* Dynamic Action Trigger Banner */}
                   <div className="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-brand-gold shrink-0 animate-spin" style={{ animationDuration: '6s' }} />
                       <div className="text-xs">
                         <span className="font-bold text-slate-900 dark:text-white">Forwarded to Sales Exec:</span>{' '}
                         <span className="text-slate-600 dark:text-slate-300">Nisha Patel → Alex Vance</span>
@@ -779,60 +725,17 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. STICKY SUB-NAVIGATION PILL BAR (Directly matching media_1790601088028.png) */}
-      <div className="sticky top-16 lg:top-20 z-40 py-2.5 bg-white/90 dark:bg-[#07111F]/90 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 overflow-x-auto">
-          {/* Subnav Links */}
-          <div className="flex items-center gap-6 sm:gap-8 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-            {[
-              { id: 'overview', label: 'Overview' },
-              { id: 'unify', label: 'Customer 360' },
-              { id: 'solar-system', label: '🪐 Solar Ecosystem' },
-              { id: 'agents', label: 'AI Agents' },
-              { id: 'lifecycle', label: 'CRM Lifecycle' },
-              { id: 'roles', label: 'Role Portals' },
-              { id: 'security', label: 'Security & Trust' },
-            ].map(item => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={() => setActiveSubnav(item.id)}
-                className={`py-2 transition-all relative ${
-                  activeSubnav === item.id
-                    ? 'text-slate-900 dark:text-white font-bold'
-                    : 'hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <span>{item.label}</span>
-                {activeSubnav === item.id && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-blue dark:bg-cyan-400 rounded-full" />
-                )}
-              </a>
-            ))}
-          </div>
-
-          {/* Right Subnav CTA */}
-          <Link
-            to="/app/dashboard"
-            className="hidden sm:inline-flex px-4 py-1.5 rounded-full bg-[#0B1F3A] hover:bg-brand-blue text-white text-xs font-bold transition-all shrink-0"
-          >
-            Try for free
-          </Link>
-        </div>
-      </div>
-
       {/* 4. OVERVIEW SECTION: CUSTOMER LOOP VISUALIZATION (With Scroll Reveal) */}
       <section
         id="unify"
         data-reveal-id="unify-reveal"
-        className="py-20 lg:py-28 bg-[#F8FAFC] dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
+        className="py-16 lg:py-20 scroll-mt-16 bg-[#F8FAFC] dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
           <div
-            className={`space-y-2 mb-8 transition-all duration-700 ${
-              visibleSections['unify-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`space-y-2 mb-8 transition-all duration-700 ${visibleSections['unify-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               OVERVIEW
@@ -852,11 +755,10 @@ export const LandingPage: React.FC = () => {
                   setActiveOverviewPill(idx);
                   setExpandedAccordion(0);
                 }}
-                className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all image-interactive ${
-                  activeOverviewPill === idx
+                className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all image-interactive ${activeOverviewPill === idx
                     ? 'bg-[#0B1F3A] text-white shadow-md scale-105'
                     : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -867,9 +769,8 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* Left: Accordion with Blue Vertical Accent */}
             <div
-              className={`lg:col-span-5 space-y-4 transition-all duration-700 delay-100 ${
-                visibleSections['unify-reveal'] !== false ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-6'
-              }`}
+              className={`lg:col-span-5 space-y-4 transition-all duration-700 delay-100 ${visibleSections['unify-reveal'] !== false ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-6'
+                }`}
             >
               {currentTab.accordions.map((acc, index) => {
                 const isExpanded = expandedAccordion === index;
@@ -877,24 +778,21 @@ export const LandingPage: React.FC = () => {
                   <div
                     key={index}
                     onClick={() => setExpandedAccordion(index)}
-                    className={`p-4 rounded-2xl cursor-pointer transition-all border image-interactive ${
-                      isExpanded
+                    className={`p-4 rounded-2xl cursor-pointer transition-all border image-interactive ${isExpanded
                         ? 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 shadow-md pl-5 border-l-4 border-l-brand-blue'
                         : 'bg-transparent border-transparent hover:bg-white/60 dark:hover:bg-slate-800/40 text-slate-600 dark:text-slate-400'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <h3
-                        className={`text-sm sm:text-base font-bold font-heading ${
-                          isExpanded ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'
-                        }`}
+                        className={`text-sm sm:text-base font-bold font-heading ${isExpanded ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'
+                          }`}
                       >
                         {acc.title}
                       </h3>
                       <ChevronRight
-                        className={`w-4 h-4 shrink-0 transition-transform ${
-                          isExpanded ? 'rotate-90 text-brand-blue dark:text-cyan-400' : 'text-slate-400'
-                        }`}
+                        className={`w-4 h-4 shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-brand-blue dark:text-cyan-400' : 'text-slate-400'
+                          }`}
                       />
                     </div>
                     {isExpanded && (
@@ -909,9 +807,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Right: THE CONNECTED CUSTOMER 360 LOOP (Exact visual from media_1790601088028.png) */}
             <div
-              className={`lg:col-span-7 relative flex items-center justify-center transition-all duration-700 delay-200 ${
-                visibleSections['unify-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
-              }`}
+              className={`lg:col-span-7 relative flex items-center justify-center transition-all duration-700 delay-200 ${visibleSections['unify-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
+                }`}
             >
               <div className="relative w-full max-w-[620px] aspect-[16/10] flex items-center justify-center">
                 {/* Warm orange backdrop card with gentle float */}
@@ -989,9 +886,8 @@ export const LandingPage: React.FC = () => {
                     {/* Node 1: Marketing (Left) */}
                     <div
                       onClick={() => setHighlightedLoopNode('marketing')}
-                      className={`absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${
-                        highlightedLoopNode === 'marketing' ? 'scale-110' : 'hover:scale-105'
-                      }`}
+                      className={`absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${highlightedLoopNode === 'marketing' ? 'scale-110' : 'hover:scale-105'
+                        }`}
                     >
                       <div className="w-12 h-12 rounded-full border-2 border-cyan-400 bg-white dark:bg-slate-900 p-0.5 shadow-md flex items-center justify-center">
                         <img
@@ -1008,9 +904,8 @@ export const LandingPage: React.FC = () => {
                     {/* Node 2: Sales (Center) */}
                     <div
                       onClick={() => setHighlightedLoopNode('sales')}
-                      className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${
-                        highlightedLoopNode === 'sales' ? 'scale-110' : 'hover:scale-105'
-                      }`}
+                      className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${highlightedLoopNode === 'sales' ? 'scale-110' : 'hover:scale-105'
+                        }`}
                     >
                       <div className="w-14 h-14 rounded-full border-2 border-brand-blue bg-white dark:bg-slate-900 p-0.5 shadow-lg flex items-center justify-center">
                         <img
@@ -1027,9 +922,8 @@ export const LandingPage: React.FC = () => {
                     {/* Node 3: Service (Right) */}
                     <div
                       onClick={() => setHighlightedLoopNode('service')}
-                      className={`absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${
-                        highlightedLoopNode === 'service' ? 'scale-110' : 'hover:scale-105'
-                      }`}
+                      className={`absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer image-interactive transition-all ${highlightedLoopNode === 'service' ? 'scale-110' : 'hover:scale-105'
+                        }`}
                     >
                       <div className="w-12 h-12 rounded-full border-2 border-purple-500 bg-white dark:bg-slate-900 p-0.5 shadow-md flex items-center justify-center">
                         <img
@@ -1051,7 +945,6 @@ export const LandingPage: React.FC = () => {
                       <span>Outreach across channels of your choice</span>
                     </div>
                     <div className="flex items-center gap-1.5 justify-end">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-gold shrink-0" />
                       <span>Upsell & Cross-Sell Signals</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1079,9 +972,8 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Main Large White Headline with Animated Text Shimmer */}
           <h2
-            className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold font-heading text-white tracking-tight max-w-4xl transition-all duration-700 ${
-              visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold font-heading text-white tracking-tight max-w-4xl transition-all duration-700 ${visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
             Deepen your connection to customers{' '}
             <span className="animate-text-shimmer font-extrabold">by unifying your data</span>
@@ -1090,9 +982,8 @@ export const LandingPage: React.FC = () => {
           {/* 3 Columns with White Rounded Square Icons */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
             <div
-              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-100 image-interactive ${
-                visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
+              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-100 image-interactive ${visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+                }`}
             >
               <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-md">
                 <TrendingUp className="w-6 h-6 text-[#002050]" />
@@ -1106,9 +997,8 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div
-              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-200 image-interactive ${
-                visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
+              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-200 image-interactive ${visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+                }`}
             >
               <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-md">
                 <Users className="w-6 h-6 text-[#002050]" />
@@ -1122,9 +1012,8 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div
-              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-300 image-interactive ${
-                visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
+              className={`space-y-4 p-6 rounded-2xl bg-white/[0.04] border border-white/10 hover:border-white/25 transition-all duration-700 delay-300 image-interactive ${visibleSections['navy-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+                }`}
             >
               <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-md">
                 <PieChart className="w-6 h-6 text-[#002050]" />
@@ -1146,7 +1035,7 @@ export const LandingPage: React.FC = () => {
       <section
         id="solar-system"
         data-reveal-id="solar-reveal"
-        className="py-12 sm:py-16 bg-[#07111F] text-white text-center relative overflow-hidden border-b border-slate-800"
+        className="py-12 sm:py-16 scroll-mt-16 bg-[#07111F] text-white text-center relative overflow-hidden border-b border-slate-800"
       >
         {/* Soft Cosmic Background Vignette */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/15 via-[#07111F] to-[#040913] pointer-events-none" />
@@ -1155,14 +1044,9 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
           {/* Section Heading (Compact & High-Impact with Animated Text Flow) */}
           <div
-            className={`max-w-2xl mx-auto space-y-2 transition-all duration-700 ${
-              visibleSections['solar-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`max-w-2xl mx-auto space-y-2 transition-all duration-700 ${visibleSections['solar-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-semibold">
-              <Orbit className="w-3.5 h-3.5 animate-spin-slow text-brand-gold" />
-              <span>THE ARSP CRM PLANETARY UNIVERSE</span>
-            </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-heading text-white tracking-tight">
               All Enterprise Capabilities{' '}
               <span className="animate-text-flow font-extrabold">Orbiting One Unified Core</span>
@@ -1171,16 +1055,9 @@ export const LandingPage: React.FC = () => {
               Our central CRM Core coordinates autonomous intelligence, while modular capabilities revolve continuously in synchronized harmony.
             </p>
 
-            {/* Orbit Animation Controls */}
-            <div className="pt-1 flex items-center justify-center gap-3">
-              <button
-                onClick={() => setIsOrbitPaused(!isOrbitPaused)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-all shadow-sm"
-              >
-                {isOrbitPaused ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-400" />}
-                <span>{isOrbitPaused ? 'Resume Orbit' : 'Pause Orbit'}</span>
-              </button>
-              <span className="text-[11px] text-slate-400 hidden sm:inline">
+            {/* Orbit Helper Caption */}
+            <div className="pt-1 flex items-center justify-center">
+              <span className="text-[11px] text-slate-400">
                 Click any planet or quick tab to inspect live telemetry
               </span>
             </div>
@@ -1188,16 +1065,11 @@ export const LandingPage: React.FC = () => {
 
           {/* THE COMPACT SOLAR SYSTEM CANVAS (Collision-Proof Synchronized Celestial Orrery) */}
           <div
-            className={`flex items-center justify-center py-2 transition-all duration-700 delay-100 ${
-              visibleSections['solar-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
-            }`}
+            className={`flex items-center justify-center py-2 transition-all duration-700 delay-100 ${visibleSections['solar-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
+              }`}
           >
             <div className="transform scale-[0.72] sm:scale-90 md:scale-100 transition-transform origin-center">
-              <div
-                className={`relative w-[500px] h-[500px] shrink-0 orbit-container select-none ${
-                  isOrbitPaused ? 'paused' : ''
-                }`}
-              >
+              <div className="relative w-[500px] h-[500px] shrink-0 orbit-container select-none">
                 {/* SVG Background Celestial Orbit Rings (Centered at 250, 250) */}
                 <svg
                   className="absolute inset-0 w-full h-full pointer-events-none"
@@ -1214,21 +1086,21 @@ export const LandingPage: React.FC = () => {
                 </svg>
 
                 {/* -------------------------------------------------------------
-                    THE SUN (CENTER APPLICATION CORE): ARSP CRM
+                    THE SUN (CENTER APPLICATION CORE): Tenant CRM
                     Pinned at center (250, 250) with inset-0 m-auto
                     ------------------------------------------------------------- */}
                 <div className="absolute inset-0 m-auto w-24 h-24 z-30 flex flex-col items-center justify-center pointer-events-auto">
                   <div
                     className="w-full h-full rounded-full bg-gradient-to-tr from-[#0B1F3A] via-[#1D4ED8] to-[#D4A72C] p-1 shadow-lg animate-sun-glow flex items-center justify-center cursor-pointer group"
                     onClick={() => setSelectedPlanet(0)}
-                    title="ARSP CRM Core Orchestrator"
+                    title="Tenant CRM Core Orchestrator"
                   >
                     <div className="w-full h-full rounded-full bg-[#07111F] border border-amber-400/30 flex flex-col items-center justify-center p-1.5 text-center transition-transform group-hover:scale-105">
                       <div className="w-5 h-5 rounded-md bg-blue-500/20 border border-blue-400/40 flex items-center justify-center mb-0.5 shadow-inner">
                         <Cpu className="w-3 h-3 text-cyan-400 animate-pulse" />
                       </div>
                       <div className="text-xs sm:text-sm font-black font-heading text-white tracking-wider">
-                        ARSP
+                        Tenant
                       </div>
                       <div className="text-[7.5px] sm:text-[8px] font-bold text-amber-400 uppercase tracking-widest -mt-0.5">
                         CRM CORE
@@ -1247,23 +1119,20 @@ export const LandingPage: React.FC = () => {
                     Holds 2 planets precisely on the 105px dotted track
                     ------------------------------------------------------------- */}
                 <div
-                  className={`absolute inset-0 m-auto w-[210px] h-[210px] rounded-full pointer-events-none ${
-                    isOrbitPaused ? '' : 'orbit-ring-1'
-                  }`}
+                  className="absolute inset-0 m-auto w-[210px] h-[210px] rounded-full pointer-events-none orbit-ring-1"
                 >
                   {/* Planet 0: AI Lead Scoring (Positioned at 0° / 12 o'clock North) */}
                   <div
                     className="absolute pointer-events-auto"
                     style={{ left: '50%', top: '0%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-1'}`}>
+                    <div className="orbit-counter-1">
                       <button
                         onClick={() => setSelectedPlanet(0)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 0
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 0
                             ? 'border-amber-400 ring-2 ring-amber-400/50 bg-amber-950/70 shadow-[0_0_14px_rgba(251,191,36,0.4)]'
                             : 'border-slate-700/80 hover:border-amber-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-slate-900 shadow-sm shrink-0">
                           <Target className="w-2.5 h-2.5" />
@@ -1283,14 +1152,13 @@ export const LandingPage: React.FC = () => {
                     className="absolute pointer-events-auto"
                     style={{ left: '50%', top: '100%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-1'}`}>
+                    <div className="orbit-counter-1">
                       <button
                         onClick={() => setSelectedPlanet(1)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 1
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 1
                             ? 'border-cyan-400 ring-2 ring-cyan-400/50 bg-cyan-950/70 shadow-[0_0_14px_rgba(34,211,238,0.4)]'
                             : 'border-slate-700/80 hover:border-cyan-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 flex items-center justify-center text-white shadow-sm shrink-0">
                           <Bot className="w-2.5 h-2.5" />
@@ -1312,23 +1180,20 @@ export const LandingPage: React.FC = () => {
                     Holds 2 planets precisely on the 172px dotted track
                     ------------------------------------------------------------- */}
                 <div
-                  className={`absolute inset-0 m-auto w-[344px] h-[344px] rounded-full pointer-events-none ${
-                    isOrbitPaused ? '' : 'orbit-ring-2'
-                  }`}
+                  className="absolute inset-0 m-auto w-[344px] h-[344px] rounded-full pointer-events-none orbit-ring-2"
                 >
                   {/* Planet 2: Deal Risk Modeling (Positioned at 90° / 3 o'clock East) */}
                   <div
                     className="absolute pointer-events-auto"
                     style={{ left: '100%', top: '50%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-2'}`}>
+                    <div className="orbit-counter-2">
                       <button
                         onClick={() => setSelectedPlanet(2)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 2
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 2
                             ? 'border-emerald-400 ring-2 ring-emerald-400/50 bg-emerald-950/70 shadow-[0_0_14px_rgba(52,211,153,0.4)]'
                             : 'border-slate-700/80 hover:border-emerald-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0">
                           <TrendingUp className="w-2.5 h-2.5" />
@@ -1348,14 +1213,13 @@ export const LandingPage: React.FC = () => {
                     className="absolute pointer-events-auto"
                     style={{ left: '0%', top: '50%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-2'}`}>
+                    <div className="orbit-counter-2">
                       <button
                         onClick={() => setSelectedPlanet(3)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 3
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 3
                             ? 'border-blue-400 ring-2 ring-blue-400/50 bg-blue-950/70 shadow-[0_0_14px_rgba(96,165,250,0.4)]'
                             : 'border-slate-700/80 hover:border-blue-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
                           <Users className="w-2.5 h-2.5" />
@@ -1377,23 +1241,20 @@ export const LandingPage: React.FC = () => {
                     Holds 3 planets precisely on the 238px dotted track
                     ------------------------------------------------------------- */}
                 <div
-                  className={`absolute inset-0 m-auto w-[476px] h-[476px] rounded-full pointer-events-none ${
-                    isOrbitPaused ? '' : 'orbit-ring-3'
-                  }`}
+                  className="absolute inset-0 m-auto w-[476px] h-[476px] rounded-full pointer-events-none orbit-ring-3"
                 >
                   {/* Planet 4: Grounded RAG Engine (Positioned at 45° / North-East) */}
                   <div
                     className="absolute pointer-events-auto"
                     style={{ left: '85.36%', top: '14.64%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-3'}`}>
+                    <div className="orbit-counter-3">
                       <button
                         onClick={() => setSelectedPlanet(4)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 4
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 4
                             ? 'border-purple-400 ring-2 ring-purple-400/50 bg-purple-950/70 shadow-[0_0_14px_rgba(192,132,252,0.4)]'
                             : 'border-slate-700/80 hover:border-purple-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 flex items-center justify-center text-white shadow-sm shrink-0">
                           <Database className="w-2.5 h-2.5" />
@@ -1413,14 +1274,13 @@ export const LandingPage: React.FC = () => {
                     className="absolute pointer-events-auto"
                     style={{ left: '62.94%', top: '98.30%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-3'}`}>
+                    <div className="orbit-counter-3">
                       <button
                         onClick={() => setSelectedPlanet(5)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 5
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 5
                             ? 'border-rose-400 ring-2 ring-rose-400/50 bg-rose-950/70 shadow-[0_0_14px_rgba(251,113,133,0.4)]'
                             : 'border-slate-700/80 hover:border-rose-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-rose-500 to-red-400 flex items-center justify-center text-white shadow-sm shrink-0">
                           <FileText className="w-2.5 h-2.5" />
@@ -1440,14 +1300,13 @@ export const LandingPage: React.FC = () => {
                     className="absolute pointer-events-auto"
                     style={{ left: '1.70%', top: '37.06%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className={`${isOrbitPaused ? '' : 'orbit-counter-3'}`}>
+                    <div className="orbit-counter-3">
                       <button
                         onClick={() => setSelectedPlanet(6)}
-                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${
-                          selectedPlanet === 6
+                        className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B1628]/95 backdrop-blur-md border transition-all duration-200 shadow-md hover:scale-110 active:scale-95 cursor-pointer whitespace-nowrap ${selectedPlanet === 6
                             ? 'border-violet-400 ring-2 ring-violet-400/50 bg-violet-950/70 shadow-[0_0_14px_rgba(167,139,250,0.4)]'
                             : 'border-slate-700/80 hover:border-violet-400/80 hover:bg-slate-800/80'
-                        }`}
+                          }`}
                       >
                         <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-violet-500 to-indigo-700 flex items-center justify-center text-white shadow-sm shrink-0">
                           <ShieldCheck className="w-2.5 h-2.5" />
@@ -1520,11 +1379,10 @@ export const LandingPage: React.FC = () => {
                   <button
                     key={p.id}
                     onClick={() => setSelectedPlanet(idx)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${
-                      selectedPlanet === idx
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${selectedPlanet === idx
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
+                      }`}
                   >
                     {p.name.split(' ')[0]}
                   </button>
@@ -1539,13 +1397,12 @@ export const LandingPage: React.FC = () => {
       <section
         id="agents"
         data-reveal-id="agents-reveal"
-        className="py-20 lg:py-28 bg-white dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
+        className="py-16 lg:py-20 scroll-mt-16 bg-white dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div
-            className={`flex flex-col md:flex-row md:items-end justify-between gap-6 transition-all duration-700 ${
-              visibleSections['agents-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`flex flex-col md:flex-row md:items-end justify-between gap-6 transition-all duration-700 ${visibleSections['agents-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-brand-blue dark:text-cyan-400 mb-1">
@@ -1572,9 +1429,8 @@ export const LandingPage: React.FC = () => {
               return (
                 <div
                   key={i}
-                  className={`p-6 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1628] border border-slate-200/90 dark:border-slate-800 hover:border-brand-blue/50 dark:hover:border-cyan-400/50 transition-all duration-700 flex flex-col justify-between space-y-5 group hover:shadow-2xl hover:-translate-y-2 image-interactive ${
-                    visibleSections['agents-reveal'] !== false ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-12 scale-95'
-                  }`}
+                  className={`p-6 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1628] border border-slate-200/90 dark:border-slate-800 hover:border-brand-blue/50 dark:hover:border-cyan-400/50 transition-all duration-700 flex flex-col justify-between space-y-5 group hover:shadow-2xl hover:-translate-y-2 image-interactive ${visibleSections['agents-reveal'] !== false ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-12 scale-95'
+                    }`}
                   style={{ transitionDelay: `${i * 120}ms` }}
                 >
                   <div className="space-y-3">
@@ -1617,13 +1473,12 @@ export const LandingPage: React.FC = () => {
       <section
         id="lifecycle"
         data-reveal-id="lifecycle-reveal"
-        className="py-20 lg:py-28 bg-[#F8FAFC] dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
+        className="py-16 lg:py-20 scroll-mt-16 bg-[#F8FAFC] dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div
-            className={`transition-all duration-700 ${
-              visibleSections['lifecycle-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`transition-all duration-700 ${visibleSections['lifecycle-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               OPERATIONAL LIFECYCLE
@@ -1641,69 +1496,26 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {lifecycleStages.map((stage, idx) => {
               const Icon = stage.icon;
-              const isActive = activeLifecycleStage === idx;
               return (
-                <button
+                <div
                   key={stage.id}
-                  onClick={() => setActiveLifecycleStage(idx)}
-                  className={`p-3 rounded-xl text-left transition-all duration-500 border flex flex-col justify-between image-interactive ${
-                    visibleSections['lifecycle-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-                  } ${
-                    isActive
-                      ? 'bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-md scale-105 z-10'
-                      : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                  }`}
+                  className={`p-3.5 rounded-xl text-left transition-all duration-300 border flex flex-col justify-between bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700 shadow-2xs hover:border-brand-blue/50 hover:shadow-md hover:-translate-y-0.5 image-interactive ${visibleSections['lifecycle-reveal'] !== false ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+                    }`}
                   style={{ transitionDelay: `${idx * 50}ms` }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-extrabold opacity-60">0{stage.id}</span>
-                    <Icon className="w-4 h-4" />
+                    <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500">0{stage.id}</span>
+                    <Icon className="w-4 h-4 text-brand-blue dark:text-cyan-400" />
                   </div>
-                  <div className="text-xs font-bold font-heading line-clamp-2 leading-tight">
+                  <div className="text-xs font-bold font-heading text-slate-900 dark:text-white line-clamp-2 leading-tight">
                     {stage.title}
                   </div>
-                  <div className="text-[10px] opacity-70 mt-2 font-medium">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-2 font-medium">
                     {stage.role}
                   </div>
-                </button>
+                </div>
               );
             })}
-          </div>
-
-          {/* Active Stage Detailed Card */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0B1628] border border-slate-200/90 dark:border-slate-700 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 image-interactive">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-blue/10 text-brand-blue dark:text-cyan-400 text-xs font-bold">
-                  Stage {activeLifecycleStage + 1} of 8
-                </span>
-                <span className="text-xs text-slate-500 font-semibold">
-                  Role: {lifecycleStages[activeLifecycleStage].role}
-                </span>
-              </div>
-              <h3 className="text-xl font-extrabold font-heading text-slate-900 dark:text-white">
-                {lifecycleStages[activeLifecycleStage].title}
-              </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {lifecycleStages[activeLifecycleStage].desc}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right">
-                <div className="text-[10px] text-slate-400 font-bold uppercase">KPI Target</div>
-                <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {lifecycleStages[activeLifecycleStage].metric}
-                </div>
-              </div>
-              <Link
-                to="/app/pipeline"
-                className="px-5 py-3 rounded-full bg-[#0B1F3A] hover:bg-brand-blue text-white text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 image-interactive"
-              >
-                <span>Open in CRM</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
           </div>
         </div>
       </section>
@@ -1712,13 +1524,12 @@ export const LandingPage: React.FC = () => {
       <section
         id="roles"
         data-reveal-id="roles-reveal"
-        className="py-20 lg:py-28 bg-white dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
+        className="py-16 lg:py-20 scroll-mt-16 bg-white dark:bg-[#07111F] text-left border-b border-slate-200/80 dark:border-slate-800"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div
-            className={`text-center max-w-3xl mx-auto space-y-3 transition-all duration-700 ${
-              visibleSections['roles-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
-            }`}
+            className={`text-center max-w-3xl mx-auto space-y-3 transition-all duration-700 ${visibleSections['roles-reveal'] !== false ? 'opacity-100 translate-y-0 animate-text-in' : 'opacity-0 translate-y-6'
+              }`}
           >
             <div className="text-[11px] font-bold uppercase tracking-wider text-brand-gold">
               9-TIER PERMISSION HIERARCHY
@@ -1736,9 +1547,8 @@ export const LandingPage: React.FC = () => {
             {roles.map((r, i) => (
               <div
                 key={i}
-                className={`p-5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1628] border border-slate-200/90 dark:border-slate-800 hover:border-brand-blue transition-all duration-700 flex flex-col justify-between space-y-3 group hover:shadow-2xl hover:-translate-y-2 image-interactive ${
-                  visibleSections['roles-reveal'] !== false ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-10 scale-95'
-                }`}
+                className={`p-5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0B1628] border border-slate-200/90 dark:border-slate-800 hover:border-brand-blue transition-all duration-700 flex flex-col justify-between space-y-3 group hover:shadow-2xl hover:-translate-y-2 image-interactive ${visibleSections['roles-reveal'] !== false ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-10 scale-95'
+                  }`}
                 style={{ transitionDelay: `${i * 60}ms` }}
               >
                 <div className="space-y-1.5">
@@ -1766,51 +1576,20 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 10. SECURITY, COMPLIANCE & RESEARCH VALIDATION (Matching media_1790601087914.png) */}
-      <section
-        id="security"
-        data-reveal-id="security-reveal"
-        className="py-16 bg-[#F8FAFC] dark:bg-[#0B1628] border-b border-slate-200/80 dark:border-slate-800 text-left"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div
-            className={`p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-sm space-y-4 transition-all duration-700 image-interactive ${
-              visibleSections['security-reveal'] !== false ? 'opacity-100 scale-100 animate-image-in' : 'opacity-0 scale-95'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-brand-gold" />
-              <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
-                The Forrester Wave™: Customer Relationship Management Software, Q1 2025
-              </h3>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              ARSP CRM was cited as a Leader for enterprise multi-tenant security isolation, Human-in-the-Loop AI guardrails, and explainable lead scoring architecture.
-            </p>
-            <div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <span>✓ SOC2 Type II Certified</span>
-              <span>✓ ISO/IEC 27001</span>
-              <span>✓ GDPR Compliant</span>
-              <span>✓ 99.98% High Availability SLA</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 11. ENTERPRISE FOOTER (Directly matching media_1790601087914.png) */}
+      {/* 10. ENTERPRISE FOOTER */}
       <footer className="py-16 bg-white dark:bg-[#07111F] text-slate-600 dark:text-slate-400 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Social Row */}
           <div className="flex items-center gap-4 text-sm font-semibold text-slate-700 dark:text-slate-300">
-            <span>Follow ARSP Dynamics:</span>
+            <span>Follow Tenant Dynamics:</span>
             <span className="cursor-pointer hover:text-brand-blue">𝕏</span>
             <span className="cursor-pointer hover:text-brand-blue">LinkedIn</span>
             <span className="cursor-pointer hover:text-brand-blue">YouTube</span>
             <span className="cursor-pointer hover:text-brand-blue">GitHub</span>
           </div>
 
-          {/* 6 Categorized Columns */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-8 text-left">
+          {/* 5 Categorized Columns */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 text-left">
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">What's New</div>
               <div className="hover:text-brand-blue cursor-pointer">AI Agent Orchestration</div>
@@ -1840,15 +1619,8 @@ export const LandingPage: React.FC = () => {
               <div className="hover:text-brand-blue cursor-pointer">Data Privacy</div>
             </div>
             <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">Developers & AI</div>
-              <div className="hover:text-brand-blue cursor-pointer">RAG Vector Search</div>
-              <div className="hover:text-brand-blue cursor-pointer">pgvector Endpoints</div>
-              <div className="hover:text-brand-blue cursor-pointer">Agent Hooks</div>
-              <div className="hover:text-brand-blue cursor-pointer">REST & GraphQL</div>
-            </div>
-            <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Company</div>
-              <Link to="/about" className="hover:text-brand-blue block transition-colors">About ARSP</Link>
+              <Link to="/about" className="hover:text-brand-blue block transition-colors">About Tenant</Link>
               <Link to="/careers" className="hover:text-brand-blue block transition-colors">Careers</Link>
               <Link to="/privacy" className="hover:text-brand-blue block transition-colors">Privacy & Terms</Link>
               <Link to="/support-desk" className="hover:text-brand-blue block transition-colors">Support Desk</Link>
@@ -1857,7 +1629,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Bottom Bar */}
           <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-            <div>© 2026 ARSP Dynamics CRM Corporation. All rights reserved.</div>
+            <div>© 2026 Tenant Dynamics CRM Corporation. All rights reserved.</div>
             <div className="flex items-center gap-6">
               <span className="hover:underline cursor-pointer">Privacy Policy</span>
               <span className="hover:underline cursor-pointer">Terms of Service</span>

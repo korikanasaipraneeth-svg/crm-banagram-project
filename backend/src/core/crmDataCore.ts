@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { pool, isDbOnline } from '../db/client.js';
+import { pool, isDbOnline, isMemoryFallbackAllowed } from '../db/client.js';
 import { genericSelect, genericInsert, genericUpdate } from '../db/genericCrud.js';
 import { publishCrmEvent, CrmDomainEvent } from './crmEventBus.js';
 
@@ -419,10 +419,16 @@ class CrmDataCore {
         const res = await pool.query(query, params);
         return res.rows;
       } catch (err: any) {
-        console.warn('[crmDataCore] Error querying notifications from DB:', err.message);
+        console.error('[crmDataCore] Error querying notifications from DB:', err.message);
+        if (!isMemoryFallbackAllowed()) {
+          throw { status: 503, code: 'DATABASE_ERROR', message: 'Failed to retrieve notifications from database.' };
+        }
       }
     }
-    // In-memory fallback
+    if (!isMemoryFallbackAllowed()) {
+      throw { status: 503, code: 'DATABASE_UNAVAILABLE', message: 'Database unavailable for notification retrieval.' };
+    }
+    // Explicit dev/test-only in-memory fallback
     return this.memoryNotifications.filter(n => {
       if (filter?.organizationId && filter.organizationId !== 'global' && n.organizationId !== filter.organizationId) return false;
       if (filter?.userId && n.userId && n.userId !== filter.userId) return false;
@@ -466,10 +472,17 @@ class CrmDataCore {
           [id, organizationId, userId, teamName, title, message, type, read, actionUrl, createdAt]
         );
       } catch (err: any) {
-        console.warn('[crmDataCore] Error inserting notification into DB:', err.message);
+        console.error('[crmDataCore] Error inserting notification into DB:', err.message);
+        if (!isMemoryFallbackAllowed()) {
+          throw { status: 503, code: 'DATABASE_ERROR', message: 'Failed to persist notification.' };
+        }
       }
+    } else if (!isMemoryFallbackAllowed()) {
+      throw { status: 503, code: 'DATABASE_UNAVAILABLE', message: 'Database unavailable: notification not persisted.' };
     }
-    this.memoryNotifications.unshift(record);
+    if (isMemoryFallbackAllowed()) {
+      this.memoryNotifications.unshift(record);
+    }
 
     publishCrmEvent({
       type: 'NOTIFICATION',

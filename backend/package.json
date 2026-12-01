@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "start": "node --env-file=.env dist/index.js",
     "predev": "tsc",
-    "dev": "node --env-file=.env dist/index.js"
+    "dev": "node --env-file=.env dist/index.js",
+    "migrate:up": "node --env-file=.env dist/db/migrator.js up",
+    "migrate:down": "node --env-file=.env dist/db/migrator.js down",
+    "migrate:status": "node --env-file=.env dist/db/migrator.js status"
   },
   "keywords": [
     "crm",
