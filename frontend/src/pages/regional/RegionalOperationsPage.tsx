@@ -55,7 +55,7 @@ export const RegionalOperationsPage: React.FC = () => {
             Regional Operations & Workflow Engine
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Real-time workflow execution telemetry, operational bottleneck identification, and branch health index.
+            Real-time workflow execution telemetry, operational delay and jam identification, and branch health index.
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export const RegionalOperationsPage: React.FC = () => {
           </div>
           <div className="w-px h-10 bg-white/20" />
           <div className="text-center">
-            <span className="text-[10px] uppercase text-slate-300 block">Bottlenecks</span>
+            <span className="text-[10px] uppercase text-slate-300 block">Delay and Jam</span>
             <span className="text-2xl font-extrabold text-amber-300">{bottlenecks.length}</span>
           </div>
         </div>
@@ -136,7 +136,7 @@ export const RegionalOperationsPage: React.FC = () => {
             </span>
             <div>
               <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
-                Detected Bottlenecks
+                Detected Delay and Jam
               </h3>
               <span className="text-xs text-slate-400">Process delays & queue congestion</span>
             </div>
