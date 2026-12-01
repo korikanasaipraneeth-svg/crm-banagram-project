@@ -80,7 +80,7 @@ async function getCurrentBranch() {
 function buildCommitMessage(porcelainOutput) {
   const lines = porcelainOutput
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => line.trimEnd())
     .filter(Boolean);
 
   const files = lines.map((line) => line.slice(3).trim().replace(/^"|"$/g, ''));
