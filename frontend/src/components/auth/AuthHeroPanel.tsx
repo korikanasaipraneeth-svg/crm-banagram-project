@@ -71,19 +71,16 @@ export const AuthHeroPanel: React.FC<AuthHeroPanelProps> = ({ variant }) => {
         </p>
       </div>
 
-      {/* Bottom Executive Visual */}
-      <div className="relative z-10 mt-6 -mx-7 -mb-7 sm:-mx-8 sm:-mb-8 h-44 sm:h-48 overflow-hidden">
-        <img
-          src="/login-hero-bg.jpg"
-          alt="Tenant CRM Executive Partnership"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.display = 'none';
-          }}
-          className="h-full w-full object-cover object-center opacity-85 mix-blend-luminosity"
-        />
+      {/* Bottom Executive Partnership Illustration */}
+      <div className="relative z-10 mt-5 -mx-7 -mb-7 sm:-mx-8 sm:-mb-8 flex items-end justify-center pt-2">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#001d4a]/75 via-[#003a7d]/35 to-[#002963]"
+          className="pointer-events-none absolute bottom-4 h-40 w-40 rounded-full bg-sky-400/20 blur-2xl"
+        />
+        <img
+          src="/executive-partnership.png"
+          alt="Tenant CRM Executive Partnership"
+          className="relative z-10 max-h-[210px] sm:max-h-[235px] w-auto object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,12,36,0.35)] select-none"
         />
       </div>
     </aside>
