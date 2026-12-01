@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticateToken, extractSecurityContext } from '../security/authorizationPolicy.js';
+import { authenticateToken, requireTenantIsolation, extractSecurityContext } from '../security/authorizationPolicy.js';
 import { InboundEmailService } from './inboundEmailService.js';
 
 export const inboundEmailRouter = Router();
@@ -26,8 +26,8 @@ inboundEmailRouter.post('/inbound/webhook/:tenantId/:accountId', async (req: Req
   }
 });
 
-// All management & inbox routes require JWT authentication
-inboundEmailRouter.use(authenticateToken);
+// All management & inbox routes require JWT authentication and tenant isolation
+inboundEmailRouter.use(authenticateToken, requireTenantIsolation);
 
 function getUser(req: Request, res: Response) {
   const user = extractSecurityContext(req);

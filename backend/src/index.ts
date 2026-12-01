@@ -353,7 +353,7 @@ app.use('/api/v1/executive', executiveRouter);
 app.use('/api/executive', executiveRouter);
 
 // Dynamic Action Router
-app.use('/api/v1/dynamic', authenticateToken, dynamicRouter);
+app.use('/api/v1/dynamic', authenticateToken, requireTenantIsolation, dynamicRouter);
 
 // Customer Account / Customer 360 Routes
 app.use(['/api/v1/customer', '/api/customer'], customerRouter);
@@ -366,17 +366,17 @@ app.use('/api/customers', customerRouter);
 app.use(['/api/v1/search', '/api/search'], searchRouter);
 
 // Phase 2A: Odoo-Parity Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
-app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, chatterRouter);
-app.use(['/api/v1/activities', '/api/activities'], authenticateToken, activityRouter);
-app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, pipelineRouter);
-app.use(['/api/v1/leads', '/api/leads'], authenticateToken, leadLifecycleRouter);
-app.use(['/api/v1/quotations', '/api/quotations'], authenticateToken, quotationRouter);
+app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, requireTenantIsolation, chatterRouter);
+app.use(['/api/v1/activities', '/api/activities'], authenticateToken, requireTenantIsolation, activityRouter);
+app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, requireTenantIsolation, pipelineRouter);
+app.use(['/api/v1/leads', '/api/leads'], authenticateToken, requireTenantIsolation, leadLifecycleRouter);
+app.use(['/api/v1/quotations', '/api/quotations'], authenticateToken, requireTenantIsolation, quotationRouter);
 app.use(['/api/v1/email', '/api/email'], inboundEmailRouter);
-app.use(['/api/v1/sales-teams', '/api/sales-teams'], authenticateToken, salesTeamRouter);
-app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, leadScoringRouter);
-app.use(['/api/v1/reports', '/api/reports'], authenticateToken, reportingRouter);
-app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, forecastingRouter);
-app.use(['/api/v1/automation', '/api/automation'], authenticateToken, automationRouter);
+app.use(['/api/v1/sales-teams', '/api/sales-teams'], authenticateToken, requireTenantIsolation, salesTeamRouter);
+app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, requireTenantIsolation, leadScoringRouter);
+app.use(['/api/v1/reports', '/api/reports'], authenticateToken, requireTenantIsolation, reportingRouter);
+app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, requireTenantIsolation, forecastingRouter);
+app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTenantIsolation, automationRouter);
 AutomationService.initEventListener();
 
 // ==============================================================================
