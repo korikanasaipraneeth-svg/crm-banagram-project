@@ -93,8 +93,8 @@ function buildOtpEmailContent(userName: string, otp: string, hasLogo = false): {
   ].join('\n');
 
   const topLogoHeader = hasLogo
-    ? `<div style="background: #ffffff; padding: 22px 24px 18px; text-align: center; border: 1px solid #e2e8f0; border-bottom: none; border-radius: 12px 12px 0 0;">
-        <img src="cid:tenanthrx-logo" alt="HRX Tech Solutions — TENANTHRX CRM" style="height: 46px; width: auto; display: inline-block; margin: 0 auto;" />
+    ? `<div style="background: #ffffff; padding: 26px 24px 20px; text-align: center; border: 1px solid #e2e8f0; border-bottom: none; border-radius: 12px 12px 0 0;">
+        <img src="cid:tenanthrx-logo" alt="HRX Tech Solutions — TENANTHRX CRM" style="height: 68px; max-width: 260px; width: auto; display: inline-block; margin: 0 auto;" />
       </div>`
     : '';
 
