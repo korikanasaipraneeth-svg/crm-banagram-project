@@ -3603,11 +3603,33 @@ app.get('/api/v1/realtime/stream', async (req: Request, res: Response) => {
     }
   }
 
-  // Subscribe to central crmEventBus live events with strict tenant isolation
+  // Subscribe to central crmEventBus live events with strict tenant & role isolation
+  const isCustomerUser =
+    user.role === UserRole.CUSTOMER ||
+    user.role === 'Customer / Client' ||
+    user.role === 'Customer Account';
+
   const onLiveEvent = (event: any) => {
     if (user.role !== UserRole.PLATFORM_ADMIN) {
       const eventTenant = event.organizationId || event.tenantId;
       if (!eventTenant || eventTenant !== user.tenantId) {
+        return;
+      }
+    }
+    if (isCustomerUser) {
+      const evtType = String(event.type || '').toUpperCase();
+      const isCustomerAllowedType =
+        evtType.startsWith('CUSTOMER_') ||
+        evtType.startsWith('TICKET_') ||
+        evtType.startsWith('ORDER_') ||
+        evtType.startsWith('INVOICE_') ||
+        evtType.startsWith('PAYMENT_') ||
+        evtType.startsWith('QUOTATION_');
+      const matchesActorOrCustomer =
+        (user.customerId && event.customerId === user.customerId) ||
+        event.targetUserId === user.id ||
+        event.userId === user.id;
+      if (!isCustomerAllowedType && !matchesActorOrCustomer) {
         return;
       }
     }
