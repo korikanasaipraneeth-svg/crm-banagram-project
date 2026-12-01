@@ -67,9 +67,9 @@ export const RegionalAdministrationPage: React.FC = () => {
   };
 
   const users = (data?.users || []).filter((u: any) =>
-    u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.role.toLowerCase().includes(searchTerm.toLowerCase())
+    (u?.name || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (u?.email || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (u?.role || '').toLowerCase().includes((searchTerm || '').toLowerCase())
   );
 
   const permissions = data?.permissionsMatrix || [];

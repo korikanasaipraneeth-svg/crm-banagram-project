@@ -39,10 +39,10 @@ export const RegionalAuditPage: React.FC = () => {
     loadAudit();
   }, [regionName, tenantId]);
 
-  const filteredLogs = logs.filter(l =>
-    l.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.actorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (l.details && l.details.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredLogs = (Array.isArray(logs) ? logs : []).filter(l =>
+    (l?.action || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (l?.actorName || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (l?.details || '').toLowerCase().includes((searchTerm || '').toLowerCase())
   );
 
   return (
