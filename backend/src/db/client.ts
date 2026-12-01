@@ -68,6 +68,17 @@ export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<
   }
 }
 
+/**
+ * Executes a transaction with transaction-local PostgreSQL RLS tenant context (`is_local = true`).
+ * Automatically resets `app.current_tenant_id` on COMMIT or ROLLBACK, preventing pool context leaks.
+ */
+export async function withTenantTransaction<T>(tenantId: string, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  return withTransaction(async (client) => {
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [tenantId]);
+    return fn(client);
+  });
+}
+
 export type DbQueryListener = (durationMs: number, querySnippet: string) => void;
 let queryListener: DbQueryListener | null = null;
 export const setDbQueryListener = (listener: DbQueryListener) => {
