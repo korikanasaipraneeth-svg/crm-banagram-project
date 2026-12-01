@@ -244,21 +244,23 @@ export const RegionalSalesCustomersPage: React.FC = () => {
     exportToPdf('Regional Commercial Workspace & Sales Management', 'Authoritative record of regional opportunities, territory leads, and customer account health', headers, rows, `Regional_${activeTab}_Commercial_Ledger`);
   };
 
-  const filteredDeals = dealsList.filter(d =>
-    d.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.branch.toLowerCase().includes(searchTerm.toLowerCase())
+  const normalizedSearch = (searchTerm || '').toLowerCase();
+
+  const filteredDeals = (Array.isArray(dealsList) ? dealsList : []).filter(d =>
+    (d?.title || '').toLowerCase().includes(normalizedSearch) ||
+    (d?.customer || '').toLowerCase().includes(normalizedSearch) ||
+    (d?.branch || '').toLowerCase().includes(normalizedSearch)
   );
 
-  const filteredLeads = leadsList.filter(l =>
-    l.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.contact.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.branch.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredLeads = (Array.isArray(leadsList) ? leadsList : []).filter(l =>
+    (l?.name || '').toLowerCase().includes(normalizedSearch) ||
+    (l?.contact || '').toLowerCase().includes(normalizedSearch) ||
+    (l?.branch || '').toLowerCase().includes(normalizedSearch)
   );
 
-  const filteredCustomers = customersList.filter(c =>
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.branch.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCustomers = (Array.isArray(customersList) ? customersList : []).filter(c =>
+    (c?.name || '').toLowerCase().includes(normalizedSearch) ||
+    (c?.branch || '').toLowerCase().includes(normalizedSearch)
   );
 
   return (
