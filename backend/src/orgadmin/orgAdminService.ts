@@ -795,6 +795,16 @@ export class OrgAdminService {
         if (res.rows.length > 0) {
           const row = res.rows[0];
           const mem = memoryOrgProfiles[tenantId] || memoryOrgProfiles['tenant-acme'];
+          let activeUsersCount = 0;
+          try {
+            const uCnt = await pool.query(
+              `SELECT COUNT(*) AS cnt FROM users WHERE organization_id = $1 AND status = 'Active'`,
+              [tenantId]
+            );
+            activeUsersCount = Number(uCnt.rows[0]?.cnt || 0);
+          } catch (_) {
+            activeUsersCount = memoryOrgUsers.filter(u => u.organizationId === tenantId && u.status === 'Active').length;
+          }
           return {
             id: row.id,
             name: row.name,
@@ -804,7 +814,7 @@ export class OrgAdminService {
             plan: row.plan || 'Enterprise AI Tier',
             status: row.status || 'ACTIVE',
             maxUsers: row.max_users || 250,
-            activeUsersCount: memoryOrgUsers.filter(u => u.organizationId === tenantId && u.status === 'Active').length || 148,
+            activeUsersCount,
             timezone: mem?.timezone || 'America/New_York (EST/EDT)',
             currency: mem?.currency || 'USD ($)',
             address: mem?.address || '100 Enterprise Way, New York, NY',
@@ -965,9 +975,16 @@ export class OrgAdminService {
     }
 
     const email = data.email.trim().toLowerCase();
-    const existing = memoryOrgUsers.find(u => u.email.toLowerCase() === email);
-    if (existing) {
-      throw { status: 409, message: 'A user with this email address already exists in the organization.' };
+    if (isDbOnline()) {
+      const dbExisting = await pool.query(`SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1`, [email]);
+      if (dbExisting.rows.length > 0) {
+        throw { status: 409, message: 'A user with this email address already exists in the organization.' };
+      }
+    } else {
+      const existing = memoryOrgUsers.find(u => u.email.toLowerCase() === email);
+      if (existing) {
+        throw { status: 409, message: 'A user with this email address already exists in the organization.' };
+      }
     }
 
     const newUserId = `usr-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
@@ -1064,12 +1081,41 @@ export class OrgAdminService {
       throw { status: 403, message: 'Forbidden: Cannot escalate role to Platform Admin.' };
     }
 
-    const userIndex = memoryOrgUsers.findIndex(u => u.id === userId && u.organizationId === tenantId);
-    if (userIndex === -1) {
+    let current: OrgUser | undefined;
+    if (isDbOnline()) {
+      const dbRes = await pool.query(
+        `SELECT id, organization_id, name, first_name, last_name, email, role, department, region, status, created_at, last_login_at
+         FROM users WHERE id = $1 AND organization_id = $2 LIMIT 1`,
+        [userId, tenantId]
+      );
+      if (dbRes.rows.length > 0) {
+        const r = dbRes.rows[0];
+        current = {
+          id: r.id,
+          organizationId: r.organization_id,
+          name: r.name,
+          firstName: r.first_name,
+          lastName: r.last_name,
+          email: r.email,
+          role: r.role,
+          department: r.department || 'General',
+          region: r.region || 'Global',
+          status: (r.status || 'Active') as any,
+          createdAt: r.created_at,
+          lastLoginAt: r.last_login_at,
+        };
+      }
+    }
+    if (!current) {
+      const userIndex = memoryOrgUsers.findIndex(u => u.id === userId && u.organizationId === tenantId);
+      if (userIndex !== -1) {
+        current = memoryOrgUsers[userIndex];
+      }
+    }
+    if (!current) {
       throw { status: 404, message: 'User not found in your organization.' };
     }
 
-    const current = memoryOrgUsers[userIndex];
     const updated: OrgUser = {
       ...current,
       ...data,
@@ -1077,7 +1123,10 @@ export class OrgAdminService {
       organizationId: tenantId, // Enforce tenant boundary
     };
 
-    memoryOrgUsers[userIndex] = updated;
+    const memIdx = memoryOrgUsers.findIndex(u => u.id === userId && u.organizationId === tenantId);
+    if (memIdx !== -1) {
+      memoryOrgUsers[memIdx] = updated;
+    }
 
     if (isDbOnline()) {
       try {
@@ -1124,17 +1173,68 @@ export class OrgAdminService {
   // 4. Department Management
   // ============================================================================
   static async getDepartments(tenantId: string) {
-    const depts = memoryDepartments.filter(d => d.organizationId === tenantId);
     const users = await this.getUsers(tenantId);
+    let depts: OrgDepartment[] = [];
+
+    if (isDbOnline()) {
+      try {
+        const res = await pool.query(
+          `SELECT id, organization_id, name, code, description, head_name, head_email, budget, currency, status, created_at
+           FROM departments WHERE organization_id = $1 ORDER BY created_at ASC`,
+          [tenantId]
+        );
+        if (res.rows.length > 0) {
+          depts = res.rows.map(r => ({
+            id: r.id,
+            organizationId: r.organization_id,
+            name: r.name,
+            code: r.code,
+            description: r.description || '',
+            headName: r.head_name || 'Unassigned',
+            headEmail: r.head_email || '',
+            memberCount: 0,
+            budget: Number(r.budget || 0),
+            currency: r.currency || 'USD',
+            status: (r.status || 'ACTIVE') as any,
+            createdAt: r.created_at,
+          }));
+        }
+      } catch (err: any) {
+        console.warn('[ORG ADMIN] DB departments lookup fallback:', err.message);
+      }
+    }
+
+    if (depts.length === 0) {
+      // Derive from real users' departments if no department rows exist yet
+      const distinctNames = Array.from(new Set(users.map(u => u.department).filter(Boolean))) as string[];
+      if (distinctNames.length > 0) {
+        depts = distinctNames.map((name, idx) => {
+          const head = users.find(u => u.department === name) || users[0];
+          return {
+            id: `dept-derived-${idx + 1}`,
+            organizationId: tenantId,
+            name,
+            code: name.slice(0, 4).toUpperCase().replace(/[^A-Z]/g, 'D'),
+            description: `${name} operational unit`,
+            headName: head?.name || 'Unassigned',
+            headEmail: head?.email || '',
+            memberCount: 0,
+            budget: 250000,
+            currency: 'USD',
+            status: 'ACTIVE',
+            createdAt: new Date().toISOString(),
+          };
+        });
+      } else {
+        depts = memoryDepartments.filter(d => d.organizationId === tenantId);
+      }
+    }
 
     // Compute live member counts dynamically based on assigned users
-    return depts.map(d => {
-      const liveCount = users.filter(u => u.department === d.name).length;
-      return {
-        ...d,
-        memberCount: liveCount > 0 ? liveCount : d.memberCount,
-      };
-    });
+    return depts.map(d => ({
+      ...d,
+      memberCount: users.filter(u => u.department === d.name).length,
+    }));
   }
 
   static async createDepartment(
@@ -1161,6 +1261,17 @@ export class OrgAdminService {
       createdAt: new Date().toISOString(),
     };
 
+    if (isDbOnline()) {
+      try {
+        await pool.query(
+          `INSERT INTO departments (id, organization_id, name, code, description, head_name, head_email, budget, currency, status, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [newDept.id, tenantId, newDept.name, newDept.code, newDept.description, newDept.headName, newDept.headEmail, newDept.budget, newDept.currency, newDept.status, newDept.createdAt]
+        );
+      } catch (err: any) {
+        console.warn('[ORG ADMIN] DB create department error:', err.message);
+      }
+    }
     memoryDepartments.push(newDept);
 
     this.logAudit(tenantId, {
