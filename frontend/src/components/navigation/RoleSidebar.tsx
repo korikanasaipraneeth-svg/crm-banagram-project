@@ -212,6 +212,11 @@ export const RoleSidebar: React.FC = () => {
           path: '/app/platform/settings',
           icon: <Settings className="w-4 h-4" />,
         },
+        {
+          name: 'CRM Custom Fields',
+          path: '/app/platform/crm-configuration',
+          icon: <Database className="w-4 h-4 text-cyan-400" />,
+        },
       ]
     },
     {
@@ -320,6 +325,11 @@ export const RoleSidebar: React.FC = () => {
           name: 'Roles & Permissions',
           path: '/app/org/permissions',
           icon: <ShieldCheck className="w-4 h-4" />,
+        },
+        {
+          name: 'CRM Custom Fields',
+          path: '/app/org/crm-configuration',
+          icon: <Database className="w-4 h-4 text-cyan-400" />,
         },
       ],
     },

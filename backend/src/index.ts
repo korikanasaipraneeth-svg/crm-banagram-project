@@ -32,6 +32,9 @@ import { reportingRouter } from './reporting/reportingRoutes.js';
 import { forecastingRouter } from './forecasting/forecastingRoutes.js';
 import { automationRouter } from './automation/automationRoutes.js';
 import { AutomationService } from './automation/automationService.js';
+import { customFieldRouter } from './customFields/customFieldRoutes.js';
+import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
+import { CustomFieldService } from './customFields/customFieldService.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -377,6 +380,8 @@ app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, requir
 app.use(['/api/v1/reports', '/api/reports'], authenticateToken, requireTenantIsolation, reportingRouter);
 app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, requireTenantIsolation, forecastingRouter);
 app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTenantIsolation, automationRouter);
+app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requireTenantIsolation, customFieldRouter);
+app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
 AutomationService.initEventListener();
 
 // ==============================================================================
@@ -812,7 +817,8 @@ app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Respo
   if (user.role !== UserRole.PLATFORM_ADMIN && lead.organizationId && lead.organizationId !== user.tenantId) {
     return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
   }
-  res.json({ success: true, data: lead });
+  const cfData = await CustomFieldService.getRecordCustomFields(user, 'lead', leadId).catch(() => ({ values: {} }));
+  res.json({ success: true, data: { ...lead, customFields: cfData.values } });
 });
 
 app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request, res: Response) => {
@@ -904,12 +910,17 @@ app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request,
       assignedToName: row.assigned_to,
       createdAt: row.created_at
     };
-    
+
+    if (req.body.customFields !== undefined) {
+      const savedCf = await CustomFieldService.upsertRecordCustomFields(user, 'lead', row.id, req.body.customFields, { isCreate: true });
+      (created as any).customFields = savedCf;
+    }
+
     publishCrmEvent('LEAD_CREATED', created, orgId);
     res.status(201).json({ success: true, data: created });
   } catch (err: any) {
     console.error('Lead insertion error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err?.status || 500).json({ success: false, code: err?.code, error: err?.message || err });
   }
 });
 
@@ -948,25 +959,37 @@ app.patch(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Res
       updates.push(`score = $${i++}`); values.push(Number(req.body.score ?? req.body.aiScore));
     }
     
-    if (updates.length === 0) return res.json({ success: true, message: 'No updates provided' });
-
-    // tenant isolation
-    values.push(leadId);
-    let whereClause = `WHERE id = $${i++}`;
-    if (user.role !== UserRole.PLATFORM_ADMIN) {
-      whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
-      values.push(tenantId);
+    if (updates.length === 0 && req.body.customFields === undefined) {
+      return res.json({ success: true, message: 'No updates provided' });
     }
-    
-    const result = await pool.query(
-      `UPDATE leads SET ${updates.join(', ')} ${whereClause} RETURNING *`,
-      values
-    );
 
-    if (result.rows.length === 0) return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Lead not found or unauthorized' });
-    res.json({ success: true, data: result.rows[0] });
+    let updatedLeadRow: any = null;
+    if (updates.length > 0) {
+      // tenant isolation
+      values.push(leadId);
+      let whereClause = `WHERE id = $${i++}`;
+      if (user.role !== UserRole.PLATFORM_ADMIN) {
+        whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
+        values.push(tenantId);
+      }
+
+      const result = await pool.query(
+        `UPDATE leads SET ${updates.join(', ')} ${whereClause} RETURNING *`,
+        values
+      );
+
+      if (result.rows.length === 0) return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Lead not found or unauthorized' });
+      updatedLeadRow = result.rows[0];
+    }
+
+    let customFields: Record<string, any> | undefined;
+    if (req.body.customFields !== undefined) {
+      customFields = await CustomFieldService.upsertRecordCustomFields(user, 'lead', leadId, req.body.customFields);
+    }
+
+    res.json({ success: true, data: { ...(updatedLeadRow || { id: leadId }), ...(customFields ? { customFields } : {}) } });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err?.status || 500).json({ success: false, code: err?.code, error: err?.message || err });
   }
 });
 
@@ -1339,7 +1362,8 @@ app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Respo
   if (user.role !== UserRole.PLATFORM_ADMIN && deal.organizationId && deal.organizationId !== user.tenantId) {
     return res.status(403).json({ success: false, error: 'Forbidden: Cross-tenant resource access is strictly prohibited.' });
   }
-  res.json({ success: true, data: deal });
+  const cfData = await CustomFieldService.getRecordCustomFields(user, 'deal', dealId).catch(() => ({ values: {} }));
+  res.json({ success: true, data: { ...deal, customFields: cfData.values } });
 });
 
 app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => {
@@ -1385,10 +1409,14 @@ app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) =>
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
       [dealId, dealNumber, orgId, orgId, title, customerName, validCustomerId, value, stage, status, ownerId, ownerName, expectedClose]
     );
-    res.status(201).json({ success: true, data: result.rows[0] });
+    const dealRow = result.rows[0];
+    if (req.body.customFields !== undefined) {
+      dealRow.customFields = await CustomFieldService.upsertRecordCustomFields(user, 'deal', dealId, req.body.customFields, { isCreate: true });
+    }
+    res.status(201).json({ success: true, data: dealRow });
   } catch (err: any) {
     console.error('[API] Error creating deal:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err?.status || 500).json({ success: false, code: err?.code, error: err?.message || err });
   }
 });
 
@@ -1406,24 +1434,35 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
     if (req.body.value !== undefined) { updates.push(`value = $${i++}`); values.push(Number(req.body.value)); }
     if (req.body.customerName || req.body.customer) { updates.push(`customer_name = $${i++}`); values.push(req.body.customerName || req.body.customer); }
     
-    if (updates.length === 0) return res.json({ success: true, message: 'No updates provided' });
+    if (updates.length === 0 && req.body.customFields === undefined) {
+      return res.json({ success: true, message: 'No updates provided' });
+    }
 
-    values.push(dealId);
-    let whereClause = `WHERE id = $${i++}`;
-    if (user.role !== UserRole.PLATFORM_ADMIN) {
-      whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
-      values.push(user.tenantId);
+    let updatedRow: any = null;
+    if (updates.length > 0) {
+      values.push(dealId);
+      let whereClause = `WHERE id = $${i++}`;
+      if (user.role !== UserRole.PLATFORM_ADMIN) {
+        whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
+        values.push(user.tenantId);
+      }
+      const result = await pool.query(`UPDATE deals SET ${updates.join(', ')}, updated_at = NOW() ${whereClause} RETURNING *`, values);
+      if (result.rows.length === 0) {
+        const deal = await crmDataCore.getDealById(dealId);
+        if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+        updatedRow = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
+      } else {
+        updatedRow = result.rows[0];
+      }
     }
-    const result = await pool.query(`UPDATE deals SET ${updates.join(', ')}, updated_at = NOW() ${whereClause} RETURNING *`, values);
-    if (result.rows.length === 0) {
-      const deal = await crmDataCore.getDealById(dealId);
-      if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
-      const updated = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
-      return res.json({ success: true, data: updated });
+
+    if (req.body.customFields !== undefined) {
+      const cf = await CustomFieldService.upsertRecordCustomFields(user, 'deal', dealId, req.body.customFields);
+      updatedRow = { ...(updatedRow || { id: dealId }), customFields: cf };
     }
-    res.json({ success: true, data: result.rows[0] });
+    res.json({ success: true, data: updatedRow });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err?.status || 500).json({ success: false, code: err?.code, error: err?.message || err });
   }
 });
 
