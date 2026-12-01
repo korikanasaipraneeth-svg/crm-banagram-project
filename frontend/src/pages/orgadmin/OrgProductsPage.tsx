@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
 import { crmStorage } from '../../services/crmStorage';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import {
   Boxes,
   Search,
@@ -52,6 +53,7 @@ const PRESET_IMAGES = [
 export const OrgProductsPage: React.FC = () => {
   const { tenantId: authTenantId, currentUser } = useAuth();
   const tenantId = currentUser?.organizationId || authTenantId || 'tenant-acme';
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog();
 
   // Role permissions check: Org Admin & Department Manager can create and edit
   const roleStr = String(currentUser?.role || '');
@@ -223,8 +225,8 @@ export const OrgProductsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  // Save Product (Create or Update)
-  const handleSaveProduct = (e: React.FormEvent) => {
+  // Save Product (Create or Update with Cross-Verification on Price/Status/Catalog Edits)
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.sku.trim()) {
       showToast('Product Name and SKU are required.');
@@ -237,6 +239,26 @@ export const OrgProductsPage: React.FC = () => {
       .filter(Boolean);
 
     if (editingProduct) {
+      const nextPrice = Number(formData.price);
+      const priceChanged = nextPrice !== Number(editingProduct.price);
+      const statusChanged = formData.status !== editingProduct.status;
+      const changeSummary = [
+        priceChanged ? `Price: $${Number(editingProduct.price).toLocaleString()} → $${nextPrice.toLocaleString()}` : null,
+        statusChanged ? `Status: ${editingProduct.status} → ${formData.status}` : null,
+      ].filter(Boolean).join(' | ');
+
+      const confirmed = await confirm({
+        title: 'Cross-Verify Product Catalog Update',
+        description: `Confirm saving changes to "${editingProduct.name}" (${editingProduct.sku})?${changeSummary ? ` (${changeSummary})` : ''}`,
+        consequence: priceChanged
+          ? 'Updating product pricing will immediately affect new quotations and orders.'
+          : 'This will update the live commercial product catalog.',
+        confirmLabel: 'Confirm Update',
+        cancelLabel: 'Cancel',
+        variant: priceChanged ? 'warning' : 'info',
+      });
+      if (!confirmed) return;
+
       // Update existing
       const updatedItem: ProductItem = {
         ...editingProduct,
@@ -823,6 +845,8 @@ export const OrgProductsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Cross-Verification Confirmation Dialog */}
+      {ConfirmDialogComponent}
     </div>
   );
 };

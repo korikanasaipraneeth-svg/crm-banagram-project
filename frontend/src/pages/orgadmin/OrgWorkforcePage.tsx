@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { appToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import {
   Users,
   Search,
@@ -29,6 +30,7 @@ import { ExportButtons } from '../../components/common/ExportButtons';
 export const OrgWorkforcePage: React.FC = () => {
   const { tenantId: authTenantId, currentUser } = useAuth();
   const tenantId = currentUser?.organizationId || authTenantId || 'tenant-acme';
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog();
 
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -127,6 +129,16 @@ export const OrgWorkforcePage: React.FC = () => {
   const handleSaveRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEmployee || !updatedRole) return;
+    const confirmed = await confirm({
+      title: 'Cross-Verify Role Assignment',
+      description: `Confirm changing operational role for ${editingEmployee.name} from "${editingEmployee.role}" to "${updatedRole}"?`,
+      consequence: 'This immediately updates the employee’s PBAC permissions and dashboard access.',
+      confirmLabel: 'Confirm Role Change',
+      cancelLabel: 'Cancel',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
+
     try {
       setIsUpdatingRole(true);
       await orgAdminApi.updateUser(editingEmployee.id, { role: updatedRole }, tenantId);
@@ -417,6 +429,8 @@ export const OrgWorkforcePage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Cross-Verification Confirmation Dialog */}
+      {ConfirmDialogComponent}
     </div>
   );
 };
