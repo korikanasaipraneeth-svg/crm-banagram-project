@@ -15,152 +15,152 @@ import { SignupPage } from './pages/auth/SignupPage';
 import { ProfilePage } from './pages/auth/ProfilePage';
 import { DashboardDispatcher } from './pages/dashboards/DashboardDispatcher';
 const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
-import { LeadsPage } from './pages/modules/LeadsPage';
-import { CustomersPage } from './pages/modules/CustomersPage';
-import { Customer360Page } from './pages/modules/Customer360Page';
-import { PipelinePage } from './pages/modules/PipelinePage';
-import { ProductsPage } from './pages/modules/ProductsPage';
-import { QuotationsProposalsPage } from './pages/modules/QuotationsProposalsPage';
-import { OrdersBillingPage } from './pages/modules/OrdersBillingPage';
-import { CommunicationsPage } from './pages/modules/CommunicationsPage';
-import { SupportPage } from './pages/modules/SupportPage';
-import { DocumentsPage } from './pages/modules/DocumentsPage';
-import { AICommandCenterPage } from './pages/modules/AICommandCenterPage';
-import { AIAgentsPage } from './pages/modules/AIAgentsPage';
-import { RAGKnowledgePage } from './pages/modules/RAGKnowledgePage';
-import { WorkflowsPage } from './pages/modules/WorkflowsPage';
-import { AuditLogsPage } from './pages/modules/AuditLogsPage';
-import { PerformancePage } from './pages/modules/PerformancePage';
+const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
+const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
+const Customer360Page = React.lazy(() => import('./pages/modules/Customer360Page').then(m => ({ default: m.Customer360Page })));
+const PipelinePage = React.lazy(() => import('./pages/modules/PipelinePage').then(m => ({ default: m.PipelinePage })));
+const ProductsPage = React.lazy(() => import('./pages/modules/ProductsPage').then(m => ({ default: m.ProductsPage })));
+const QuotationsProposalsPage = React.lazy(() => import('./pages/modules/QuotationsProposalsPage').then(m => ({ default: m.QuotationsProposalsPage })));
+const OrdersBillingPage = React.lazy(() => import('./pages/modules/OrdersBillingPage').then(m => ({ default: m.OrdersBillingPage })));
+const CommunicationsPage = React.lazy(() => import('./pages/modules/CommunicationsPage').then(m => ({ default: m.CommunicationsPage })));
+const SupportPage = React.lazy(() => import('./pages/modules/SupportPage').then(m => ({ default: m.SupportPage })));
+const DocumentsPage = React.lazy(() => import('./pages/modules/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
+const AICommandCenterPage = React.lazy(() => import('./pages/modules/AICommandCenterPage').then(m => ({ default: m.AICommandCenterPage })));
+const AIAgentsPage = React.lazy(() => import('./pages/modules/AIAgentsPage').then(m => ({ default: m.AIAgentsPage })));
+const RAGKnowledgePage = React.lazy(() => import('./pages/modules/RAGKnowledgePage').then(m => ({ default: m.RAGKnowledgePage })));
+const WorkflowsPage = React.lazy(() => import('./pages/modules/WorkflowsPage').then(m => ({ default: m.WorkflowsPage })));
+const AuditLogsPage = React.lazy(() => import('./pages/modules/AuditLogsPage').then(m => ({ default: m.AuditLogsPage })));
+const PerformancePage = React.lazy(() => import('./pages/modules/PerformancePage').then(m => ({ default: m.PerformancePage })));
 
 // Platform Admin 14 Responsibilities Pages
-import { ApplicationFunctionalityPage } from './pages/platform/ApplicationFunctionalityPage';
-import { ApplicationCreatorPage } from './pages/platform/ApplicationCreatorPage';
-import { TicketsRaisedPage } from './pages/platform/TicketsRaisedPage';
-import { PermissionsPage } from './pages/platform/PermissionsPage';
-import { BackendConnectionPage } from './pages/platform/BackendConnectionPage';
-import { AIConnectionPage } from './pages/platform/AIConnectionPage';
-import { RealTimeMonitoringPage } from './pages/platform/RealTimeMonitoringPage';
-import { ApplicationHealthPage } from './pages/platform/ApplicationHealthPage';
-import { ReportsAnalyticsPage } from './pages/platform/ReportsAnalyticsPage';
+const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
+const ApplicationCreatorPage = React.lazy(() => import('./pages/platform/ApplicationCreatorPage').then(m => ({ default: m.ApplicationCreatorPage })));
+const TicketsRaisedPage = React.lazy(() => import('./pages/platform/TicketsRaisedPage').then(m => ({ default: m.TicketsRaisedPage })));
+const PermissionsPage = React.lazy(() => import('./pages/platform/PermissionsPage').then(m => ({ default: m.PermissionsPage })));
+const BackendConnectionPage = React.lazy(() => import('./pages/platform/BackendConnectionPage').then(m => ({ default: m.BackendConnectionPage })));
+const AIConnectionPage = React.lazy(() => import('./pages/platform/AIConnectionPage').then(m => ({ default: m.AIConnectionPage })));
+const RealTimeMonitoringPage = React.lazy(() => import('./pages/platform/RealTimeMonitoringPage').then(m => ({ default: m.RealTimeMonitoringPage })));
+const ApplicationHealthPage = React.lazy(() => import('./pages/platform/ApplicationHealthPage').then(m => ({ default: m.ApplicationHealthPage })));
+const ReportsAnalyticsPage = React.lazy(() => import('./pages/platform/ReportsAnalyticsPage').then(m => ({ default: m.ReportsAnalyticsPage })));
 
 // Organization Admin 14 Responsibilities Pages
 const OrgAdminDashboard = React.lazy(() => import('./pages/dashboards/OrgAdminDashboard').then(m => ({ default: m.OrgAdminDashboard })));
-import { OrgWorkforcePage } from './pages/orgadmin/OrgWorkforcePage';
-import { OrgRolesPermissionsPage } from './pages/orgadmin/OrgRolesPermissionsPage';
-import { OrgCustomerDashboardPage } from './pages/orgadmin/OrgCustomerDashboardPage';
-import { OrgLeadsSalesPage } from './pages/orgadmin/OrgLeadsSalesPage';
-import { OrgTasksWorkflowPage } from './pages/orgadmin/OrgTasksWorkflowPage';
-import { OrgProductsPage } from './pages/orgadmin/OrgProductsPage';
-import { OrgOrdersPurchasesPage } from './pages/orgadmin/OrgOrdersPurchasesPage';
-import { OrgFinanceBillingPage } from './pages/orgadmin/OrgFinanceBillingPage';
-import { OrgProfitCommissionPage } from './pages/orgadmin/OrgProfitCommissionPage';
-import { OrgSupportTicketsPage } from './pages/orgadmin/OrgSupportTicketsPage';
-import { OrgReportsAnalyticsPage } from './pages/orgadmin/OrgReportsAnalyticsPage';
-import { OrgRealtimeActivityPage } from './pages/orgadmin/OrgRealtimeActivityPage';
-import { OrgDocumentsPage } from './pages/orgadmin/OrgDocumentsPage';
+const OrgWorkforcePage = React.lazy(() => import('./pages/orgadmin/OrgWorkforcePage').then(m => ({ default: m.OrgWorkforcePage })));
+const OrgRolesPermissionsPage = React.lazy(() => import('./pages/orgadmin/OrgRolesPermissionsPage').then(m => ({ default: m.OrgRolesPermissionsPage })));
+const OrgCustomerDashboardPage = React.lazy(() => import('./pages/orgadmin/OrgCustomerDashboardPage').then(m => ({ default: m.OrgCustomerDashboardPage })));
+const OrgLeadsSalesPage = React.lazy(() => import('./pages/orgadmin/OrgLeadsSalesPage').then(m => ({ default: m.OrgLeadsSalesPage })));
+const OrgTasksWorkflowPage = React.lazy(() => import('./pages/orgadmin/OrgTasksWorkflowPage').then(m => ({ default: m.OrgTasksWorkflowPage })));
+const OrgProductsPage = React.lazy(() => import('./pages/orgadmin/OrgProductsPage').then(m => ({ default: m.OrgProductsPage })));
+const OrgOrdersPurchasesPage = React.lazy(() => import('./pages/orgadmin/OrgOrdersPurchasesPage').then(m => ({ default: m.OrgOrdersPurchasesPage })));
+const OrgFinanceBillingPage = React.lazy(() => import('./pages/orgadmin/OrgFinanceBillingPage').then(m => ({ default: m.OrgFinanceBillingPage })));
+const OrgProfitCommissionPage = React.lazy(() => import('./pages/orgadmin/OrgProfitCommissionPage').then(m => ({ default: m.OrgProfitCommissionPage })));
+const OrgSupportTicketsPage = React.lazy(() => import('./pages/orgadmin/OrgSupportTicketsPage').then(m => ({ default: m.OrgSupportTicketsPage })));
+const OrgReportsAnalyticsPage = React.lazy(() => import('./pages/orgadmin/OrgReportsAnalyticsPage').then(m => ({ default: m.OrgReportsAnalyticsPage })));
+const OrgRealtimeActivityPage = React.lazy(() => import('./pages/orgadmin/OrgRealtimeActivityPage').then(m => ({ default: m.OrgRealtimeActivityPage })));
+const OrgDocumentsPage = React.lazy(() => import('./pages/orgadmin/OrgDocumentsPage').then(m => ({ default: m.OrgDocumentsPage })));
 
 // Department Manager 15 Responsibilities Pages
-import { DepartmentDashboardPage } from './pages/department/DepartmentDashboardPage';
-import { DeptEmployeesPage } from './pages/department/DeptEmployeesPage';
-import { DeptHierarchyPage } from './pages/department/DeptHierarchyPage';
-import { DeptAttendancePage } from './pages/department/DeptAttendancePage';
-import { DeptAssignmentsPage } from './pages/department/DeptAssignmentsPage';
-import { DeptTasksPage } from './pages/department/DeptTasksPage';
-import { DeptLeadsSalesPage } from './pages/department/DeptLeadsSalesPage';
-import { DeptCustomersPage } from './pages/department/DeptCustomersPage';
-import { DeptOrdersProductsPage } from './pages/department/DeptOrdersProductsPage';
-import { DeptPerformancePage } from './pages/department/DeptPerformancePage';
-import { DeptSupportTicketsPage } from './pages/department/DeptSupportTicketsPage';
-import { DeptReportsPage } from './pages/department/DeptReportsPage';
-import { DeptFinancePage } from './pages/department/DeptFinancePage';
-import { DeptDocumentsPage } from './pages/department/DeptDocumentsPage';
-import { DeptAuditLogsPage } from './pages/department/DeptAuditLogsPage';
+const DepartmentDashboardPage = React.lazy(() => import('./pages/department/DepartmentDashboardPage').then(m => ({ default: m.DepartmentDashboardPage })));
+const DeptEmployeesPage = React.lazy(() => import('./pages/department/DeptEmployeesPage').then(m => ({ default: m.DeptEmployeesPage })));
+const DeptHierarchyPage = React.lazy(() => import('./pages/department/DeptHierarchyPage').then(m => ({ default: m.DeptHierarchyPage })));
+const DeptAttendancePage = React.lazy(() => import('./pages/department/DeptAttendancePage').then(m => ({ default: m.DeptAttendancePage })));
+const DeptAssignmentsPage = React.lazy(() => import('./pages/department/DeptAssignmentsPage').then(m => ({ default: m.DeptAssignmentsPage })));
+const DeptTasksPage = React.lazy(() => import('./pages/department/DeptTasksPage').then(m => ({ default: m.DeptTasksPage })));
+const DeptLeadsSalesPage = React.lazy(() => import('./pages/department/DeptLeadsSalesPage').then(m => ({ default: m.DeptLeadsSalesPage })));
+const DeptCustomersPage = React.lazy(() => import('./pages/department/DeptCustomersPage').then(m => ({ default: m.DeptCustomersPage })));
+const DeptOrdersProductsPage = React.lazy(() => import('./pages/department/DeptOrdersProductsPage').then(m => ({ default: m.DeptOrdersProductsPage })));
+const DeptPerformancePage = React.lazy(() => import('./pages/department/DeptPerformancePage').then(m => ({ default: m.DeptPerformancePage })));
+const DeptSupportTicketsPage = React.lazy(() => import('./pages/department/DeptSupportTicketsPage').then(m => ({ default: m.DeptSupportTicketsPage })));
+const DeptReportsPage = React.lazy(() => import('./pages/department/DeptReportsPage').then(m => ({ default: m.DeptReportsPage })));
+const DeptFinancePage = React.lazy(() => import('./pages/department/DeptFinancePage').then(m => ({ default: m.DeptFinancePage })));
+const DeptDocumentsPage = React.lazy(() => import('./pages/department/DeptDocumentsPage').then(m => ({ default: m.DeptDocumentsPage })));
+const DeptAuditLogsPage = React.lazy(() => import('./pages/department/DeptAuditLogsPage').then(m => ({ default: m.DeptAuditLogsPage })));
 
 // Regional Manager 15 Modules Pages
-import { RegionalDashboardPage } from './pages/regional/RegionalDashboardPage';
-import { RegionalSalesCustomersPage } from './pages/regional/RegionalSalesCustomersPage';
-import { RegionalCustomerIntelligencePage } from './pages/regional/RegionalCustomerIntelligencePage';
-import { RegionalBranchesTerritoriesPage } from './pages/regional/RegionalBranchesTerritoriesPage';
-import { RegionalTargetsPlanningPage } from './pages/regional/RegionalTargetsPlanningPage';
-import { RegionalTeamsPerformancePage } from './pages/regional/RegionalTeamsPerformancePage';
-import { RegionalWorkforcePage } from './pages/regional/RegionalWorkforcePage';
-import { RegionalTicketsSupportPage } from './pages/regional/RegionalTicketsSupportPage';
-import { RegionalApprovalsPage } from './pages/regional/RegionalApprovalsPage';
-import { RegionalOperationsPage } from './pages/regional/RegionalOperationsPage';
-import { RegionalReportsPage } from './pages/regional/RegionalReportsPage';
-import { RegionalAIInsightsPage } from './pages/regional/RegionalAIInsightsPage';
-import { RegionalNotificationsPage } from './pages/regional/RegionalNotificationsPage';
-import { RegionalAuditPage } from './pages/regional/RegionalAuditPage';
-import { RegionalAdministrationPage } from './pages/regional/RegionalAdministrationPage';
+const RegionalDashboardPage = React.lazy(() => import('./pages/regional/RegionalDashboardPage').then(m => ({ default: m.RegionalDashboardPage })));
+const RegionalSalesCustomersPage = React.lazy(() => import('./pages/regional/RegionalSalesCustomersPage').then(m => ({ default: m.RegionalSalesCustomersPage })));
+const RegionalCustomerIntelligencePage = React.lazy(() => import('./pages/regional/RegionalCustomerIntelligencePage').then(m => ({ default: m.RegionalCustomerIntelligencePage })));
+const RegionalBranchesTerritoriesPage = React.lazy(() => import('./pages/regional/RegionalBranchesTerritoriesPage').then(m => ({ default: m.RegionalBranchesTerritoriesPage })));
+const RegionalTargetsPlanningPage = React.lazy(() => import('./pages/regional/RegionalTargetsPlanningPage').then(m => ({ default: m.RegionalTargetsPlanningPage })));
+const RegionalTeamsPerformancePage = React.lazy(() => import('./pages/regional/RegionalTeamsPerformancePage').then(m => ({ default: m.RegionalTeamsPerformancePage })));
+const RegionalWorkforcePage = React.lazy(() => import('./pages/regional/RegionalWorkforcePage').then(m => ({ default: m.RegionalWorkforcePage })));
+const RegionalTicketsSupportPage = React.lazy(() => import('./pages/regional/RegionalTicketsSupportPage').then(m => ({ default: m.RegionalTicketsSupportPage })));
+const RegionalApprovalsPage = React.lazy(() => import('./pages/regional/RegionalApprovalsPage').then(m => ({ default: m.RegionalApprovalsPage })));
+const RegionalOperationsPage = React.lazy(() => import('./pages/regional/RegionalOperationsPage').then(m => ({ default: m.RegionalOperationsPage })));
+const RegionalReportsPage = React.lazy(() => import('./pages/regional/RegionalReportsPage').then(m => ({ default: m.RegionalReportsPage })));
+const RegionalAIInsightsPage = React.lazy(() => import('./pages/regional/RegionalAIInsightsPage').then(m => ({ default: m.RegionalAIInsightsPage })));
+const RegionalNotificationsPage = React.lazy(() => import('./pages/regional/RegionalNotificationsPage').then(m => ({ default: m.RegionalNotificationsPage })));
+const RegionalAuditPage = React.lazy(() => import('./pages/regional/RegionalAuditPage').then(m => ({ default: m.RegionalAuditPage })));
+const RegionalAdministrationPage = React.lazy(() => import('./pages/regional/RegionalAdministrationPage').then(m => ({ default: m.RegionalAdministrationPage })));
 
 // Sales Manager 20 Modules Pages
-import { SalesDashboardPage } from './pages/sales/SalesDashboardPage';
-import { SalesLeadsPage } from './pages/sales/SalesLeadsPage';
-import { SalesOpportunitiesPage } from './pages/sales/SalesOpportunitiesPage';
-import { SalesDealsPage } from './pages/sales/SalesDealsPage';
-import { SalesCustomersPage } from './pages/sales/SalesCustomersPage';
-import { SalesTeamsPage } from './pages/sales/SalesTeamsPage';
-import { SalesTargetsPage } from './pages/sales/SalesTargetsPage';
-import { SalesPipelinePage } from './pages/sales/SalesPipelinePage';
-import { SalesPerformancePage } from './pages/sales/SalesPerformancePage';
-import { SalesApprovalsPage } from './pages/sales/SalesApprovalsPage';
-import { SalesQuotationsPage } from './pages/sales/SalesQuotationsPage';
-import { SalesFollowupsPage } from './pages/sales/SalesFollowupsPage';
-import { SalesReportsPage } from './pages/sales/SalesReportsPage';
-import { SalesForecastingPage } from './pages/sales/SalesForecastingPage';
-import { SalesEscalationsPage } from './pages/sales/SalesEscalationsPage';
-import { SalesNotificationsPage } from './pages/sales/SalesNotificationsPage';
-import { SalesAIInsightsPage } from './pages/sales/SalesAIInsightsPage';
-import { SalesPermissionsPage } from './pages/sales/SalesPermissionsPage';
-import { SalesActivitiesPage } from './pages/sales/SalesActivitiesPage';
-import { SalesAuditPage } from './pages/sales/SalesAuditPage';
+const SalesDashboardPage = React.lazy(() => import('./pages/sales/SalesDashboardPage').then(m => ({ default: m.SalesDashboardPage })));
+const SalesLeadsPage = React.lazy(() => import('./pages/sales/SalesLeadsPage').then(m => ({ default: m.SalesLeadsPage })));
+const SalesOpportunitiesPage = React.lazy(() => import('./pages/sales/SalesOpportunitiesPage').then(m => ({ default: m.SalesOpportunitiesPage })));
+const SalesDealsPage = React.lazy(() => import('./pages/sales/SalesDealsPage').then(m => ({ default: m.SalesDealsPage })));
+const SalesCustomersPage = React.lazy(() => import('./pages/sales/SalesCustomersPage').then(m => ({ default: m.SalesCustomersPage })));
+const SalesTeamsPage = React.lazy(() => import('./pages/sales/SalesTeamsPage').then(m => ({ default: m.SalesTeamsPage })));
+const SalesTargetsPage = React.lazy(() => import('./pages/sales/SalesTargetsPage').then(m => ({ default: m.SalesTargetsPage })));
+const SalesPipelinePage = React.lazy(() => import('./pages/sales/SalesPipelinePage').then(m => ({ default: m.SalesPipelinePage })));
+const SalesPerformancePage = React.lazy(() => import('./pages/sales/SalesPerformancePage').then(m => ({ default: m.SalesPerformancePage })));
+const SalesApprovalsPage = React.lazy(() => import('./pages/sales/SalesApprovalsPage').then(m => ({ default: m.SalesApprovalsPage })));
+const SalesQuotationsPage = React.lazy(() => import('./pages/sales/SalesQuotationsPage').then(m => ({ default: m.SalesQuotationsPage })));
+const SalesFollowupsPage = React.lazy(() => import('./pages/sales/SalesFollowupsPage').then(m => ({ default: m.SalesFollowupsPage })));
+const SalesReportsPage = React.lazy(() => import('./pages/sales/SalesReportsPage').then(m => ({ default: m.SalesReportsPage })));
+const SalesForecastingPage = React.lazy(() => import('./pages/sales/SalesForecastingPage').then(m => ({ default: m.SalesForecastingPage })));
+const SalesEscalationsPage = React.lazy(() => import('./pages/sales/SalesEscalationsPage').then(m => ({ default: m.SalesEscalationsPage })));
+const SalesNotificationsPage = React.lazy(() => import('./pages/sales/SalesNotificationsPage').then(m => ({ default: m.SalesNotificationsPage })));
+const SalesAIInsightsPage = React.lazy(() => import('./pages/sales/SalesAIInsightsPage').then(m => ({ default: m.SalesAIInsightsPage })));
+const SalesPermissionsPage = React.lazy(() => import('./pages/sales/SalesPermissionsPage').then(m => ({ default: m.SalesPermissionsPage })));
+const SalesActivitiesPage = React.lazy(() => import('./pages/sales/SalesActivitiesPage').then(m => ({ default: m.SalesActivitiesPage })));
+const SalesAuditPage = React.lazy(() => import('./pages/sales/SalesAuditPage').then(m => ({ default: m.SalesAuditPage })));
 
 // Team Lead / Team Manager 15 Modules Pages
-import { TeamOverviewPage } from './pages/team/TeamOverviewPage';
-import { TeamTasksPage } from './pages/team/TeamTasksPage';
-import { TeamLeadsOppsPage } from './pages/team/TeamLeadsOppsPage';
-import { TeamCustomersPage } from './pages/team/TeamCustomersPage';
-import { TeamTicketsPage } from './pages/team/TeamTicketsPage';
-import { TeamPerformancePage } from './pages/team/TeamPerformancePage';
-import { TeamReportsPage } from './pages/team/TeamReportsPage';
-import { TeamAIInsightsPage } from './pages/team/TeamAIInsightsPage';
-import { TeamNotificationsPage } from './pages/team/TeamNotificationsPage';
-import { TeamCalendarPage } from './pages/team/TeamCalendarPage';
-import { TeamWorkAssignmentPage } from './pages/team/TeamWorkAssignmentPage';
-import { TeamApprovalsPage } from './pages/team/TeamApprovalsPage';
-import { TeamCommunicationPage } from './pages/team/TeamCommunicationPage';
-import { TeamActivityAuditPage } from './pages/team/TeamActivityAuditPage';
-import { TeamDocumentsPage } from './pages/team/TeamDocumentsPage';
+const TeamOverviewPage = React.lazy(() => import('./pages/team/TeamOverviewPage').then(m => ({ default: m.TeamOverviewPage })));
+const TeamTasksPage = React.lazy(() => import('./pages/team/TeamTasksPage').then(m => ({ default: m.TeamTasksPage })));
+const TeamLeadsOppsPage = React.lazy(() => import('./pages/team/TeamLeadsOppsPage').then(m => ({ default: m.TeamLeadsOppsPage })));
+const TeamCustomersPage = React.lazy(() => import('./pages/team/TeamCustomersPage').then(m => ({ default: m.TeamCustomersPage })));
+const TeamTicketsPage = React.lazy(() => import('./pages/team/TeamTicketsPage').then(m => ({ default: m.TeamTicketsPage })));
+const TeamPerformancePage = React.lazy(() => import('./pages/team/TeamPerformancePage').then(m => ({ default: m.TeamPerformancePage })));
+const TeamReportsPage = React.lazy(() => import('./pages/team/TeamReportsPage').then(m => ({ default: m.TeamReportsPage })));
+const TeamAIInsightsPage = React.lazy(() => import('./pages/team/TeamAIInsightsPage').then(m => ({ default: m.TeamAIInsightsPage })));
+const TeamNotificationsPage = React.lazy(() => import('./pages/team/TeamNotificationsPage').then(m => ({ default: m.TeamNotificationsPage })));
+const TeamCalendarPage = React.lazy(() => import('./pages/team/TeamCalendarPage').then(m => ({ default: m.TeamCalendarPage })));
+const TeamWorkAssignmentPage = React.lazy(() => import('./pages/team/TeamWorkAssignmentPage').then(m => ({ default: m.TeamWorkAssignmentPage })));
+const TeamApprovalsPage = React.lazy(() => import('./pages/team/TeamApprovalsPage').then(m => ({ default: m.TeamApprovalsPage })));
+const TeamCommunicationPage = React.lazy(() => import('./pages/team/TeamCommunicationPage').then(m => ({ default: m.TeamCommunicationPage })));
+const TeamActivityAuditPage = React.lazy(() => import('./pages/team/TeamActivityAuditPage').then(m => ({ default: m.TeamActivityAuditPage })));
+const TeamDocumentsPage = React.lazy(() => import('./pages/team/TeamDocumentsPage').then(m => ({ default: m.TeamDocumentsPage })));
 
 // Sales Executive 20 Modules Pages
-import { SalesExecutiveDashboard } from './pages/dashboards/SalesExecutiveDashboard';
-import { ExecutiveCalendarPage } from './pages/executive/ExecutiveCalendarPage';
-import { ExecutivePipelinePage } from './pages/executive/ExecutivePipelinePage';
-import { ExecutiveContactsPage } from './pages/executive/ExecutiveContactsPage';
-import { ExecutiveQuotationsPage } from './pages/executive/ExecutiveQuotationsPage';
-import { ExecutiveActivitiesPage } from './pages/executive/ExecutiveActivitiesPage';
-import { ExecutiveCommunicationPage } from './pages/executive/ExecutiveCommunicationPage';
-import { ExecutiveDocumentsPage } from './pages/executive/ExecutiveDocumentsPage';
-import { ExecutivePerformancePage } from './pages/executive/ExecutivePerformancePage';
-import { ExecutiveHistoryPage } from './pages/executive/ExecutiveHistoryPage';
-import { ExecutiveProfilePage } from './pages/executive/ExecutiveProfilePage';
-import { ExecutivePermissionsPage } from './pages/executive/ExecutivePermissionsPage';
-import { ExecutiveLeadsPage } from './pages/executive/ExecutiveLeadsPage';
-import { ExecutiveDealsPage } from './pages/executive/ExecutiveDealsPage';
-import { ExecutiveCustomersPage } from './pages/executive/ExecutiveCustomersPage';
-import { ExecutiveTasksPage } from './pages/executive/ExecutiveTasksPage';
-import { ExecutiveTicketsPage } from './pages/executive/ExecutiveTicketsPage';
-import { ExecutiveReportsPage } from './pages/executive/ExecutiveReportsPage';
-import { ExecutiveAIAssistantPage } from './pages/executive/ExecutiveAIAssistantPage';
-import { ExecutiveNotificationsPage } from './pages/executive/ExecutiveNotificationsPage';
+const SalesExecutiveDashboard = React.lazy(() => import('./pages/dashboards/SalesExecutiveDashboard').then(m => ({ default: m.SalesExecutiveDashboard })));
+const ExecutiveCalendarPage = React.lazy(() => import('./pages/executive/ExecutiveCalendarPage').then(m => ({ default: m.ExecutiveCalendarPage })));
+const ExecutivePipelinePage = React.lazy(() => import('./pages/executive/ExecutivePipelinePage').then(m => ({ default: m.ExecutivePipelinePage })));
+const ExecutiveContactsPage = React.lazy(() => import('./pages/executive/ExecutiveContactsPage').then(m => ({ default: m.ExecutiveContactsPage })));
+const ExecutiveQuotationsPage = React.lazy(() => import('./pages/executive/ExecutiveQuotationsPage').then(m => ({ default: m.ExecutiveQuotationsPage })));
+const ExecutiveActivitiesPage = React.lazy(() => import('./pages/executive/ExecutiveActivitiesPage').then(m => ({ default: m.ExecutiveActivitiesPage })));
+const ExecutiveCommunicationPage = React.lazy(() => import('./pages/executive/ExecutiveCommunicationPage').then(m => ({ default: m.ExecutiveCommunicationPage })));
+const ExecutiveDocumentsPage = React.lazy(() => import('./pages/executive/ExecutiveDocumentsPage').then(m => ({ default: m.ExecutiveDocumentsPage })));
+const ExecutivePerformancePage = React.lazy(() => import('./pages/executive/ExecutivePerformancePage').then(m => ({ default: m.ExecutivePerformancePage })));
+const ExecutiveHistoryPage = React.lazy(() => import('./pages/executive/ExecutiveHistoryPage').then(m => ({ default: m.ExecutiveHistoryPage })));
+const ExecutiveProfilePage = React.lazy(() => import('./pages/executive/ExecutiveProfilePage').then(m => ({ default: m.ExecutiveProfilePage })));
+const ExecutivePermissionsPage = React.lazy(() => import('./pages/executive/ExecutivePermissionsPage').then(m => ({ default: m.ExecutivePermissionsPage })));
+const ExecutiveLeadsPage = React.lazy(() => import('./pages/executive/ExecutiveLeadsPage').then(m => ({ default: m.ExecutiveLeadsPage })));
+const ExecutiveDealsPage = React.lazy(() => import('./pages/executive/ExecutiveDealsPage').then(m => ({ default: m.ExecutiveDealsPage })));
+const ExecutiveCustomersPage = React.lazy(() => import('./pages/executive/ExecutiveCustomersPage').then(m => ({ default: m.ExecutiveCustomersPage })));
+const ExecutiveTasksPage = React.lazy(() => import('./pages/executive/ExecutiveTasksPage').then(m => ({ default: m.ExecutiveTasksPage })));
+const ExecutiveTicketsPage = React.lazy(() => import('./pages/executive/ExecutiveTicketsPage').then(m => ({ default: m.ExecutiveTicketsPage })));
+const ExecutiveReportsPage = React.lazy(() => import('./pages/executive/ExecutiveReportsPage').then(m => ({ default: m.ExecutiveReportsPage })));
+const ExecutiveAIAssistantPage = React.lazy(() => import('./pages/executive/ExecutiveAIAssistantPage').then(m => ({ default: m.ExecutiveAIAssistantPage })));
+const ExecutiveNotificationsPage = React.lazy(() => import('./pages/executive/ExecutiveNotificationsPage').then(m => ({ default: m.ExecutiveNotificationsPage })));
 
 // Customer Account & Customer 360 Pages
-import { CustomerAccountListPage } from './pages/customer/CustomerAccountListPage';
-import { Customer360WorkspacePage } from './pages/customer/Customer360WorkspacePage';
-import { AboutPage } from './pages/public/AboutPage';
-import { CareersPage } from './pages/public/CareersPage';
-import { PrivacyPage } from './pages/public/PrivacyPage';
-import { SupportDeskPage } from './pages/public/SupportDeskPage';
+const CustomerAccountListPage = React.lazy(() => import('./pages/customer/CustomerAccountListPage').then(m => ({ default: m.CustomerAccountListPage })));
+const Customer360WorkspacePage = React.lazy(() => import('./pages/customer/Customer360WorkspacePage').then(m => ({ default: m.Customer360WorkspacePage })));
+const AboutPage = React.lazy(() => import('./pages/public/AboutPage').then(m => ({ default: m.AboutPage })));
+const CareersPage = React.lazy(() => import('./pages/public/CareersPage').then(m => ({ default: m.CareersPage })));
+const PrivacyPage = React.lazy(() => import('./pages/public/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
+const SupportDeskPage = React.lazy(() => import('./pages/public/SupportDeskPage').then(m => ({ default: m.SupportDeskPage })));
 
 
 import { AccessRestricted } from './components/common/AccessRestricted';
@@ -334,7 +334,14 @@ const DynamicCustomerRedirect: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <Routes>
+    <React.Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#07111F]">
+          <div className="w-8 h-8 border-2 border-brand-blue border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <Routes>
       {/* Public Landing & Marketing */}
       <Route path="/" element={<LandingPage />} />
 
@@ -867,6 +874,7 @@ export const App: React.FC = () => {
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </React.Suspense>
   );
 };
 
