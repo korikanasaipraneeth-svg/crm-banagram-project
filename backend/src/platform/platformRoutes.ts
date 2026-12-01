@@ -101,7 +101,7 @@ platformRouter.get(['/', '/dashboard/overview', '/dashboard', '/overview'], asyn
 // ==============================================================================
 // 2. Organization Management
 // ==============================================================================
-platformRouter.get('/organizations', async (req: Request, res: Response) => {
+platformRouter.get(['/organizations', '/tenants'], async (req: Request, res: Response) => {
   try {
     const { search, status, tier } = req.query;
     const result = await PlatformService.getOrganizations({

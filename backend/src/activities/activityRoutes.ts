@@ -64,7 +64,21 @@ activityRouter.get('/', async (req: Request, res: Response) => {
       status: req.query.status ? String(req.query.status) : undefined,
       bucket: req.query.bucket ? String(req.query.bucket) : undefined,
     });
-    res.json({ success: true, data: items });
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 50)));
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const paged = hasPagination ? items.slice((page - 1) * limit, page * limit) : items;
+    res.json({
+      success: true,
+      data: paged,
+      total,
+      totalPages,
+      page,
+      limit,
+      pagination: { page, limit, total, totalPages },
+    });
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }

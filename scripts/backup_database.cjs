@@ -9,6 +9,7 @@ const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/arsp_crm';
 const BACKUP_DIR = path.resolve(__dirname, '../backups');

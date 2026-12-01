@@ -10,12 +10,12 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:5000';
 const TOTAL_REQUESTS = 1000;
 const CONCURRENCY = 25;
 
-async function executeWorker(endpoints, requestsPerWorker, latencies, statusCodes) {
+async function executeWorker(endpoints, requestsPerWorker, latencies, statusCodes, headers = {}) {
   for (let i = 0; i < requestsPerWorker; i++) {
     const url = endpoints[i % endpoints.length];
     const start = performance.now();
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { headers });
       const duration = performance.now() - start;
       latencies.push(duration);
       statusCodes[res.status] = (statusCodes[res.status] || 0) + 1;
@@ -56,11 +56,22 @@ async function runBenchmark() {
   const statusCodes = {};
   const requestsPerWorker = Math.floor(TOTAL_REQUESTS / CONCURRENCY);
 
+  // Authenticate as Platform Admin for protected /api/v1/observability/metrics
+  let authHeaders = {};
+  try {
+    const lr = await fetch(`${BASE_URL}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'diana.vance@arsp.internal', password: 'Password123!' }),
+    }).then(r => r.json());
+    if (lr?.token) authHeaders = { Authorization: `Bearer ${lr.token}` };
+  } catch {}
+
   const startTime = performance.now();
   const workers = [];
 
   for (let c = 0; c < CONCURRENCY; c++) {
-    workers.push(executeWorker(endpoints, requestsPerWorker, latencies, statusCodes));
+    workers.push(executeWorker(endpoints, requestsPerWorker, latencies, statusCodes, authHeaders));
   }
 
   await Promise.all(workers);

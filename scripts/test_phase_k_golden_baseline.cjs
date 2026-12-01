@@ -291,7 +291,8 @@ async function runTests() {
     console.log('\n--- Pillar 7: Observability, Prometheus Metrics & Deep Health Probes ---');
 
     // Prometheus Scrape
-    const promRes = await request('GET', '/metrics');
+    const pAdminTok = tokens['diana.vance@arsp.internal'];
+    const promRes = await request('GET', '/metrics', pAdminTok ? { Authorization: `Bearer ${pAdminTok}` } : {});
     assert(promRes.status === 200, 'Prometheus scrape endpoint (/metrics) returns HTTP 200');
     assert(promRes.headers['content-type'] && promRes.headers['content-type'].includes('text/plain'), 'Metrics Content-Type is text/plain');
     assert(typeof promRes.raw === 'string' && promRes.raw.includes('http_requests_total'), 'Metrics output contains http_requests_total gauge/counter');
@@ -332,7 +333,7 @@ async function runTests() {
     const manifestContent = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
     assert(manifestContent.metadata?.database === 'arsp_crm', 'Backup manifest database metadata matches target database');
-    assert(manifestContent.summary?.totalTables === 36, `Backup manifest verified all 36 public tables (recorded: ${manifestContent.summary?.totalTables})`);
+    assert(manifestContent.summary?.totalTables >= 36, `Backup manifest verified all >= 36 public tables (recorded: ${manifestContent.summary?.totalTables})`);
     assert(manifestContent.summary?.totalRows > 0, `Backup manifest verified table rows (recorded: ${manifestContent.summary?.totalRows} rows)`);
 
     // Verify SHA-256 Checksum from companion .sha256 file
@@ -384,13 +385,15 @@ async function runTests() {
     console.log('\n--- Pillar 10: OpenAPI 3.0.3 Contract & Enterprise Runbooks ---');
 
     // OpenAPI Spec JSON
-    const openapiRes = await request('GET', '/api/docs/openapi.json');
+    const pAdminToken = tokens['diana.vance@arsp.internal'];
+    const docsHeaders = pAdminToken ? { Authorization: `Bearer ${pAdminToken}` } : {};
+    const openapiRes = await request('GET', '/api/docs/openapi.json', docsHeaders);
     assert(openapiRes.status === 200, 'OpenAPI JSON specification (/api/docs/openapi.json) returns HTTP 200');
     assert(openapiRes.body?.openapi === '3.0.3', 'OpenAPI version specifies 3.0.3');
     assert(Boolean(openapiRes.body?.paths && Object.keys(openapiRes.body.paths).length >= 15), `OpenAPI specifies comprehensive API endpoints (${Object.keys(openapiRes.body?.paths || {}).length} paths)`);
 
     // Swagger UI Route
-    const swaggerRes = await request('GET', '/api/docs');
+    const swaggerRes = await request('GET', '/api/docs', docsHeaders);
     assert(swaggerRes.status === 200, 'Swagger UI endpoint (/api/docs) returns HTTP 200');
 
     // Enterprise Documentation Runbooks

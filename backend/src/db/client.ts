@@ -1,6 +1,9 @@
 import pg from 'pg';
+import { AsyncLocalStorage } from 'async_hooks';
 import { performance } from 'perf_hooks';
 const { Pool } = pg;
+
+export const tenantRequestContext = new AsyncLocalStorage<{ tenantId: string }>();
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -48,6 +51,28 @@ pool.on('error', (err, _client) => {
   console.error('[DB POOL ERROR] Unexpected idle client error:', err.message);
 });
 
+const rawPoolQuery = pool.query.bind(pool);
+const rawPoolConnect = pool.connect.bind(pool);
+(pool as any).query = async (...args: any[]) => {
+  const store = tenantRequestContext.getStore();
+  if (!store?.tenantId) {
+    return (rawPoolQuery as any)(...args);
+  }
+  const client = await rawPoolConnect();
+  try {
+    await client.query(
+      `SELECT set_config('app.current_tenant_id', $1, false), set_config('app.tenant_id', $1, false)`,
+      [store.tenantId]
+    );
+    return await (client.query as any)(...args);
+  } finally {
+    await client
+      .query(`SELECT set_config('app.current_tenant_id', '', false), set_config('app.tenant_id', '', false)`)
+      .catch(() => {});
+    client.release();
+  }
+};
+
 /**
  * Safely executes a transactional operation, ensuring the client is always released (D-06).
  */
@@ -55,6 +80,13 @@ export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const store = tenantRequestContext.getStore();
+    if (store?.tenantId) {
+      await client.query(
+        `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+        [store.tenantId]
+      );
+    }
     const result = await fn(client);
     await client.query('COMMIT');
     return result;

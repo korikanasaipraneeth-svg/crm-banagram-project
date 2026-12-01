@@ -61,6 +61,7 @@ async function main() {
     const openId = `deal-fc-open-${nowTag}`;
     testDealIds.push(wonId, lostId, openId);
 
+    await pool.query(`SELECT set_config('app.current_tenant_id', 'tenant-acme', false)`);
     const mgrUser = (await pool.query(`SELECT id, name FROM users WHERE email = 'sales.mgr@acme.com' LIMIT 1`)).rows[0];
     await pool.query(
       `INSERT INTO deals (id, organization_id, tenant_id, deal_number, title, customer_name, value, stage, status, win_probability, owner_id, owner_name, expected_close)

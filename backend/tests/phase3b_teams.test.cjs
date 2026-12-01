@@ -86,7 +86,8 @@ async function main() {
     })).status, 201);
     console.log('[PASS] Sales team created with 2 members');
 
-    // 4. Create 3 unassigned leads in DB
+    // 4. Create 3 unassigned leads in DB (set tenant RLS context for direct DB fixture)
+    await pool.query(`SELECT set_config('app.current_tenant_id', 'tenant-acme', false)`);
     for (let i = 1; i <= 3; i++) {
       const lid = `lead-tm-${Date.now()}-${i}`;
       await pool.query(

@@ -441,51 +441,54 @@ app.get(['/health/ready', '/api/health/ready', '/api/v1/health/ready'], async (r
   });
 });
 
-app.get(['/metrics', '/api/v1/observability/metrics', '/api/observability/metrics'], async (req: Request, res: Response) => {
-  const format = req.query.format as string;
-  const acceptHeader = req.headers['accept'] || '';
-  if (req.path === '/metrics' || format === 'prometheus' || acceptHeader.includes('text/plain')) {
-    res.setHeader('Content-Type', 'text/plain; version=0.0.4');
-    return res.send(ObservabilityService.getPrometheusMetrics());
+app.get(
+  ['/metrics', '/api/v1/observability/metrics', '/api/observability/metrics'],
+  authenticateToken,
+  requireRoles(UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN),
+  async (req: Request, res: Response) => {
+    const format = req.query.format as string;
+    const acceptHeader = req.headers['accept'] || '';
+    if (req.path === '/metrics' || format === 'prometheus' || acceptHeader.includes('text/plain')) {
+      res.setHeader('Content-Type', 'text/plain; version=0.0.4');
+      return res.send(ObservabilityService.getPrometheusMetrics());
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.json({
+      success: true,
+      data: ObservabilityService.getMetrics(),
+    });
   }
-  res.setHeader('Content-Type', 'application/json');
-  res.json({
-    success: true,
-    data: ObservabilityService.getMetrics(),
-  });
-});
+);
 
-app.get('/api/v1/observability/alerts', (req: Request, res: Response, next) => {
-  if (req.headers.authorization) {
-    return authenticateToken(req, res, () => res.json({ success: true, data: ALERT_RULES }));
-  }
-  const clientIp = req.socket?.remoteAddress || req.ip || '';
-  const isLocal = clientIp === '127.0.0.1' || clientIp === '::1' || clientIp === '::ffff:127.0.0.1' || process.env.NODE_ENV !== 'production';
-  if (isLocal) {
+app.get(
+  '/api/v1/observability/alerts',
+  authenticateToken,
+  requireRoles(UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN),
+  (req: Request, res: Response) => {
     return res.json({ success: true, data: ALERT_RULES });
   }
-  return authenticateToken(req, res, next);
-});
+);
 
-app.get('/api/v1/observability/cache', (req: Request, res: Response, next) => {
-  if (req.headers.authorization) {
-    return authenticateToken(req, res, () => res.json({ success: true, data: crmCache.getStats() }));
-  }
-  const clientIp = req.socket?.remoteAddress || req.ip || '';
-  const isLocal = clientIp === '127.0.0.1' || clientIp === '::1' || clientIp === '::ffff:127.0.0.1' || process.env.NODE_ENV !== 'production';
-  if (isLocal) {
+app.get(
+  '/api/v1/observability/cache',
+  authenticateToken,
+  requireRoles(UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN),
+  (req: Request, res: Response) => {
     return res.json({ success: true, data: crmCache.getStats() });
   }
-  return authenticateToken(req, res, next);
-});
+);
 
-// OpenAPI 3.0.3 Contract Documentation Endpoints (D1)
-app.get(['/api/docs/openapi.json', '/docs/openapi.json', '/openapi.json'], (req: Request, res: Response) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.json(openApiSpec);
-});
+// OpenAPI 3.0.3 Contract Documentation Endpoints (D1) — Protected by JWT Authentication
+app.get(
+  ['/api/docs/openapi.json', '/docs/openapi.json', '/openapi.json'],
+  authenticateToken,
+  (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.json(openApiSpec);
+  }
+);
 
-app.get(['/api/docs', '/docs'], (req: Request, res: Response) => {
+app.get(['/api/docs', '/docs'], authenticateToken, (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -1029,6 +1032,10 @@ app.post(['/api/v1/leads/:id/convert', '/api/leads/:id/convert'], async (req: Re
   try {
     await client.query('BEGIN');
     await client.query(
+      `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+      [user.tenantId]
+    );
+    await client.query(
       `INSERT INTO customers (id, tenant_id, organization_id, name, email, phone, company, status, owner_id) 
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [customerId, tenantId, tenantId, accountName, lead.email, lead.phone, accountName, 'Active', user.id]
@@ -1462,6 +1469,10 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
         const client = await pool.connect();
         try {
           await client.query('BEGIN');
+          await client.query(
+            `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+            [user.tenantId]
+          );
           await client.query(
             `INSERT INTO orders (id, tenant_id, organization_id, customer_id, deal_id, total_amount, status, owner_id)
              VALUES ($1, $2, $2, $3, $4, $5, $6, $7)
@@ -2021,6 +2032,10 @@ app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Requ
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+      [user.tenantId]
+    );
     const existing = await client.query(
       'SELECT id, organization_id, tenant_id, customer_id, order_id, amount, status FROM invoices WHERE id = $1 FOR UPDATE',
       [invoiceId]

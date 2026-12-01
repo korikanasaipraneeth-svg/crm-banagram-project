@@ -2105,9 +2105,8 @@ export class CustomerService {
   // ============================================================================
 
   public static async getOrders(accountId: string, organizationId: string) {
-    
     const res = await pool.query('SELECT * FROM orders WHERE organization_id = $1 AND customer_id = $2 ORDER BY created_at DESC', [organizationId, accountId]);
-    return res.rows.map(o => ({
+    const dbOrders = res.rows.map(o => ({
       id: o.id,
       organizationId: o.organization_id,
       accountId: o.customer_id,
@@ -2117,6 +2116,8 @@ export class CustomerService {
       totalAmount: o.total_amount,
       items: []
     }));
+    const seededOrders = memoryOrders.filter(o => o.accountId === accountId && (!o.organizationId || o.organizationId === organizationId));
+    return [...dbOrders, ...seededOrders];
   }
 
   public static async createOrder(accountId: string, payload: any, actor: any) {
