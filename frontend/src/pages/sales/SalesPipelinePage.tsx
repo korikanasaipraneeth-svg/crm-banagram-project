@@ -168,7 +168,7 @@ export const SalesPipelinePage: React.FC = () => {
             </span>
           </div>
           <h1 className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white mt-1">
-            Visual Sales Pipeline & Bottleneck Telemetry
+            Visual Sales Pipeline & Delay and Jam Telemetry
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Stage velocity, stagnation detection, proposal conversion funnels, and executive manager interventions.
