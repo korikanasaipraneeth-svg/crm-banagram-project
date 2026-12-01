@@ -1,108 +1,124 @@
 import React from 'react';
-import { ShieldCheck, Sparkles, Activity, Lock } from 'lucide-react';
 
 export interface AuthHeroPanelProps {
   variant: 'login' | 'signup';
 }
 
-const HIGHLIGHTS = {
-  login: [
-    {
-      icon: ShieldCheck,
-      title: 'Multi-Tenant RLS Isolation',
-      desc: 'Database-enforced tenant boundaries and role-scoped access.',
-    },
-    {
-      icon: Activity,
-      title: 'Real-Time Pipeline & Chatter',
-      desc: 'Instant SSE updates across deals, activities, and team notes.',
-    },
-    {
-      icon: Lock,
-      title: 'Enterprise Governance',
-      desc: 'Immutable audit trails, HITL approvals, and ABAC controls.',
-    },
-  ],
-  signup: [
-    {
-      icon: Sparkles,
-      title: 'Unified Revenue Workspace',
-      desc: 'Leads, opportunities, quotes, and Customer 360 in one platform.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Isolated Organization Tenant',
-      desc: 'Dedicated workspace provisioned with strict role permissions.',
-    },
-    {
-      icon: Activity,
-      title: 'Activity Plans & Forecasting',
-      desc: 'Automated follow-up sequences and weighted pipeline analytics.',
-    },
-  ],
+const HERO_CONTENT = {
+  login: {
+    line1: 'Simplify',
+    line2: 'management with',
+    accent: 'our dashboard.',
+    subtitle:
+      'Streamline your sales pipeline, autonomous AI agents, and Customer 360 operations from one unified workspace.',
+  },
+  signup: {
+    line1: 'Scale your',
+    line2: 'enterprise with',
+    accent: 'our CRM.',
+    subtitle:
+      'Set up your multi-tenant workspace with explainable AI lead scoring, automated pipelines, and role-based governance.',
+  },
 } as const;
 
 /**
  * Branded executive left-hand hero panel for Login and Signup pages.
  */
 export const AuthHeroPanel: React.FC<AuthHeroPanelProps> = ({ variant }) => {
-  const isLogin = variant === 'login';
-  const items = HIGHLIGHTS[variant];
+  const copy = HERO_CONTENT[variant];
 
   return (
     <aside
-      aria-label="ARSP CRM Platform Highlights"
-      className="flex h-full w-full flex-col justify-between rounded-[20px] bg-gradient-to-br from-[#0B1F3A] via-[#0F2A4E] to-[#071426] p-7 text-white shadow-inner"
+      aria-label="Tenant CRM Executive Overview"
+      className="relative flex h-full min-h-[440px] w-full flex-col justify-between overflow-hidden rounded-[20px] bg-gradient-to-br from-[#001538] via-[#003a7d] to-[#006be6] p-7 sm:p-8 text-white shadow-inner"
     >
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-blue font-heading text-lg font-extrabold text-white shadow-md">
-            A
-          </div>
-          <div>
-            <div className="font-heading text-base font-bold tracking-tight text-white">
-              ARSP CRM
-            </div>
-            <div className="text-[11px] font-medium uppercase tracking-wider text-cyan-300">
-              Enterprise Platform
-            </div>
-          </div>
-        </div>
+      {/* Subtle atmospheric glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-20 -bottom-20 h-72 w-72 rounded-full bg-[#22d3ee]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-16 top-12 h-56 w-56 rounded-full bg-[#3b82f6]/15 blur-3xl"
+      />
 
-        <div className="space-y-2.5 pt-2">
-          <h2 className="font-heading text-2xl font-bold leading-snug text-white">
-            {isLogin
-              ? 'Welcome back to your revenue command center.'
-              : 'Launch your enterprise CRM workspace in seconds.'}
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-200">
-            {isLogin
-              ? 'Sign in to manage pipelines, customer interactions, and team approvals with real-time precision.'
-              : 'Create your organization account with multi-tenant isolation, role governance, and full pipeline visibility.'}
-          </p>
-        </div>
+      {/* Headline & Subtitle */}
+      <div className="relative z-10 max-w-[310px] space-y-4 pt-1">
+        <h2 className="font-heading text-[28px] sm:text-[31px] font-extrabold leading-[1.15] tracking-tight text-white">
+          <span className="block">{copy.line1}</span>
+          <span className="block">{copy.line2}</span>
+          <span className="relative inline-block pb-2">
+            {copy.accent}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 14"
+              fill="none"
+              className="absolute -bottom-0.5 left-0 h-3 w-full"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M3 10.5C58 3.5 148 2.5 217 8.5"
+                stroke="#22D3EE"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+        </h2>
 
-        <ul className="space-y-4 pt-2">
-          {items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.title} className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-cyan-300">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">{item.title}</div>
-                  <div className="text-xs leading-relaxed text-slate-300">{item.desc}</div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <p className="text-[13px] leading-relaxed text-slate-200/90">
+          {copy.subtitle}
+        </p>
       </div>
 
-      <div className="mt-8 border-t border-white/10 pt-4 text-[11px] text-slate-300">
-        SOC2-Aligned Controls • PostgreSQL RLS • Real-Time SSE
+      {/* Bottom Executive Visual */}
+      <div className="relative z-10 mt-6 -mx-7 -mb-7 sm:-mx-8 sm:-mb-8 h-44 sm:h-48 overflow-hidden">
+        <img
+          src="/login-hero-bg.jpg"
+          alt="Tenant CRM Executive Partnership"
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.display = 'none';
+          }}
+          className="h-full w-full object-cover object-center opacity-85 mix-blend-luminosity"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#001d4a]/75 via-[#003a7d]/35 to-[#002963]"
+        />
       </div>
     </aside>
   );
 };
+
+/**
+ * Crisp inline vector brand mark replacing the missing /hrx-logo.png image.
+ */
+export const AuthBrandLogo: React.FC = () => (
+  <div className="inline-flex items-center gap-2.5 select-none">
+    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#002b6b] to-[#0073ea] text-white shadow-sm">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-4 w-4"
+      >
+        <path
+          d="M4 17L10 7L15 14L20 6"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="20" cy="6" r="2" fill="#22D3EE" />
+      </svg>
+    </div>
+    <div className="leading-tight">
+      <span className="block font-heading text-sm font-extrabold tracking-tight text-slate-900">
+        HRX <span className="text-[#0073ea]">Tech</span>
+      </span>
+      <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+        Solutions
+      </span>
+    </div>
+  </div>
+);

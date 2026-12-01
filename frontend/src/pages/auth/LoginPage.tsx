@@ -10,7 +10,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
-import { AuthHeroPanel } from '../../components/auth/AuthHeroPanel';
+import { AuthHeroPanel, AuthBrandLogo } from '../../components/auth/AuthHeroPanel';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -378,12 +378,8 @@ export const LoginPage: React.FC = () => {
           <div>
             {/* Top Row: HRX Logo & Discreet Live Gateway Status */}
             <div className="flex items-center justify-between gap-3 mb-5">
-              <Link to="/" className="shrink-0 group">
-                <img
-                  src="/hrx-logo.png"
-                  alt="HRX Tech Solutions"
-                  className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-                />
+              <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
+                <AuthBrandLogo />
               </Link>
               <div
                 title={

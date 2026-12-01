@@ -8,11 +8,10 @@ import {
   Check,
   Building2,
   Globe,
-  Calendar,
   Mail,
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
-import { AuthHeroPanel } from '../../components/auth/AuthHeroPanel';
+import { AuthHeroPanel, AuthBrandLogo } from '../../components/auth/AuthHeroPanel';
 
 export const SignupPage: React.FC = () => {
   const navigate = useNavigate();
@@ -154,12 +153,8 @@ export const SignupPage: React.FC = () => {
           <div>
             {/* Top Row: HRX Logo & Trial Pill */}
             <div className="flex items-center justify-between gap-3 mb-4">
-              <Link to="/" className="shrink-0 group">
-                <img
-                  src="/hrx-logo.png"
-                  alt="HRX Tech Solutions"
-                  className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-                />
+              <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
+                <AuthBrandLogo />
               </Link>
               <span className="text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-full select-none whitespace-nowrap">
                 30-day Free Enterprise Trial
@@ -272,11 +267,8 @@ export const SignupPage: React.FC = () => {
                     value={establishmentDate}
                     onChange={(e) => setEstablishmentDate(e.target.value)}
                     title="Company Establishment Date"
-                    className="w-full bg-[#F4F6F9] border border-slate-200/70 rounded-xl pl-3 pr-8 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0073ea] focus:bg-white focus:ring-2 focus:ring-[#0073ea]/15 transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]"
+                    className="w-full bg-[#F4F6F9] border border-slate-200/70 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0073ea] focus:bg-white focus:ring-2 focus:ring-[#0073ea]/15 transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]"
                   />
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                    <Calendar className="w-3.5 h-3.5" />
-                  </div>
                 </div>
               </div>
 
