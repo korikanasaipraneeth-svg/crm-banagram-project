@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
+import zlib from 'node:zlib';
 import cors from 'cors';
 import helmet from 'helmet';
 import { getDbStatus, pool, isDbOnline, setDbQueryListener } from './db/client.js';
@@ -245,6 +246,30 @@ app.use((req: Request, res: Response, next) => {
 const GLOBAL_BODY_LIMIT = process.env.GLOBAL_BODY_LIMIT || '2mb';
 app.use(express.json({ limit: GLOBAL_BODY_LIMIT }));
 app.use(express.urlencoded({ limit: GLOBAL_BODY_LIMIT, extended: true }));
+
+// Lightweight zero-dependency gzip compression for JSON/text API responses >= 1KB
+app.use((req: Request, res: Response, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip') || req.headers.accept?.includes('text/event-stream')) {
+    return next();
+  }
+  const origJson = res.json.bind(res);
+  res.json = ((body: any) => {
+    try {
+      const jsonStr = JSON.stringify(body);
+      if (jsonStr && Buffer.byteLength(jsonStr, 'utf8') >= 1024 && !res.headersSent) {
+        const compressed = zlib.gzipSync(jsonStr);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Length', String(compressed.length));
+        return res.send(compressed);
+      }
+    } catch (_) {}
+    return origJson(body);
+  }) as any;
+  next();
+});
 app.use(ObservabilityService.telemetryMiddleware);
 app.use(idempotencyMiddleware);
 
@@ -669,14 +694,16 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
       i++;
     }
 
-    const countResult = await pool.query(`SELECT COUNT(*) as count FROM leads ${whereClause}`, values);
-    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
-    const totalPages = Math.ceil(total / limit) || 1;
-
+    const countParams = [...values];
     const dataQuery = `SELECT * FROM leads ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
     values.push(limit, offset);
 
-    const result = await pool.query(dataQuery, values);
+    const [countResult, result] = await Promise.all([
+      pool.query(`SELECT COUNT(*) as count FROM leads ${whereClause}`, countParams),
+      pool.query(dataQuery, values),
+    ]);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
     const leads = result.rows.map(row => ({
       id: row.id,
       organizationId: row.organization_id || row.tenant_id,
@@ -1172,14 +1199,16 @@ app.get(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => 
       i++;
     }
 
-    const countResult = await pool.query(`SELECT COUNT(*) as count FROM deals ${whereClause}`, values);
-    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
-    const totalPages = Math.ceil(total / limit) || 1;
-
+    const countParams = [...values];
     const dataQuery = `SELECT * FROM deals ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
     values.push(limit, offset);
 
-    const result = await pool.query(dataQuery, values);
+    const [countResult, result] = await Promise.all([
+      pool.query(`SELECT COUNT(*) as count FROM deals ${whereClause}`, countParams),
+      pool.query(dataQuery, values),
+    ]);
+    const total = parseInt(countResult.rows[0]?.count, 10) || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
     const mappedDeals = result.rows.map(row => ({
       id: row.id,
       dealNumber: row.deal_number || row.id,
