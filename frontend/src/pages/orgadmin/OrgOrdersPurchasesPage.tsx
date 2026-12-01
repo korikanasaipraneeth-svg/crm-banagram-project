@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
 import { crmStorage } from '../../services/crmStorage';
 import { useCrmSync } from '../../hooks/useCrmSync';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import {
   ShoppingCart,
   CheckCircle2,
@@ -40,6 +41,7 @@ interface OrderItem {
 export const OrgOrdersPurchasesPage: React.FC = () => {
   const { tenantId: authTenantId, currentUser, isPlatformAdmin } = useAuth();
   const tenantId = currentUser?.organizationId || authTenantId || 'tenant-acme';
+  const { confirm, ConfirmDialogComponent } = useConfirmDialog();
 
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -142,8 +144,19 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
     setIsCreateModalOpen(false);
   };
 
-  const handleToggleFulfillment = (orderId: string, currentStatus: string) => {
+  const handleToggleFulfillment = async (orderId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'FULFILLED' || currentStatus === 'DELIVERED' ? 'PROCESSING' : 'FULFILLED';
+    const targetOrder = orders.find(o => o.id === orderId);
+    const confirmed = await confirm({
+      title: 'Cross-Verify Fulfillment Status Change',
+      description: `Confirm changing fulfillment status for order ${targetOrder?.orderNumber || orderId} (${targetOrder?.customerName || 'Customer'}) from "${currentStatus}" to "${nextStatus}"?`,
+      consequence: 'This will update the live order fulfillment state across the ledger.',
+      confirmLabel: `Confirm ${nextStatus}`,
+      cancelLabel: 'Cancel',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
+
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: nextStatus } : o));
     showToast(`Order fulfillment updated to ${nextStatus}.`);
     if (viewingOrder && viewingOrder.id === orderId) {
@@ -151,8 +164,19 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
     }
   };
 
-  const handleTogglePayment = (orderId: string, currentPayment: string) => {
+  const handleTogglePayment = async (orderId: string, currentPayment: string) => {
     const nextPayment = currentPayment === 'PAID' ? 'PENDING' : 'PAID';
+    const targetOrder = orders.find(o => o.id === orderId);
+    const confirmed = await confirm({
+      title: 'Cross-Verify Payment Status Change',
+      description: `Confirm changing payment status for order ${targetOrder?.orderNumber || orderId} ($${(targetOrder?.amount || 0).toLocaleString()}) from "${currentPayment}" to "${nextPayment}"?`,
+      consequence: 'This updates the billing & revenue recognition status for this order.',
+      confirmLabel: `Confirm ${nextPayment}`,
+      cancelLabel: 'Cancel',
+      variant: 'warning',
+    });
+    if (!confirmed) return;
+
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, paymentStatus: nextPayment } : o));
     showToast(`Order payment status updated to ${nextPayment}.`);
     if (viewingOrder && viewingOrder.id === orderId) {
@@ -574,6 +598,8 @@ export const OrgOrdersPurchasesPage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Cross-Verification Confirmation Dialog */}
+      {ConfirmDialogComponent}
     </div>
   );
 };
