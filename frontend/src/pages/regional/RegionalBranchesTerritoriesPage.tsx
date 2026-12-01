@@ -224,10 +224,10 @@ export const RegionalBranchesTerritoriesPage: React.FC = () => {
   };
 
   const filteredBranches = branches.filter(b =>
-    b.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.managerName.toLowerCase().includes(searchTerm.toLowerCase())
+    (b.name || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (b.code || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (b.location || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (b.managerName || '').toLowerCase().includes((searchTerm || '').toLowerCase())
   );
 
   return (

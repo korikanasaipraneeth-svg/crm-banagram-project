@@ -84,9 +84,9 @@ export const RegionalTicketsSupportPage: React.FC = () => {
 
   const summary = data?.summary || { totalTickets: 0, openTickets: 0, criticalTickets: 0, slaBreachRiskCount: 0 };
   const tickets = (data?.tickets || []).filter((t: any) =>
-    t.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.branch.toLowerCase().includes(searchTerm.toLowerCase())
+    (t.subject || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (t.customer || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (t.branch || '').toLowerCase().includes((searchTerm || '').toLowerCase())
   );
 
   return (

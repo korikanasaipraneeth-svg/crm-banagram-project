@@ -94,9 +94,9 @@ export const RegionalTeamsPerformancePage: React.FC = () => {
 
   const teams = data?.teams || [];
   const employees = (data?.employees || []).filter((e: any) =>
-    e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.team.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.branch.toLowerCase().includes(searchTerm.toLowerCase())
+    (e.name || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (e.team || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+    (e.branch || '').toLowerCase().includes((searchTerm || '').toLowerCase())
   );
 
   return (
