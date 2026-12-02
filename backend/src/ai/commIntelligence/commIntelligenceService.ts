@@ -589,39 +589,75 @@ export class CommIntelligenceService {
     requireDbOnline('commIntelligence.actOnFollowUp');
     assertInternalUser(user);
 
-    const rec = await withTenantTx(user.tenantId, async (client) => {
-      const r = await client.query(
-        `SELECT * FROM comm_followup_recommendations WHERE id = $1 AND tenant_id = $2`,
-        [recId, user.tenantId]
-      );
-      if (r.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Recommendation not found.' };
-      return r.rows[0];
-    });
-
-    let linkedActivityId: string | null = rec.linked_activity_id || null;
-    if (decision === 'ACCEPT' && !linkedActivityId && rec.entity_type && rec.entity_id) {
-      const act = await ActivityService.createActivity(user, {
-        entityType: rec.entity_type,
-        entityId: rec.entity_id,
-        activityType: 'follow_up',
-        summary: rec.action_title,
-        notes: `Communication Follow-Up accepted: ${rec.reason}`,
-        dueDate: rec.suggested_due_date || new Date(Date.now() + 86_400_000).toISOString(),
-        priority: rec.priority === 'HIGH' ? 'high' : rec.priority === 'LOW' ? 'low' : 'normal',
+    if (decision === 'ACCEPT') {
+      const claim = await withTenantTx(user.tenantId, async (client) => {
+        const claimed = await client.query(
+          `UPDATE comm_followup_recommendations
+           SET status = 'ACCEPTED', acted_by = $1, acted_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND tenant_id = $3 AND status = 'PENDING' AND linked_activity_id IS NULL
+           RETURNING *`,
+          [user.id, recId, user.tenantId]
+        );
+        if (claimed.rows.length > 0) return { won: true, row: claimed.rows[0] };
+        const cur = await client.query(
+          `SELECT * FROM comm_followup_recommendations WHERE id = $1 AND tenant_id = $2`,
+          [recId, user.tenantId]
+        );
+        if (cur.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Recommendation not found.' };
+        return { won: false, row: cur.rows[0] };
       });
-      linkedActivityId = act?.id || null;
+
+      if (!claim.won) {
+        return claim.row;
+      }
+
+      let linkedActivityId: string | null = null;
+      if (claim.row.entity_type && claim.row.entity_id) {
+        try {
+          const act = await ActivityService.createActivity(user, {
+            entityType: claim.row.entity_type,
+            entityId: claim.row.entity_id,
+            activityType: 'follow_up',
+            summary: claim.row.action_title,
+            notes: `Communication Follow-Up accepted: ${claim.row.reason}`,
+            dueDate: claim.row.suggested_due_date || new Date(Date.now() + 86_400_000).toISOString(),
+            priority: claim.row.priority === 'HIGH' ? 'high' : claim.row.priority === 'LOW' ? 'low' : 'normal',
+          });
+          linkedActivityId = act?.id || null;
+        } catch (err) {
+          await withTenantTx(user.tenantId, async (client) => {
+            await client.query(
+              `UPDATE comm_followup_recommendations SET status = 'PENDING' WHERE id = $1 AND tenant_id = $2`,
+              [recId, user.tenantId]
+            );
+          }).catch(() => {});
+          throw err;
+        }
+      }
+
+      return withTenantTx(user.tenantId, async (client) => {
+        const upd = await client.query(
+          `UPDATE comm_followup_recommendations
+           SET linked_activity_id = COALESCE($1, linked_activity_id)
+           WHERE id = $2 AND tenant_id = $3
+           RETURNING *`,
+          [linkedActivityId, recId, user.tenantId]
+        );
+        await writeCommAudit(client, user, claim.row.channel, recId, 'FOLLOWUP_ACCEPTED', { linkedActivityId });
+        return upd.rows[0];
+      });
     }
 
-    const nextStatus = decision === 'ACCEPT' ? 'ACCEPTED' : 'DISMISSED';
     return withTenantTx(user.tenantId, async (client) => {
       const upd = await client.query(
         `UPDATE comm_followup_recommendations
-         SET status = $1, linked_activity_id = COALESCE($2, linked_activity_id), acted_by = $3, acted_at = CURRENT_TIMESTAMP
-         WHERE id = $4 AND tenant_id = $5
+         SET status = 'DISMISSED', acted_by = $1, acted_at = CURRENT_TIMESTAMP
+         WHERE id = $2 AND tenant_id = $3
          RETURNING *`,
-        [nextStatus, linkedActivityId, user.id, recId, user.tenantId]
+        [user.id, recId, user.tenantId]
       );
-      await writeCommAudit(client, user, rec.channel, recId, `FOLLOWUP_${nextStatus}`, { linkedActivityId });
+      if (upd.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Recommendation not found.' };
+      await writeCommAudit(client, user, upd.rows[0].channel, recId, 'FOLLOWUP_DISMISSED', {});
       return upd.rows[0];
     });
   }

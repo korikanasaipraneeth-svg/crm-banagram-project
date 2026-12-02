@@ -584,35 +584,73 @@ export class SalesIntelligenceService {
     requireDbOnline('salesIntelligence.actOnSalesAction');
     assertInternalUser(user);
 
-    const rec = await withTenantTx(user.tenantId, async (client) => {
-      const r = await client.query(`SELECT * FROM sales_next_best_actions WHERE id = $1 AND tenant_id = $2`, [actionId, user.tenantId]);
-      if (r.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Action not found.' };
-      return r.rows[0];
-    });
-
-    let linkedActivityId: string | null = rec.linked_activity_id || null;
-    if (decision === 'ACCEPT' && !linkedActivityId && rec.deal_id) {
-      const act = await ActivityService.createActivity(user, {
-        entityType: 'deal',
-        entityId: rec.deal_id,
-        activityType: 'follow_up',
-        summary: rec.title,
-        notes: `Sales Intelligence action accepted: ${rec.reason}`,
-        dueDate: rec.suggested_due_date || new Date(Date.now() + 86_400_000).toISOString(),
-        priority: rec.priority === 'HIGH' ? 'high' : rec.priority === 'LOW' ? 'low' : 'normal',
+    if (decision === 'ACCEPT') {
+      const claim = await withTenantTx(user.tenantId, async (client) => {
+        const claimed = await client.query(
+          `UPDATE sales_next_best_actions
+           SET status = 'ACCEPTED', acted_by = $1, acted_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND tenant_id = $3 AND status = 'PENDING' AND linked_activity_id IS NULL
+           RETURNING *`,
+          [user.id, actionId, user.tenantId]
+        );
+        if (claimed.rows.length > 0) return { won: true, row: claimed.rows[0] };
+        const cur = await client.query(
+          `SELECT * FROM sales_next_best_actions WHERE id = $1 AND tenant_id = $2`,
+          [actionId, user.tenantId]
+        );
+        if (cur.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Action not found.' };
+        return { won: false, row: cur.rows[0] };
       });
-      linkedActivityId = act?.id || null;
+
+      if (!claim.won) {
+        return claim.row;
+      }
+
+      let linkedActivityId: string | null = null;
+      if (claim.row.deal_id) {
+        try {
+          const act = await ActivityService.createActivity(user, {
+            entityType: 'deal',
+            entityId: claim.row.deal_id,
+            activityType: 'follow_up',
+            summary: claim.row.title,
+            notes: `Sales Intelligence action accepted: ${claim.row.reason}`,
+            dueDate: claim.row.suggested_due_date || new Date(Date.now() + 86_400_000).toISOString(),
+            priority: claim.row.priority === 'HIGH' ? 'high' : claim.row.priority === 'LOW' ? 'low' : 'normal',
+          });
+          linkedActivityId = act?.id || null;
+        } catch (err) {
+          await withTenantTx(user.tenantId, async (client) => {
+            await client.query(
+              `UPDATE sales_next_best_actions SET status = 'PENDING' WHERE id = $1 AND tenant_id = $2`,
+              [actionId, user.tenantId]
+            );
+          }).catch(() => {});
+          throw err;
+        }
+      }
+
+      return withTenantTx(user.tenantId, async (client) => {
+        const upd = await client.query(
+          `UPDATE sales_next_best_actions
+           SET linked_activity_id = COALESCE($1, linked_activity_id)
+           WHERE id = $2 AND tenant_id = $3
+           RETURNING *`,
+          [linkedActivityId, actionId, user.tenantId]
+        );
+        return upd.rows[0];
+      });
     }
 
-    const nextStatus = decision === 'ACCEPT' ? 'ACCEPTED' : 'DISMISSED';
     return withTenantTx(user.tenantId, async (client) => {
       const upd = await client.query(
         `UPDATE sales_next_best_actions
-         SET status = $1, linked_activity_id = COALESCE($2, linked_activity_id), acted_by = $3, acted_at = CURRENT_TIMESTAMP
-         WHERE id = $4 AND tenant_id = $5
+         SET status = 'DISMISSED', acted_by = $1, acted_at = CURRENT_TIMESTAMP
+         WHERE id = $2 AND tenant_id = $3
          RETURNING *`,
-        [nextStatus, linkedActivityId, user.id, actionId, user.tenantId]
+        [user.id, actionId, user.tenantId]
       );
+      if (upd.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Action not found.' };
       return upd.rows[0];
     });
   }

@@ -82,6 +82,25 @@ export async function buildAuthorizedCommContext(
     const effEntityType = input.entityType || emails[0]?.entity_type;
     const effEntityId = input.entityId || emails[0]?.entity_id;
 
+    if (input.entityType && input.entityId) {
+      const tableMap: Record<string, string> = {
+        lead: 'leads',
+        contact: 'contacts',
+        customer: 'customers',
+        deal: 'deals',
+      };
+      const targetTable = tableMap[input.entityType];
+      if (targetTable) {
+        const ownRes = await client.query(
+          `SELECT id FROM ${targetTable} WHERE id = $1 AND (tenant_id = $2 OR organization_id = $2)`,
+          [input.entityId, user.tenantId]
+        );
+        if (ownRes.rows.length === 0) {
+          throw { status: 404, code: 'NOT_FOUND', message: `${input.entityType} record not found.` };
+        }
+      }
+    }
+
     if (effEntityType && effEntityId) {
       const [cRes, aRes] = await Promise.all([
         client.query(

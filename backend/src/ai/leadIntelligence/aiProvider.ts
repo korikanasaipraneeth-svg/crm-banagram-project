@@ -159,15 +159,18 @@ export async function executeStructuredAiCompletion(req: AiCompletionRequest): P
         ? testProviderOverride(req)
         : callOpenAiCompatible(req, cfg);
 
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
           const e: any = new Error('AI provider request timed out');
           e.code = 'AI_TIMEOUT';
           reject(e);
-        }, cfg.timeoutMs)
-      );
+        }, cfg.timeoutMs);
+      });
 
-      const out = await Promise.race([execPromise, timeoutPromise]);
+      const out = await Promise.race([execPromise, timeoutPromise]).finally(() => {
+        if (timeoutId) clearTimeout(timeoutId);
+      });
       let parsed: any;
       try {
         parsed = JSON.parse(out.rawText);
