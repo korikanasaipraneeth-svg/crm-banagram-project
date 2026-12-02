@@ -67,6 +67,15 @@ async function runBenchmark() {
     if (lr?.token) authHeaders = { Authorization: `Bearer ${lr.token}` };
   } catch {}
 
+  // Unmeasured warm-up (3 requests per worker across the 3 endpoints) to stabilize JIT and keep-alive sockets
+  const warmupLatencies = [];
+  const warmupStatuses = {};
+  await Promise.all(
+    Array.from({ length: CONCURRENCY }, () =>
+      executeWorker(endpoints, endpoints.length, warmupLatencies, warmupStatuses, authHeaders)
+    )
+  );
+
   const startTime = performance.now();
   const workers = [];
 

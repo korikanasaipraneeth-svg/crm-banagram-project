@@ -415,15 +415,15 @@ app.get(['/health', '/api/health', '/api/v1/health'], async (req: Request, res: 
 });
 
 app.get(['/health/live', '/api/health/live', '/api/v1/health/live'], async (req: Request, res: Response) => {
-  const metrics = ObservabilityService.getMetrics();
+  const liveStats = ObservabilityService.getLiveProcessStats();
   res.status(200).json({
     status: 'alive',
     service: 'arsp-crm-backend',
     timestamp: new Date().toISOString(),
-    uptimeSeconds: Math.floor(process.uptime()),
-    memoryRssMb: metrics.memoryUsageMb.rss,
-    heapUsedMb: metrics.memoryUsageMb.heapUsed,
-    eventLoopLagMs: metrics.eventLoopLagMs,
+    uptimeSeconds: liveStats.uptimeSeconds,
+    memoryRssMb: liveStats.memoryRssMb,
+    heapUsedMb: liveStats.heapUsedMb,
+    eventLoopLagMs: liveStats.eventLoopLagMs,
   });
 });
 
@@ -436,7 +436,8 @@ app.get(['/health/ready', '/api/health/ready', '/api/v1/health/ready'], async (r
       timestamp: new Date().toISOString(),
     });
   }
-  const dbStatus = await getDbStatus(true);
+  const forceFresh = req.query.fresh === 'true';
+  const dbStatus = await getDbStatus(forceFresh, 1000);
   if (!dbStatus.connected) {
     return res.status(503).json({
       status: 'unready',

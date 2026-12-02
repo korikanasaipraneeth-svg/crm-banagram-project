@@ -52,14 +52,66 @@ export interface TelemetryMetrics {
   eventLoopLagMs: number;
 }
 
-const latencySamples: number[] = [];
-const dbLatencySamples: number[] = [];
+/**
+ * Bounded O(1) circular ring buffer for numeric telemetry samples.
+ * Preserves oldest-to-newest ordering on read without exposing internal storage.
+ */
+export class SampleRingBuffer {
+  private readonly buffer: number[];
+  private head = 0;
+  private count = 0;
+
+  constructor(private readonly capacity: number) {
+    if (!Number.isInteger(capacity) || capacity <= 0) {
+      throw new Error('SampleRingBuffer capacity must be a positive integer');
+    }
+    this.buffer = new Array<number>(capacity);
+  }
+
+  push(value: number): void {
+    this.buffer[this.head] = value;
+    this.head = (this.head + 1) % this.capacity;
+    if (this.count < this.capacity) {
+      this.count++;
+    }
+  }
+
+  toArray(): number[] {
+    if (this.count === 0) return [];
+    if (this.count < this.capacity) {
+      return this.buffer.slice(0, this.count);
+    }
+    return this.buffer.slice(this.head, this.capacity).concat(this.buffer.slice(0, this.head));
+  }
+
+  get size(): number {
+    return this.count;
+  }
+
+  get maxCapacity(): number {
+    return this.capacity;
+  }
+
+  clear(): void {
+    this.head = 0;
+    this.count = 0;
+  }
+}
+
 const MAX_SAMPLES = 2000;
+const DEFAULT_SNAPSHOT_TTL_MS = 250;
+
+const latencySamples = new SampleRingBuffer(MAX_SAMPLES);
+const dbLatencySamples = new SampleRingBuffer(MAX_SAMPLES);
 
 let totalRequests = 0;
 let activeConnections = 0;
 let activeSseClients = 0;
 let slowQueriesTotal = 0;
+
+let snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
+let cachedSnapshot: TelemetryMetrics | null = null;
+let cachedSnapshotAt = 0;
 
 const statusCounts = {
   '2xx': 0,
@@ -98,9 +150,6 @@ export class ObservabilityService {
       const latencyMs = Number((diff[0] * 1e3 + diff[1] * 1e-6).toFixed(2));
 
       latencySamples.push(latencyMs);
-      if (latencySamples.length > MAX_SAMPLES) {
-        latencySamples.shift();
-      }
 
       const code = res.statusCode;
       if (code >= 200 && code < 300) statusCounts['2xx']++;
@@ -117,9 +166,6 @@ export class ObservabilityService {
    */
   static recordDbQuery(latencyMs: number, querySnippet?: string): void {
     dbLatencySamples.push(latencyMs);
-    if (dbLatencySamples.length > MAX_SAMPLES) {
-      dbLatencySamples.shift();
-    }
 
     if (latencyMs > 100) {
       slowQueriesTotal++;
@@ -137,7 +183,66 @@ export class ObservabilityService {
     activeSseClients = Math.max(0, activeSseClients + delta);
   }
 
-  private static summarizeSamples(samples: number[]): { p50: number; p95: number; p99: number; avg: number; min: number; max: number } {
+  private static cloneMetrics(m: TelemetryMetrics): TelemetryMetrics {
+    return {
+      uptimeSeconds: m.uptimeSeconds,
+      totalRequests: m.totalRequests,
+      activeConnections: m.activeConnections,
+      statusCodes: { ...m.statusCodes },
+      latencyMs: { ...m.latencyMs },
+      database: {
+        status: m.database.status,
+        slowQueriesTotal: m.database.slowQueriesTotal,
+        pool: { ...m.database.pool },
+        queryLatencyMs: { ...m.database.queryLatencyMs },
+      },
+      realtime: { ...m.realtime },
+      memoryUsageMb: { ...m.memoryUsageMb },
+      eventLoopLagMs: m.eventLoopLagMs,
+    };
+  }
+
+  /**
+   * Lightweight process liveness stats without sample-array sorting or DB calls.
+   */
+  static getLiveProcessStats(): {
+    uptimeSeconds: number;
+    memoryRssMb: number;
+    heapUsedMb: number;
+    eventLoopLagMs: number;
+  } {
+    const mem = process.memoryUsage();
+    return {
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryRssMb: Number((mem.rss / 1024 / 1024).toFixed(1)),
+      heapUsedMb: Number((mem.heapUsed / 1024 / 1024).toFixed(1)),
+      eventLoopLagMs: currentEventLoopLagMs,
+    };
+  }
+
+  static setSnapshotTtlMs(ttlMs: number): void {
+    snapshotTtlMs = Math.max(0, ttlMs);
+    cachedSnapshot = null;
+    cachedSnapshotAt = 0;
+  }
+
+  static resetForTesting(): void {
+    latencySamples.clear();
+    dbLatencySamples.clear();
+    totalRequests = 0;
+    activeConnections = 0;
+    activeSseClients = 0;
+    slowQueriesTotal = 0;
+    statusCounts['2xx'] = 0;
+    statusCounts['3xx'] = 0;
+    statusCounts['4xx'] = 0;
+    statusCounts['5xx'] = 0;
+    cachedSnapshot = null;
+    cachedSnapshotAt = 0;
+    snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
+  }
+
+  static summarizeSamples(samples: number[]): { p50: number; p95: number; p99: number; avg: number; min: number; max: number } {
     const len = samples.length;
     if (len === 0) return { p50: 0, p95: 0, p99: 0, avg: 0, min: 0, max: 0 };
     const sorted = [...samples].sort((a, b) => a - b);
@@ -158,15 +263,20 @@ export class ObservabilityService {
   }
 
   /**
-   * Generates real-time telemetry metrics JSON report.
+   * Generates real-time telemetry metrics JSON report with a short-lived snapshot cache (250ms).
    */
   static getMetrics(): TelemetryMetrics {
-    const { p50, p95, p99, avg, min, max } = this.summarizeSamples(latencySamples);
-    const { p50: dbP50, p95: dbP95, p99: dbP99, avg: dbAvg } = this.summarizeSamples(dbLatencySamples);
+    const now = Date.now();
+    if (snapshotTtlMs > 0 && cachedSnapshot && (now - cachedSnapshotAt) < snapshotTtlMs) {
+      return this.cloneMetrics(cachedSnapshot);
+    }
+
+    const { p50, p95, p99, avg, min, max } = this.summarizeSamples(latencySamples.toArray());
+    const { p50: dbP50, p95: dbP95, p99: dbP99, avg: dbAvg } = this.summarizeSamples(dbLatencySamples.toArray());
 
     const mem = process.memoryUsage();
 
-    return {
+    const snapshot: TelemetryMetrics = {
       uptimeSeconds: Math.floor(process.uptime()),
       totalRequests,
       activeConnections,
@@ -205,6 +315,13 @@ export class ObservabilityService {
       },
       eventLoopLagMs: currentEventLoopLagMs,
     };
+
+    if (snapshotTtlMs > 0) {
+      cachedSnapshot = snapshot;
+      cachedSnapshotAt = now;
+    }
+
+    return this.cloneMetrics(snapshot);
   }
 
   /**
