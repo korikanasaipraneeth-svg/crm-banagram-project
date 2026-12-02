@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
 import { AuthHeroPanel } from '../../components/auth/AuthHeroPanel';
+import { AuthCardNavbar } from '../../components/auth/AuthCardNavbar';
 import { EmailOtpVerification } from '../../components/auth/EmailOtpVerification';
 
 export const LoginPage: React.FC = () => {
@@ -438,38 +439,42 @@ export const LoginPage: React.FC = () => {
         {/* Right Column: Sign In Form */}
         <div className="p-5 sm:p-8 flex flex-col justify-between">
           <div>
-            {/* Top Row: HRX Logo & Discreet Live Gateway Status */}
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
-                <img
-                  src="/hrx-logo.png"
-                  alt="HRX Tech Solutions"
-                  className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-                />
-              </Link>
-              <div
-                title={
-                  serverStatus === 'online'
-                    ? `Authentication Gateway Live • ${serverLatencyMs ? `${serverLatencyMs}ms` : 'Connected'}`
-                    : serverStatus === 'checking'
-                      ? 'Connecting to Gateway...'
-                      : 'Gateway Offline (Click to retry)'
-                }
-                onClick={() => checkServerHealth(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200/70 text-[11px] font-medium text-slate-500 select-none shadow-2xs hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <span
-                  className={`w-2 h-2 rounded-full transition-all ${serverStatus === 'online'
-                    ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] animate-pulse'
-                    : serverStatus === 'checking'
-                      ? 'bg-amber-400 animate-ping'
-                      : 'bg-rose-400'
-                    }`}
-                />
-                <span className="text-[10.5px]">
-                  {serverStatus === 'online' ? 'Live' : serverStatus === 'checking' ? 'Connecting' : 'Offline'}
-                </span>
+            {/* Top Row: HRX Logo + Live Gateway Status & Right-End Card Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-5">
+              <div className="flex items-center gap-2 shrink-0">
+                <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
+                  <img
+                    src="/hrx-logo.png"
+                    alt="HRX Tech Solutions"
+                    className="h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+                  />
+                </Link>
+                <div
+                  title={
+                    serverStatus === 'online'
+                      ? `Authentication Gateway Live • ${serverLatencyMs ? `${serverLatencyMs}ms` : 'Connected'}`
+                      : serverStatus === 'checking'
+                        ? 'Connecting to Gateway...'
+                        : 'Gateway Offline (Click to retry)'
+                  }
+                  onClick={() => checkServerHealth(true)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200/70 text-[10px] font-medium text-slate-500 select-none hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full transition-all ${serverStatus === 'online'
+                      ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)] animate-pulse'
+                      : serverStatus === 'checking'
+                        ? 'bg-amber-400 animate-ping'
+                        : 'bg-rose-400'
+                      }`}
+                  />
+                  <span>
+                    {serverStatus === 'online' ? 'Live' : serverStatus === 'checking' ? 'Sync' : 'Offline'}
+                  </span>
+                </div>
               </div>
+
+              <AuthCardNavbar variant="login" />
             </div>
 
             {otpChallenge ? (

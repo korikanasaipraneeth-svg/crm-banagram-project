@@ -16,9 +16,10 @@ import {
   ExternalLink,
   Check,
   Command,
-  Menu
+  Menu,
+  ArrowLeft
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCRMRealtime } from '../../services/realtimeClient';
 import { useUniversalNotifications } from '../../hooks/useUniversalNotifications';
 
@@ -28,8 +29,26 @@ interface TopNavbarProps {
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSidebar }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser, switchRole, allDemoUsers, logout } = useAuth();
   const { isConnected, isConnecting, reconnect, lastEventId } = useCRMRealtime();
+
+  const hasInAppHistory =
+    typeof window !== 'undefined' &&
+    typeof window.history?.state?.idx === 'number' &&
+    window.history.state.idx > 0;
+  const isAtRootDashboard = location.pathname === '/app/dashboard' || location.pathname === '/';
+  const canGoBack = hasInAppHistory || !isAtRootDashboard;
+
+  const handleGoBack = () => {
+    if (!canGoBack) return;
+    if (hasInAppHistory) {
+      navigate(-1);
+    } else {
+      navigate('/app/dashboard');
+    }
+  };
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'unread' | 'all'>('unread');
@@ -66,10 +85,27 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         {/* Sidebar Toggle */}
         <button
           onClick={onToggleSidebar}
-          className="p-1.5 sm:p-2 mr-1.5 sm:mr-2 text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-surface-dark-elevated rounded-lg transition-colors focus:outline-none shrink-0"
+          className="p-1.5 sm:p-2 mr-1 text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated rounded-lg transition-colors focus:outline-none shrink-0"
           aria-label="Toggle Navigation Sidebar"
+          title="Toggle Navigation Sidebar"
         >
           <Menu className="w-5 h-5" />
+        </button>
+
+        {/* Page-to-Page Back Navigation Button */}
+        <button
+          type="button"
+          onClick={handleGoBack}
+          disabled={!canGoBack}
+          className={`p-1.5 sm:p-2 mr-1.5 sm:mr-2 rounded-lg transition-colors focus:outline-none shrink-0 ${
+            canGoBack
+              ? 'text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated cursor-pointer'
+              : 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+          }`}
+          aria-label="Go back to previous page"
+          title={canGoBack ? 'Go back to previous page' : 'No previous page'}
+        >
+          <ArrowLeft className="w-5 h-5" />
         </button>
 
         {/* 1. Left: Intelligent Search Bar */}
