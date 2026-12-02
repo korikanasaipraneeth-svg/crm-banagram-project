@@ -137,34 +137,32 @@ export class ObservabilityService {
     activeSseClients = Math.max(0, activeSseClients + delta);
   }
 
-  /**
-   * Calculates percentile latency from collected samples.
-   */
-  private static calculatePercentile(samples: number[], percentile: number): number {
-    if (samples.length === 0) return 0;
+  private static summarizeSamples(samples: number[]): { p50: number; p95: number; p99: number; avg: number; min: number; max: number } {
+    const len = samples.length;
+    if (len === 0) return { p50: 0, p95: 0, p99: 0, avg: 0, min: 0, max: 0 };
     const sorted = [...samples].sort((a, b) => a - b);
-    const index = Math.ceil((percentile / 100) * sorted.length) - 1;
-    return Number(sorted[Math.max(0, Math.min(index, sorted.length - 1))].toFixed(2));
+    const pick = (p: number) => {
+      const idx = Math.ceil((p / 100) * len) - 1;
+      return Number(sorted[Math.max(0, Math.min(idx, len - 1))].toFixed(2));
+    };
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += sorted[i];
+    return {
+      p50: pick(50),
+      p95: pick(95),
+      p99: pick(99),
+      avg: Number((sum / len).toFixed(2)),
+      min: sorted[0],
+      max: sorted[len - 1],
+    };
   }
 
   /**
    * Generates real-time telemetry metrics JSON report.
    */
   static getMetrics(): TelemetryMetrics {
-    const p50 = this.calculatePercentile(latencySamples, 50);
-    const p95 = this.calculatePercentile(latencySamples, 95);
-    const p99 = this.calculatePercentile(latencySamples, 99);
-
-    const sum = latencySamples.reduce((a, b) => a + b, 0);
-    const avg = latencySamples.length > 0 ? Number((sum / latencySamples.length).toFixed(2)) : 0;
-    const min = latencySamples.length > 0 ? Math.min(...latencySamples) : 0;
-    const max = latencySamples.length > 0 ? Math.max(...latencySamples) : 0;
-
-    const dbP50 = this.calculatePercentile(dbLatencySamples, 50);
-    const dbP95 = this.calculatePercentile(dbLatencySamples, 95);
-    const dbP99 = this.calculatePercentile(dbLatencySamples, 99);
-    const dbSum = dbLatencySamples.reduce((a, b) => a + b, 0);
-    const dbAvg = dbLatencySamples.length > 0 ? Number((dbSum / dbLatencySamples.length).toFixed(2)) : 0;
+    const { p50, p95, p99, avg, min, max } = this.summarizeSamples(latencySamples);
+    const { p50: dbP50, p95: dbP95, p99: dbP99, avg: dbAvg } = this.summarizeSamples(dbLatencySamples);
 
     const mem = process.memoryUsage();
 

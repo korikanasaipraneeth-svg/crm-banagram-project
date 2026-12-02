@@ -310,6 +310,10 @@ app.use('/api', createRateLimiter({ windowMs: 60 * 1000, max: process.env.NODE_E
 app.use((req: any, res: Response, next) => {
   const start = Date.now();
   res.on('finish', () => {
+    const p = req.path || '';
+    if (res.statusCode < 400 && (p.startsWith('/health') || p === '/metrics' || p === '/api/v1/observability/metrics' || p === '/api/observability/metrics')) {
+      return;
+    }
     const durationMs = Date.now() - start;
     const sanitizedUrl = req.originalUrl?.replace(/(password|token|secret|key|access_token|refresh_token|apiKey)=([^&]+)/gi, '$1=[REDACTED]');
     logger.info(`HTTP ${req.method} ${sanitizedUrl} ${res.statusCode} (${durationMs}ms)`, {
