@@ -5,6 +5,7 @@ import { CustomerInteraction } from '../../types/crm';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { InboundEmailPanel } from '../../components/email/InboundEmailPanel';
+import { CommunicationAssistantPanel } from '../../components/communications/CommunicationAssistantPanel';
 import {
   MessageSquare,
   PhoneCall,
@@ -23,7 +24,7 @@ export const CommunicationsPage: React.FC = () => {
   const [interactions, setInteractions] = useState<CustomerInteraction[]>(() =>
     crmStorage.getInteractions(tenantId, isPlatformAdmin)
   );
-  const [activeTab, setActiveTab] = useState<'interactions' | 'inbound_email'>('interactions');
+  const [activeTab, setActiveTab] = useState<'interactions' | 'inbound_email' | 'ai_assistant'>('interactions');
   const customers = crmStorage.getCustomers(tenantId, isPlatformAdmin);
 
   // New Log State
@@ -98,6 +99,13 @@ export const CommunicationsPage: React.FC = () => {
             >
               Inbound Email &amp; Ingestion
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai_assistant')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'ai_assistant' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              AI Reply &amp; Summary
+            </button>
           </div>
           {activeTab === 'interactions' && (
             <Button
@@ -114,6 +122,8 @@ export const CommunicationsPage: React.FC = () => {
 
       {activeTab === 'inbound_email' ? (
         <InboundEmailPanel />
+      ) : activeTab === 'ai_assistant' ? (
+        <CommunicationAssistantPanel />
       ) : (
         <>
 
