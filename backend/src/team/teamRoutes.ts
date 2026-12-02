@@ -185,7 +185,9 @@ teamRouter.get(['/leads-opportunities', '/leads', '/opportunities'], async (req:
   }
 });
 
-teamRouter.post('/leads/:id/reassign', async (req: Request, res: Response) => {
+const requireTeamLeadRoles = requireRoles('Team Lead', 'Team Manager', 'Sales Manager', 'Department Head', 'Regional Manager', 'Organization Admin', 'Platform Admin');
+
+teamRouter.post('/leads/:id/reassign', requireTeamLeadRoles, async (req: Request, res: Response) => {
   try {
     const { name } = (req as any).user;
     const { targetRepId } = req.body;
@@ -458,7 +460,7 @@ teamRouter.get(['/work-distribution', '/work-assignment', '/assignments'], async
   }
 });
 
-teamRouter.post('/work-distribution/rebalance', async (req: Request, res: Response) => {
+teamRouter.post('/work-distribution/rebalance', requireTeamLeadRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, name } = (req as any).user;
     const result = await TeamService.rebalanceWorkload(tenantId, name);
@@ -468,7 +470,7 @@ teamRouter.post('/work-distribution/rebalance', async (req: Request, res: Respon
   }
 });
 
-teamRouter.post('/work-distribution/auto-assign', async (req: Request, res: Response) => {
+teamRouter.post('/work-distribution/auto-assign', requireTeamLeadRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, name } = (req as any).user;
     const { enabled } = req.body;
@@ -492,7 +494,7 @@ teamRouter.get('/approvals', async (req: Request, res: Response) => {
   }
 });
 
-teamRouter.post('/approvals/:id/action', async (req: Request, res: Response) => {
+teamRouter.post('/approvals/:id/action', requireTeamLeadRoles, async (req: Request, res: Response) => {
   try {
     const { name } = (req as any).user;
     const { decision, notes } = req.body;

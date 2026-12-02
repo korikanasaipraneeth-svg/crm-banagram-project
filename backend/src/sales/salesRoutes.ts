@@ -102,7 +102,10 @@ salesRouter.post('/leads', async (req: Request, res: Response) => {
   }
 });
 
-salesRouter.post('/leads/:id/assign', async (req: Request, res: Response) => {
+const requireLeadAssignRoles = requireRoles('Team Lead', 'Team Manager', 'Sales Manager', 'Department Head', 'Regional Manager', 'Organization Admin', 'Platform Admin');
+const requireSalesManagerRoles = requireRoles('Sales Manager', 'Department Head', 'Regional Manager', 'Organization Admin', 'Platform Admin');
+
+salesRouter.post('/leads/:id/assign', requireLeadAssignRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, department, user } = req as any;
     const data = await SalesService.assignLead(
@@ -309,7 +312,7 @@ salesRouter.get('/targets', async (req: Request, res: Response) => {
   }
 });
 
-salesRouter.post('/targets', async (req: Request, res: Response) => {
+salesRouter.post('/targets', requireSalesManagerRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, department, user } = req as any;
     const data = await SalesService.createTarget(tenantId, department, req.body, user);
@@ -352,7 +355,7 @@ salesRouter.get('/approvals', async (req: Request, res: Response) => {
   }
 });
 
-salesRouter.post('/approvals/:id/action', async (req: Request, res: Response) => {
+salesRouter.post('/approvals/:id/action', requireSalesManagerRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, department, user } = req as any;
     const data = await SalesService.actionApproval(
@@ -390,7 +393,7 @@ salesRouter.post('/quotations', async (req: Request, res: Response) => {
   }
 });
 
-salesRouter.patch('/quotations/:id/discount', async (req: Request, res: Response) => {
+salesRouter.patch('/quotations/:id/discount', requireSalesManagerRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, department } = req as any;
     const { discountPct } = req.body;
@@ -525,7 +528,7 @@ salesRouter.get('/escalations', async (req: Request, res: Response) => {
   }
 });
 
-salesRouter.post('/escalations/:id/resolve', async (req: Request, res: Response) => {
+salesRouter.post('/escalations/:id/resolve', requireSalesManagerRoles, async (req: Request, res: Response) => {
   try {
     const { tenantId, department, user } = req as any;
     const data = await SalesService.resolveEscalation(tenantId, department, req.params.id as string, user);
