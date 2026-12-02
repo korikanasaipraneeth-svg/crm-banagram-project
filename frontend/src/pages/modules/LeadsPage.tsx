@@ -544,7 +544,15 @@ export const LeadsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-border-dark/60">
-              {paginatedLeads.length === 0 ? (
+              {isLoading && leads.length === 0 ? (
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={`skeleton-${idx}`} className="animate-pulse">
+                    <td colSpan={leadColumns.filter(c => isColVisible(c.id)).length} className="py-4 px-4">
+                      <div className="h-5 bg-slate-100 dark:bg-slate-800/70 rounded w-full" />
+                    </td>
+                  </tr>
+                ))
+              ) : paginatedLeads.length === 0 ? (
                 <tr>
                   <td
                     colSpan={leadColumns.filter(c => isColVisible(c.id)).length}

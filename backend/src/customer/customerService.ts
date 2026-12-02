@@ -1683,12 +1683,35 @@ export class CustomerService {
     if (filterOwnerId) {
       accounts = accounts.filter(a => a.ownerId === filterOwnerId);
     }
+    const [allOrgOrders, allOrgTickets] = await Promise.all([
+      crmDataCore.getOrders({ organizationId }),
+      crmDataCore.getTickets({ organizationId }),
+    ]);
+
+    const ordersByAccount = new Map<string, any[]>();
+    for (const o of allOrgOrders) {
+      const key = o.accountId || o.customerId;
+      if (!key) continue;
+      const list = ordersByAccount.get(key) || [];
+      list.push(o);
+      ordersByAccount.set(key, list);
+    }
+
+    const ticketsByAccount = new Map<string, any[]>();
+    for (const t of allOrgTickets) {
+      const key = t.accountId || t.customerId;
+      if (!key) continue;
+      const list = ticketsByAccount.get(key) || [];
+      list.push(t);
+      ticketsByAccount.set(key, list);
+    }
+
     return Promise.all(accounts.map(async acc => {
       const health = await this.calculateHealth(acc.id, organizationId);
-      const orders = (await crmDataCore.getOrders({ organizationId, accountId: acc.id })).concat(memoryOrders.filter(o => o.accountId === acc.id));
+      const orders = (ordersByAccount.get(acc.id) || []).concat(memoryOrders.filter(o => o.accountId === acc.id));
       const openOrders = orders.filter(o => o.status !== 'Fulfilled' && o.status !== 'Cancelled');
       const subs = memorySubscriptions.filter(s => s.accountId === acc.id && s.status === 'Active');
-      const tickets = (await crmDataCore.getTickets({ organizationId, accountId: acc.id })).concat(memoryTickets.filter(t => t.accountId === acc.id));
+      const tickets = (ticketsByAccount.get(acc.id) || []).concat(memoryTickets.filter(t => t.accountId === acc.id));
       const openTickets = tickets.filter(t => t.status !== 'Closed' && t.status !== 'Resolved');
       return {
         ...acc,

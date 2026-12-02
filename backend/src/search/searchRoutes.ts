@@ -38,7 +38,7 @@ export interface SearchResultItem {
 }
 
 searchRouter.get('/', async (req: Request, res: Response) => {
-  const user = extractSecurityContext(req);
+  const user = (req as any).user || extractSecurityContext(req);
   if (!user) {
     return res.status(401).json({ success: false, error: 'Unauthorized: Authentication required.' });
   }
@@ -104,10 +104,11 @@ searchRouter.get('/', async (req: Request, res: Response) => {
     effectiveRole === 'Regional Manager' ? '/app/regional/workforce' :
     '/app/org/workforce';
 
-  const results: SearchResultItem[] = [];
   const searchPattern = `%${q}%`;
 
   try {
+    const queryTasks: Promise<SearchResultItem[]>[] = [];
+
     // 1. LEADS (Internal staff only)
     if (!isCustomer && (category === 'ALL' || category === 'LEAD' || category === 'LEADS')) {
       const leadSql = q
@@ -124,29 +125,30 @@ searchRouter.get('/', async (req: Request, res: Response) => {
            LIMIT $2`;
 
       const leadParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
-      const leadRes = await pool.query(leadSql, leadParams);
-
-      for (const row of leadRes.rows) {
-        const contact = row.contact_person || row.name || '';
-        const title = row.company || contact || 'Lead Record';
-        const subtitle = contact && row.company ? `${contact} • ${row.company}` : contact || row.email || 'Lead Contact';
-        const details = `Email: ${row.email || 'N/A'} • AI Score: ${row.score || 0}/100 • Status: ${row.status || 'New'}`;
-
-        results.push({
-          id: `lead-${row.id}`,
-          type: 'LEAD',
-          typeLabel: 'Lead',
-          title,
-          subtitle,
-          details,
-          status: row.status || 'New',
-          badge: row.status || 'New',
-          badgeVariant: 'blue',
-          targetUrl: `${leadRoute}?id=${row.id}`,
-          entityId: row.id,
-          createdAt: row.created_at,
-        });
-      }
+      queryTasks.push(
+        pool.query(leadSql, leadParams).then((leadRes) =>
+          leadRes.rows.map((row) => {
+            const contact = row.contact_person || row.name || '';
+            const title = row.company || contact || 'Lead Record';
+            const subtitle = contact && row.company ? `${contact} • ${row.company}` : contact || row.email || 'Lead Contact';
+            const details = `Email: ${row.email || 'N/A'} • AI Score: ${row.score || 0}/100 • Status: ${row.status || 'New'}`;
+            return {
+              id: `lead-${row.id}`,
+              type: 'LEAD' as const,
+              typeLabel: 'Lead',
+              title,
+              subtitle,
+              details,
+              status: row.status || 'New',
+              badge: row.status || 'New',
+              badgeVariant: 'blue',
+              targetUrl: `${leadRoute}?id=${row.id}`,
+              entityId: row.id,
+              createdAt: row.created_at,
+            };
+          })
+        )
+      );
     }
 
     // 2. CUSTOMERS (Scoped to customerId if Customer role)
@@ -188,28 +190,30 @@ searchRouter.get('/', async (req: Request, res: Response) => {
       }
 
       if (custSql) {
-        const custRes = await pool.query(custSql, custParams);
-        for (const row of custRes.rows) {
-          const title = row.name || row.company || 'Customer Account';
-          const subtitle = `${row.company || row.name}${row.industry ? ` • ${row.industry}` : ''}`;
-          const arrNum = Number(row.arr || 0);
-          const details = `ARR: $${arrNum.toLocaleString()} • Health: ${row.health_score || 90}% • Status: ${row.status || 'Active'}`;
-
-          results.push({
-            id: `cust-${row.id}`,
-            type: 'CUSTOMER',
-            typeLabel: 'Customer',
-            title,
-            subtitle,
-            details,
-            status: row.status || 'Active',
-            badge: row.status || 'Active',
-            badgeVariant: 'emerald',
-            targetUrl: `/app/customers/${row.id}`,
-            entityId: row.id,
-            createdAt: row.created_at,
-          });
-        }
+        queryTasks.push(
+          pool.query(custSql, custParams).then((custRes) =>
+            custRes.rows.map((row) => {
+              const title = row.name || row.company || 'Customer Account';
+              const subtitle = `${row.company || row.name}${row.industry ? ` • ${row.industry}` : ''}`;
+              const arrNum = Number(row.arr || 0);
+              const details = `ARR: $${arrNum.toLocaleString()} • Health: ${row.health_score || 90}% • Status: ${row.status || 'Active'}`;
+              return {
+                id: `cust-${row.id}`,
+                type: 'CUSTOMER' as const,
+                typeLabel: 'Customer',
+                title,
+                subtitle,
+                details,
+                status: row.status || 'Active',
+                badge: row.status || 'Active',
+                badgeVariant: 'emerald',
+                targetUrl: `/app/customers/${row.id}`,
+                entityId: row.id,
+                createdAt: row.created_at,
+              };
+            })
+          )
+        );
       }
     }
 
@@ -229,29 +233,30 @@ searchRouter.get('/', async (req: Request, res: Response) => {
            LIMIT $2`;
 
       const dealParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
-      const dealRes = await pool.query(dealSql, dealParams);
-
-      for (const row of dealRes.rows) {
-        const dealVal = Number(row.value || 0);
-        const title = row.title || 'Enterprise Deal';
-        const subtitle = `Account: ${row.customer_name || 'Client'} • Stage: ${row.stage || 'Discovery'}`;
-        const details = `Value: $${dealVal.toLocaleString()} • Win Probability: ${row.win_probability || 70}% • Risk: ${row.risk_score || 15}/100`;
-
-        results.push({
-          id: `deal-${row.id}`,
-          type: 'DEAL',
-          typeLabel: 'Deal',
-          title,
-          subtitle,
-          details,
-          status: row.stage || row.status || 'Active',
-          badge: `$${dealVal.toLocaleString()}`,
-          badgeVariant: 'amber',
-          targetUrl: `${dealRoute}?id=${row.id}`,
-          entityId: row.id,
-          createdAt: row.created_at,
-        });
-      }
+      queryTasks.push(
+        pool.query(dealSql, dealParams).then((dealRes) =>
+          dealRes.rows.map((row) => {
+            const dealVal = Number(row.value || 0);
+            const title = row.title || 'Enterprise Deal';
+            const subtitle = `Account: ${row.customer_name || 'Client'} • Stage: ${row.stage || 'Discovery'}`;
+            const details = `Value: $${dealVal.toLocaleString()} • Win Probability: ${row.win_probability || 70}% • Risk: ${row.risk_score || 15}/100`;
+            return {
+              id: `deal-${row.id}`,
+              type: 'DEAL' as const,
+              typeLabel: 'Deal',
+              title,
+              subtitle,
+              details,
+              status: row.stage || row.status || 'Active',
+              badge: `$${dealVal.toLocaleString()}`,
+              badgeVariant: 'amber',
+              targetUrl: `${dealRoute}?id=${row.id}`,
+              entityId: row.id,
+              createdAt: row.created_at,
+            };
+          })
+        )
+      );
     }
 
     // 4. TICKETS (Scoped if customer)
@@ -295,27 +300,29 @@ searchRouter.get('/', async (req: Request, res: Response) => {
       }
 
       if (tktSql) {
-        const tktRes = await pool.query(tktSql, tktParams);
-        for (const row of tktRes.rows) {
-          const title = `${row.id}: ${row.subject}`;
-          const subtitle = `Priority: ${row.priority || 'Medium'} • Status: ${row.status || 'Open'}`;
-          const details = `${row.description ? row.description.slice(0, 80) : 'Support ticket case'}...`;
-
-          results.push({
-            id: `tkt-${row.id}`,
-            type: 'TICKET',
-            typeLabel: 'Ticket',
-            title,
-            subtitle,
-            details,
-            status: row.status || 'Open',
-            badge: row.priority || 'Medium',
-            badgeVariant: 'rose',
-            targetUrl: `${ticketRoute}?id=${row.id}`,
-            entityId: row.id,
-            createdAt: row.created_at,
-          });
-        }
+        queryTasks.push(
+          pool.query(tktSql, tktParams).then((tktRes) =>
+            tktRes.rows.map((row) => {
+              const title = `${row.id}: ${row.subject}`;
+              const subtitle = `Priority: ${row.priority || 'Medium'} • Status: ${row.status || 'Open'}`;
+              const details = `${row.description ? row.description.slice(0, 80) : 'Support ticket case'}...`;
+              return {
+                id: `tkt-${row.id}`,
+                type: 'TICKET' as const,
+                typeLabel: 'Ticket',
+                title,
+                subtitle,
+                details,
+                status: row.status || 'Open',
+                badge: row.priority || 'Medium',
+                badgeVariant: 'rose',
+                targetUrl: `${ticketRoute}?id=${row.id}`,
+                entityId: row.id,
+                createdAt: row.created_at,
+              };
+            })
+          )
+        );
       }
     }
 
@@ -335,28 +342,29 @@ searchRouter.get('/', async (req: Request, res: Response) => {
            LIMIT $2`;
 
       const taskParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
-      const taskRes = await pool.query(taskSql, taskParams);
-
-      for (const row of taskRes.rows) {
-        const title = row.title || 'CRM Operational Task';
-        const subtitle = `Assignee: ${row.assignee_name || 'Unassigned'}${row.due_date ? ` • Due: ${new Date(row.due_date).toLocaleDateString()}` : ''}`;
-        const details = `Priority: ${row.priority || 'Normal'} • Status: ${row.status || 'Pending'} • Entity: ${row.related_entity || 'General'}`;
-
-        results.push({
-          id: `tsk-${row.id}`,
-          type: 'TASK',
-          typeLabel: 'Task',
-          title,
-          subtitle,
-          details,
-          status: row.status || 'Pending',
-          badge: row.priority || 'Normal',
-          badgeVariant: 'purple',
-          targetUrl: `${taskRoute}?id=${row.id}`,
-          entityId: row.id,
-          createdAt: row.created_at,
-        });
-      }
+      queryTasks.push(
+        pool.query(taskSql, taskParams).then((taskRes) =>
+          taskRes.rows.map((row) => {
+            const title = row.title || 'CRM Operational Task';
+            const subtitle = `Assignee: ${row.assignee_name || 'Unassigned'}${row.due_date ? ` • Due: ${new Date(row.due_date).toLocaleDateString()}` : ''}`;
+            const details = `Priority: ${row.priority || 'Normal'} • Status: ${row.status || 'Pending'} • Entity: ${row.related_entity || 'General'}`;
+            return {
+              id: `tsk-${row.id}`,
+              type: 'TASK' as const,
+              typeLabel: 'Task',
+              title,
+              subtitle,
+              details,
+              status: row.status || 'Pending',
+              badge: row.priority || 'Normal',
+              badgeVariant: 'purple',
+              targetUrl: `${taskRoute}?id=${row.id}`,
+              entityId: row.id,
+              createdAt: row.created_at,
+            };
+          })
+        )
+      );
     }
 
     // 6. USERS / WORKFORCE (Internal staff only)
@@ -375,29 +383,28 @@ searchRouter.get('/', async (req: Request, res: Response) => {
            LIMIT $2`;
 
       const userParams = q ? [tenantId, searchPattern, limit] : [tenantId, Math.min(limit, 5)];
-      const userRes = await pool.query(userSql, userParams);
-
-      for (const row of userRes.rows) {
-        const title = row.name;
-        const subtitle = `${row.role} • ${row.department || 'Enterprise CRM'}`;
-        const details = `Email: ${row.email} • Status: ${row.status || 'Active'}`;
-
-        results.push({
-          id: `usr-${row.id}`,
-          type: 'EMPLOYEE',
-          typeLabel: 'Employee',
-          title,
-          subtitle,
-          details,
-          status: row.status || 'Active',
-          badge: row.role,
-          badgeVariant: 'cyan',
-          targetUrl: `${userRoute}?id=${row.id}`,
-          entityId: row.id,
-          createdAt: row.created_at,
-        });
-      }
+      queryTasks.push(
+        pool.query(userSql, userParams).then((userRes) =>
+          userRes.rows.map((row) => ({
+            id: `usr-${row.id}`,
+            type: 'EMPLOYEE' as const,
+            typeLabel: 'Employee',
+            title: row.name,
+            subtitle: `${row.role} • ${row.department || 'Enterprise CRM'}`,
+            details: `Email: ${row.email} • Status: ${row.status || 'Active'}`,
+            status: row.status || 'Active',
+            badge: row.role,
+            badgeVariant: 'cyan',
+            targetUrl: `${userRoute}?id=${row.id}`,
+            entityId: row.id,
+            createdAt: row.created_at,
+          }))
+        )
+      );
     }
+
+    const groupedResults = await Promise.all(queryTasks);
+    const results: SearchResultItem[] = groupedResults.flat();
 
     // Deduplicate records by unique stable entity id
     const uniqueMap = new Map<string, SearchResultItem>();

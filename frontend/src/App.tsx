@@ -2,18 +2,57 @@ import React, { useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { normalizeRole, isCustomerRole } from './utils/roleUtils';
-import { TopNavbar } from './components/navigation/TopNavbar';
-import { RoleSidebar } from './components/navigation/RoleSidebar';
-import { CompactGlobalSearch } from './components/search/CompactGlobalSearch';
-import { NLQueryModal } from './components/ai/NLQueryModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+
+/**
+ * Resilient React.lazy wrapper that retries transient dynamic import failures
+ * (e.g. Vite HMR ?t= cache invalidation or stale chunk hash after deploy).
+ */
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return React.lazy(async () => {
+    try {
+      const mod = await factory();
+      try { sessionStorage.removeItem('arsp_chunk_reload'); } catch {}
+      return mod;
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      const isChunkError =
+        msg.includes('Failed to fetch dynamically imported module') ||
+        msg.includes('Importing a module script failed') ||
+        msg.includes('Loading chunk');
+      if (isChunkError) {
+        try {
+          await new Promise((r) => setTimeout(r, 250));
+          return await factory();
+        } catch (retryErr) {
+          try {
+            if (!sessionStorage.getItem('arsp_chunk_reload')) {
+              sessionStorage.setItem('arsp_chunk_reload', '1');
+              window.location.reload();
+              return new Promise(() => {});
+            }
+          } catch {}
+          throw retryErr;
+        }
+      }
+      throw err;
+    }
+  });
+}
+
+// Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
+const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
+const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
+const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { SignupPage } from './pages/auth/SignupPage';
-import { ProfilePage } from './pages/auth/ProfilePage';
-import { DashboardDispatcher } from './pages/dashboards/DashboardDispatcher';
+const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const SignupPage = lazyWithRetry(() => import('./pages/auth/SignupPage').then(m => ({ default: m.SignupPage })));
+const ProfilePage = lazyWithRetry(() => import('./pages/auth/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const DashboardDispatcher = lazyWithRetry(() => import('./pages/dashboards/DashboardDispatcher').then(m => ({ default: m.DashboardDispatcher })));
 const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
 const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
 const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
@@ -321,8 +360,12 @@ const AppLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Global Compact CRM Unified Search Dropdown */}
-      <CompactGlobalSearch isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
+      {/* Global Compact CRM Unified Search Dropdown — loaded on demand */}
+      {isNLQueryOpen && (
+        <React.Suspense fallback={null}>
+          <CompactGlobalSearch isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
+        </React.Suspense>
+      )}
     </div>
   );
 };

@@ -46,19 +46,17 @@ export const ApplicationHealthPage: React.FC = () => {
 
   useEffect(() => {
     loadHealth();
+
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event?.type === 'DB_DIAGNOSTICS_COMPLETED' || event?.type === 'CONFIGURATION_UPDATED' || event?.type === 'AI_CONFIG_UPDATED') {
+        loadHealth();
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const defaultComponents = [
-    { name: 'Frontend React Client', layer: 'UI', uptime: '100%', latency: '<1ms', status: 'HEALTHY', details: 'Vite v8.3.1 + React 19 SPA' },
-    { name: 'API Gateway & Routing', layer: 'Backend', uptime: '99.98%', latency: '12ms', status: 'HEALTHY', details: 'Node.js Express TypeScript Gateway' },
-    { name: 'PostgreSQL Relational DB', layer: 'Persistence', uptime: '99.98%', latency: '4ms', status: 'HEALTHY', details: 'High-performance persistent core engine active' },
-    { name: 'pgvector Vector Store', layer: 'AI Storage', uptime: '99.99%', latency: '28ms', status: 'HEALTHY', details: 'Vector similarity RAG enabled' },
-    { name: 'Auth & Session Subsystem', layer: 'Security', uptime: '100%', latency: '<1ms', status: 'HEALTHY', details: 'HMAC SHA256 Token Engine' },
-    { name: 'SSE Event Dispatcher', layer: 'Streaming', uptime: '100%', latency: '0ms', status: 'HEALTHY', details: 'Persistent HTTP push sockets' },
-    { name: 'Notification Service', layer: 'Integration', uptime: '99.98%', latency: '48ms', status: 'HEALTHY', details: 'SMTP & Webhook dispatcher ready' },
-  ];
-
-  const components = healthData?.components?.length > 0 ? healthData.components : defaultComponents;
+  const components = healthData?.components || [];
 
   const handleExportHealthExcel = () => {
     const headers = ['Subsystem Component', 'Architecture Layer', 'Availability / Uptime', 'Response Latency', 'Status', 'Diagnostic Details'];

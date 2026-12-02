@@ -64,16 +64,21 @@ export const RealTimeMonitoringPage: React.FC = () => {
   useEffect(() => {
     loadTelemetry();
 
-    // Subscribe to SSE
-    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
-      setIsConnected(true);
-      if (!streamPausedRef.current) {
-        setLiveStreamEvents(prev => [
-          { id: Date.now(), ...event, receivedAt: new Date().toLocaleTimeString() },
-          ...prev.slice(0, 49) // Keep last 50 events
-        ]);
+    // Subscribe to SSE with live status tracking
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents(
+      (event) => {
+        setIsConnected(true);
+        if (!streamPausedRef.current) {
+          setLiveStreamEvents(prev => [
+            { id: event.id || Date.now(), ...event, receivedAt: new Date().toLocaleTimeString() },
+            ...prev.slice(0, 49) // Keep last 50 events
+          ]);
+        }
+      },
+      (status) => {
+        setIsConnected(status === 'CONNECTED');
       }
-    });
+    );
 
     const interval = setInterval(loadTelemetry, 10000);
     return () => {

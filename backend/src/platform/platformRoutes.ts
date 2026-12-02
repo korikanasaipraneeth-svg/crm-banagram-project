@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PlatformService, platformEventEmitter } from './platformService.js';
+import { ObservabilityService } from '../observability/observabilityService.js';
 
 export const platformRouter = Router();
 
@@ -57,6 +58,8 @@ platformRouter.use((req: any, res, next) => {
 // ==============================================================================
 // 1. Real-Time SSE Stream (Secured)
 // ==============================================================================
+let platformEventSeq = 0;
+
 platformRouter.get('/events', (req: any, res: any) => {
   const tenantId = req.tenantId;
 
@@ -66,11 +69,19 @@ platformRouter.get('/events', (req: any, res: any) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, timestamp: new Date().toISOString() })}\n\n`);
+  ObservabilityService.recordSseConnection(1);
+  res.write(`data: ${JSON.stringify({ type: 'CONNECTED', tenantId, seq: platformEventSeq, timestamp: new Date().toISOString() })}\n\n`);
 
   const eventHandler = (event: any) => {
     try {
-      res.write(`data: ${JSON.stringify(event)}\n\n`);
+      const seq = ++platformEventSeq;
+      const payload = {
+        ...event,
+        seq,
+        id: event?.id || `plt-evt-${seq}-${Date.now()}`,
+        timestamp: event?.timestamp || new Date().toISOString(),
+      };
+      res.write(`id: ${seq}\ndata: ${JSON.stringify(payload)}\n\n`);
     } catch (_) {}
   };
 
@@ -83,6 +94,7 @@ platformRouter.get('/events', (req: any, res: any) => {
   req.on('close', () => {
     clearInterval(heartbeat);
     platformEventEmitter.off('platform_event', eventHandler);
+    ObservabilityService.recordSseConnection(-1);
   });
 });
 

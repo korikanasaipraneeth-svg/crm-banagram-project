@@ -699,35 +699,97 @@ export const platformAdminApi = {
   },
 
   /**
-   * Subscribe to real-time events via Server-Sent Events (SSE)
+   * Subscribe to real-time events via Server-Sent Events (SSE) with ticket auth,
+   * sequence deduplication, connection status tracking, and safe backoff reconnection.
    */
-  subscribeRealTimeEvents(onEvent: (event: any) => void): () => void {
+  subscribeRealTimeEvents(
+    onEvent: (event: any) => void,
+    onStatusChange?: (status: 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'DISCONNECTED') => void
+  ): () => void {
     const token = authApi.getToken();
     if (!token) {
+      onStatusChange?.('DISCONNECTED');
       return () => {};
     }
-    const url = `/api/v1/platform-admin/events?token=${encodeURIComponent(token)}`;
+
     let eventSource: EventSource | null = null;
-    try {
-      eventSource = new EventSource(url);
-      eventSource.onmessage = (e) => {
-        try {
-          const parsed = JSON.parse(e.data);
-          if (parsed && (parsed.type === 'heartbeat' || parsed.type === 'ping' || parsed.type === 'CONNECTED')) {
-            return;
-          }
-          onEvent(parsed);
-        } catch {}
-      };
-      eventSource.onerror = () => {};
-    } catch {}
+    let closed = false;
+    let retryCount = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastSeq = 0;
+    const seenIds = new Set<string>();
+
+    const connect = async () => {
+      if (closed) return;
+      onStatusChange?.(retryCount > 0 ? 'RECONNECTING' : 'CONNECTING');
+
+      let url = `/api/v1/platform-admin/events?token=${encodeURIComponent(token)}`;
+      try {
+        const ticket = await authApi.getRealtimeTicket();
+        if (ticket) {
+          url = `/api/v1/platform-admin/events?ticket=${encodeURIComponent(ticket)}`;
+        }
+      } catch {}
+
+      if (closed) return;
+
+      try {
+        eventSource = new EventSource(url);
+        eventSource.onopen = () => {
+          retryCount = 0;
+          onStatusChange?.('CONNECTED');
+        };
+        eventSource.onmessage = (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (!parsed) return;
+            if (parsed.type === 'CONNECTED') {
+              retryCount = 0;
+              onStatusChange?.('CONNECTED');
+              return;
+            }
+            if (parsed.type === 'heartbeat' || parsed.type === 'ping') {
+              return;
+            }
+            if (typeof parsed.seq === 'number') {
+              if (parsed.seq <= lastSeq) return;
+              lastSeq = parsed.seq;
+            } else if (parsed.id) {
+              if (seenIds.has(parsed.id)) return;
+              seenIds.add(parsed.id);
+              if (seenIds.size > 200) {
+                const first = seenIds.values().next().value;
+                if (first) seenIds.delete(first);
+              }
+            }
+            onEvent(parsed);
+          } catch {}
+        };
+        eventSource.onerror = () => {
+          if (closed) return;
+          try { eventSource?.close(); } catch (_) {}
+          eventSource = null;
+          onStatusChange?.('RECONNECTING');
+          retryCount++;
+          const delayMs = Math.min(30000, 1500 * Math.pow(1.5, Math.min(retryCount, 8)));
+          retryTimer = setTimeout(connect, delayMs);
+        };
+      } catch {
+        onStatusChange?.('DISCONNECTED');
+      }
+    };
+
+    connect();
 
     return () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
       if (eventSource) {
         try {
           eventSource.close();
         } catch (_) {}
       }
+      onStatusChange?.('DISCONNECTED');
     };
   },
 

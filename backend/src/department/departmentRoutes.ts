@@ -4,19 +4,24 @@ import { OrgAdminService } from '../orgadmin/orgAdminService.js';
 
 export const departmentRouter = Router();
 
-import { authenticateToken, requireRoles, requireTenantIsolation } from '../security/authorizationPolicy.js';
+import { authenticateToken, requireRoles, requireTenantIsolation, ROLE_HIERARCHY, normalizeRole } from '../security/authorizationPolicy.js';
+import { pool, isDbOnline } from '../db/client.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 departmentRouter.use(authenticateToken);
 departmentRouter.use(requireRoles(...['Department Head', 'Organization Admin', 'Platform Admin']));
 departmentRouter.use(requireTenantIsolation);
 
-// Attach legacy properties expected by services
+// Attach legacy properties expected by services (strict department lock for Department Head)
 departmentRouter.use((req: any, res, next) => {
   req.tenantId = req.authorizationContext?.tenantId || req.user?.tenantId;
+  const actorRole = normalizeRole(req.user?.role);
+  const canSwitchDept = actorRole === 'Platform Admin' || actorRole === 'Organization Admin';
   let dept = req.authorizationContext?.department || req.user?.department;
-  if (!dept || dept === 'Executive Infrastructure' || req.user?.role === 'Platform Admin') {
-    dept = (req.headers['x-department-name'] as string) || 'Enterprise Sales & Revenue';
+  if (canSwitchDept) {
+    dept = (req.headers['x-department-name'] as string) || dept || 'Enterprise Sales & Revenue';
+  } else if (!dept || dept === 'Executive Infrastructure') {
+    dept = 'Enterprise Sales & Revenue';
   }
   req.deptName = dept;
   req.department = req.deptName;
@@ -86,9 +91,26 @@ departmentRouter.get('/employees', async (req: Request, res: Response) => {
 departmentRouter.post('/employees', async (req: Request, res: Response) => {
   try {
     const { tenantId, deptName, user } = req as any;
+    const actorRole = normalizeRole(user?.role) || 'Department Head';
+    const requestedRole = normalizeRole(req.body?.role) || req.body?.role || 'Sales Executive';
+    const actorLevel = ROLE_HIERARCHY[actorRole] || 0;
+    const targetLevel = ROLE_HIERARCHY[requestedRole] || 0;
+
+    if (actorRole !== 'Platform Admin' && targetLevel >= actorLevel) {
+      return res.status(403).json({
+        success: false,
+        code: 'PRIVILEGE_ESCALATION_BLOCKED',
+        message: `Forbidden: ${actorRole} cannot provision accounts with equal or higher role (${requestedRole}).`,
+      });
+    }
+
+    const canAssignOtherDept = actorRole === 'Platform Admin' || actorRole === 'Organization Admin';
+    const targetDept = canAssignOtherDept ? (req.body.department || deptName) : deptName;
+
     const newUser = await OrgAdminService.createUser(tenantId, {
       ...req.body,
-      department: req.body.department || deptName,
+      role: requestedRole,
+      department: targetDept,
     }, user);
     res.status(201).json({ success: true, data: newUser });
   } catch (err: any) {
@@ -368,12 +390,20 @@ departmentRouter.get('/sla-performance', async (req: Request, res: Response) => 
 
 departmentRouter.get('/approvals', async (req: Request, res: Response) => {
   try {
-    const { tenantId, deptName } = req as any;
-    const overview = await DepartmentService.getOverview(tenantId, deptName);
-    res.json({ success: true, count: 2, data: [
-      { id: 'appr-dept-1', title: 'Q4 Headcount Budget Expansion', status: 'PENDING', requestedBy: 'Marcus Sterling', amount: 45000 },
-      { id: 'appr-dept-2', title: 'Enterprise Software Tool Procurement', status: 'APPROVED', requestedBy: 'Sarah Chen', amount: 12000 }
-    ] });
+    const { tenantId } = req as any;
+    if (isDbOnline()) {
+      const dbRes = await pool.query(
+        `SELECT id, type, entity_type AS "entityType", deal_or_entity_id AS "entityId", title, requester_name AS "requestedBy",
+                amount_or_value AS "amount", status, created_at AS "createdAt"
+         FROM approvals
+         WHERE tenant_id = $1
+         ORDER BY created_at DESC
+         LIMIT 50`,
+        [tenantId]
+      );
+      return res.json({ success: true, count: dbRes.rows.length, data: dbRes.rows });
+    }
+    res.json({ success: true, count: 0, data: [] });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
   }

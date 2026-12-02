@@ -483,8 +483,9 @@ export class DepartmentService {
    * 3. Team Hierarchy (Visual Reporting Tree)
    */
   static async getHierarchy(tenantId: string, deptName: string) {
-    if (memoryCustomDepartmentHierarchies[deptName]) {
-      return memoryCustomDepartmentHierarchies[deptName];
+    const hierarchyKey = `${tenantId}:${deptName}`;
+    if (memoryCustomDepartmentHierarchies[hierarchyKey]) {
+      return memoryCustomDepartmentHierarchies[hierarchyKey];
     }
 
     const { data: employees } = await this.getEmployees(tenantId, deptName);
@@ -612,19 +613,20 @@ export class DepartmentService {
       ]
     };
 
-    memoryCustomDepartmentHierarchies[deptName] = defaultHierarchy;
+    memoryCustomDepartmentHierarchies[hierarchyKey] = defaultHierarchy;
     return defaultHierarchy;
   }
 
   static async updateHierarchy(tenantId: string, deptName: string, payload: any, actor?: any) {
-    let current = memoryCustomDepartmentHierarchies[deptName];
+    const hierarchyKey = `${tenantId}:${deptName}`;
+    let current = memoryCustomDepartmentHierarchies[hierarchyKey];
     if (!current) {
       current = await this.getHierarchy(tenantId, deptName);
     }
 
     if (payload && payload.head && Array.isArray(payload.teams)) {
       // Direct full hierarchy overwrite
-      memoryCustomDepartmentHierarchies[deptName] = {
+      memoryCustomDepartmentHierarchies[hierarchyKey] = {
         ...payload,
         success: true,
         department: deptName,
@@ -739,7 +741,7 @@ export class DepartmentService {
           }
           break;
       }
-      memoryCustomDepartmentHierarchies[deptName] = current;
+      memoryCustomDepartmentHierarchies[hierarchyKey] = current;
     } else if (Array.isArray(payload)) {
       // Legacy updates array
       const orgUsers = OrgAdminService.memoryOrgUsers || [];
@@ -769,7 +771,7 @@ export class DepartmentService {
           }
         }
       }
-      memoryCustomDepartmentHierarchies[deptName] = current;
+      memoryCustomDepartmentHierarchies[hierarchyKey] = current;
     }
 
     departmentEventEmitter.emit('department-update', { type: 'HIERARCHY_UPDATED', deptName });
@@ -952,8 +954,9 @@ export class DepartmentService {
       details: `Task "${task.title}" updated to status ${status}.`,
     });
 
-    departmentEventEmitter.emit('dept-update', {
+    departmentEventEmitter.emit('department-update', {
       type: 'TASK_STATUS_UPDATED',
+      organizationId: tenantId,
       department: deptName,
       taskId,
       status,
@@ -1278,6 +1281,31 @@ export class DepartmentService {
    * 11. Tickets & Support
    */
   static async getTickets(tenantId: string, deptName: string) {
+    if (isDbOnline()) {
+      try {
+        const coreTickets = await crmDataCore.getTickets({ organizationId: tenantId });
+        const mapped = coreTickets.map((t: any) => ({
+          id: t.id,
+          subject: t.subject || 'Support Case',
+          description: t.description || '',
+          priority: (t.priority || 'MEDIUM').toUpperCase(),
+          status: (t.status || 'OPEN').toUpperCase().replace(/\s+/g, '_'),
+          category: t.assignedTeam || 'Department Support',
+          assignedTo: t.assignedOwner || 'Unassigned',
+          slaHours: 24,
+          slaRemainingHours: 24,
+          slaBreachRisk: t.slaStatus === 'Breached',
+          createdAt: t.createdDate || new Date().toISOString(),
+          updatedAt: t.updatedDate || new Date().toISOString(),
+        }));
+        return {
+          success: true,
+          department: deptName,
+          count: mapped.length,
+          data: mapped,
+        };
+      } catch {}
+    }
     return {
       success: true,
       department: deptName,
@@ -1319,8 +1347,9 @@ export class DepartmentService {
       details: `Raised support ticket "${newTkt.subject}" with priority ${newTkt.priority}.`,
     });
 
-    departmentEventEmitter.emit('dept-update', {
+    departmentEventEmitter.emit('department-update', {
       type: 'TICKET_RAISED',
+      organizationId: tenantId,
       department: deptName,
       ticket: newTkt,
     });

@@ -1,13 +1,29 @@
 import { pool, getDbStatus, isDbOnline } from '../db/client.js';
 import { EventEmitter } from 'events';
 import os from 'os';
-import { registerRoleEmitter, publishCrmEvent } from '../core/crmEventBus.js';
+import { registerRoleEmitter, publishCrmEvent, crmEventBus } from '../core/crmEventBus.js';
 import { redactStringValue, redactSensitiveData } from '../security/redactor.js';
+import { ObservabilityService } from '../observability/observabilityService.js';
+import { EmailService } from '../providers/email/EmailService.js';
 
 // Global Event Emitter for Real-Time SSE Updates
 export const platformEventEmitter = new EventEmitter();
 platformEventEmitter.setMaxListeners(50);
 registerRoleEmitter('platform', platformEventEmitter);
+
+// Bridge cross-tenant domain events (tickets, leads, deals, users) to Platform Admin SSE stream
+crmEventBus.on('CRM_EVENT', (evt: any) => {
+  if (!evt || !evt.type) return;
+  if (evt.type.includes('TICKET') || evt.type.includes('LEAD') || evt.type.includes('DEAL') || evt.type.includes('CUSTOMER') || evt.type.includes('SECURITY') || evt.type.includes('USER')) {
+    platformEventEmitter.emit('platform_event', {
+      type: evt.type,
+      organizationId: evt.organizationId,
+      data: evt.data || evt.entity || {},
+      actor: evt.actor,
+      timestamp: evt.timestamp || new Date().toISOString(),
+    });
+  }
+});
 
 export interface OrganizationRecord {
   id: string;
@@ -686,35 +702,77 @@ export class PlatformService {
     const totalUsers = users.length;
     const activeUsers = users.filter(u => u.status === 'Active').length;
     const platformAdmins = users.filter(u => u.role === 'Platform Admin').length;
-    const activeSessions = users.filter(u => u.lastLoginAt && (Date.now() - new Date(u.lastLoginAt).getTime()) < 24 * 3600000).length;
+    const lockedAccounts = users.filter(u => u.status === 'Locked').length;
 
     const roleDistribution: Record<string, number> = {};
     users.forEach(u => {
       roleDistribution[u.role] = (roleDistribution[u.role] || 0) + 1;
     });
 
-    // 3. Security Metrics
-    const securityAlertsCount = memorySecurityEvents.filter(e => e.severity === 'HIGH' || e.severity === 'CRITICAL').length;
-    const failedLogins = memorySecurityEvents.filter(e => e.eventType === 'FAILED_LOGIN').length;
-    const lockedAccounts = users.filter(u => u.status === 'Locked').length;
+    // 3. Real Security, Audit, Session & CRM Aggregates from PostgreSQL
+    let activeSessions = users.filter(u => u.lastLoginAt && (Date.now() - new Date(u.lastLoginAt).getTime()) < 24 * 3600000).length;
+    let recentSecEvents = memorySecurityEvents;
+    let recentAudLogs = memoryAuditLogs;
+    let crmSummary = {
+      totalLeads: 0,
+      totalDeals: 0,
+      totalPipelineValue: 0,
+      dealsAtRisk: 0,
+    };
 
-    // 4. System Health Checks
-    const processUptime = Math.floor(process.uptime());
-    const memUsage = process.memoryUsage();
-    const heapUsedMb = Math.round(memUsage.heapUsed / 1024 / 1024);
+    if (isDbOnline()) {
+      try {
+        const [sessRes, secRes, audRes, leadsRes, dealsRes] = await Promise.all([
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM sessions WHERE is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP`),
+          pool.query(`SELECT id, event_type AS "eventType", severity, actor_email AS "actorEmail", organization_id AS "organizationId", details, ip_address AS "ipAddress", created_at AS "createdAt" FROM platform_security_events ORDER BY created_at DESC LIMIT 50`),
+          pool.query(`SELECT id, actor_id AS "actorId", actor_name AS "actorName", actor_role AS "actorRole", organization_id AS "organizationId", action, resource, resource_id AS "resourceId", result, details, ip_address AS "ipAddress", created_at AS "createdAt" FROM platform_audit_logs ORDER BY created_at DESC LIMIT 10`),
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM leads`),
+          pool.query(`SELECT COUNT(*)::int AS cnt, COALESCE(SUM(value), 0)::numeric AS total_val, COUNT(*) FILTER (WHERE COALESCE(risk_score, 0) >= 60)::int AS risk_cnt FROM deals`),
+        ]);
+        activeSessions = sessRes.rows[0]?.cnt ?? activeSessions;
+        if (secRes.rows.length > 0) {
+          recentSecEvents = secRes.rows.map(r => ({
+            ...r,
+            createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+          }));
+        }
+        if (audRes.rows.length > 0) {
+          recentAudLogs = audRes.rows.map(r => ({
+            ...r,
+            createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+          }));
+        }
+        crmSummary = {
+          totalLeads: leadsRes.rows[0]?.cnt || 0,
+          totalDeals: dealsRes.rows[0]?.cnt || 0,
+          totalPipelineValue: Number(dealsRes.rows[0]?.total_val || 0),
+          dealsAtRisk: dealsRes.rows[0]?.risk_cnt || 0,
+        };
+      } catch (err) {
+        console.warn('[PLATFORM OVERVIEW] DB aggregate fallback:', (err as any)?.message);
+      }
+    }
+
+    const securityAlertsCount = recentSecEvents.filter(e => e.severity === 'HIGH' || e.severity === 'CRITICAL').length;
+    const failedLogins = recentSecEvents.filter(e => e.eventType === 'FAILED_LOGIN').length;
+
+    // 4. Real System Health Checks from ObservabilityService
+    const obs = ObservabilityService.getMetrics();
+    const processUptime = obs.uptimeSeconds;
+    const hasExternalAiKey = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
 
     const systemHealth = {
       api: {
         status: 'HEALTHY' as const,
-        version: '1.0.0',
+        version: '4.0.0-enterprise',
         uptimeSeconds: processUptime,
-        latencyMs: 14,
+        latencyMs: obs.latencyMs.avg || obs.latencyMs.p50 || 0,
       },
       database: {
-        status: dbStatus.connected ? ('HEALTHY' as const) : ('DEGRADED' as const),
+        status: dbStatus.connected ? ('HEALTHY' as const) : ('OFFLINE' as const),
         connected: dbStatus.connected,
-        activeConnections: dbStatus.connected ? 12 : 0,
-        poolLimit: 10,
+        activeConnections: Math.max(0, obs.database.pool.totalCount - obs.database.pool.idleCount),
+        poolLimit: obs.database.pool.totalCount || 20,
         message: dbStatus.message,
       },
       authentication: {
@@ -723,33 +781,25 @@ export class PlatformService {
         activeSessions,
       },
       aiService: {
-        status: 'HEALTHY' as const,
+        status: hasExternalAiKey ? ('HEALTHY' as const) : ('DEGRADED' as const),
         activeAgents: 4,
-        model: 'gemini-1.5-pro-enterprise',
+        model: memoryAIConfig.defaultModel || 'local-deterministic-gateway',
         avgConfidence: 0.94,
       },
       ragService: {
-        status: 'HEALTHY' as const,
-        indexedDocuments: 24,
-        vectorSearchLatencyMs: 48,
+        status: dbStatus.connected ? ('HEALTHY' as const) : ('DEGRADED' as const),
+        indexedDocuments: memoryAIConfig.vectorDocsCount || 0,
+        vectorSearchLatencyMs: obs.database.queryLatencyMs.p50 || 0,
       },
       eventProcessing: {
         status: 'HEALTHY' as const,
-        queueLagMs: 0,
+        queueLagMs: obs.eventLoopLagMs,
       }
-    };
-
-    // 5. CRM Aggregates (Cross-tenant summary)
-    const crmSummary = {
-      totalLeads: 2,
-      totalDeals: 2,
-      totalPipelineValue: 234000,
-      dealsAtRisk: 1,
     };
 
     // 6. Recent Real Activity Timeline
     const activityTimeline = [
-      ...memoryAuditLogs.slice(0, 5).map(a => ({
+      ...recentAudLogs.slice(0, 5).map(a => ({
         id: a.id,
         timestamp: a.createdAt,
         type: 'AUDIT',
@@ -759,7 +809,7 @@ export class PlatformService {
         role: a.actorRole,
         badgeVariant: a.result === 'SUCCESS' ? 'success' : 'danger',
       })),
-      ...memorySecurityEvents.slice(0, 3).map(s => ({
+      ...recentSecEvents.slice(0, 3).map(s => ({
         id: s.id,
         timestamp: s.createdAt,
         type: 'SECURITY',
@@ -792,12 +842,12 @@ export class PlatformService {
         alertsCount: securityAlertsCount,
         failedLogins,
         lockedAccounts,
-        recentEvents: memorySecurityEvents.slice(0, 5),
+        recentEvents: recentSecEvents.slice(0, 10),
       },
       systemHealth,
       crm: crmSummary,
       activity: activityTimeline,
-      audit: memoryAuditLogs.slice(0, 5),
+      audit: recentAudLogs.slice(0, 10),
     };
   }
 
@@ -1133,6 +1183,27 @@ export class PlatformService {
 
   // --- Security & Events ---
   static async getSecurityEvents() {
+    if (isDbOnline()) {
+      try {
+        const res = await pool.query(
+          `SELECT id, event_type AS "eventType", severity, actor_email AS "actorEmail", organization_id AS "organizationId", details, ip_address AS "ipAddress", created_at AS "createdAt"
+           FROM platform_security_events
+           ORDER BY created_at DESC
+           LIMIT 100`
+        );
+        const events = res.rows.map(r => ({
+          ...r,
+          createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : new Date().toISOString(),
+        }));
+        return {
+          success: true,
+          count: events.length,
+          events,
+        };
+      } catch (err) {
+        console.warn('[PLATFORM SECURITY] DB query fallback:', (err as any)?.message);
+      }
+    }
     return {
       success: true,
       count: memorySecurityEvents.length,
@@ -1143,10 +1214,23 @@ export class PlatformService {
   static async logSecurityEvent(event: Omit<SecurityEventRecord, 'id' | 'createdAt'>) {
     const record: SecurityEventRecord = {
       ...event,
+      details: event.details ? redactStringValue(event.details) : '',
       id: `sec-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       createdAt: new Date().toISOString(),
     };
     memorySecurityEvents.unshift(record);
+
+    if (isDbOnline()) {
+      try {
+        await pool.query(
+          `INSERT INTO platform_security_events (id, event_type, severity, actor_email, organization_id, details, ip_address, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [record.id, record.eventType, record.severity, record.actorEmail, record.organizationId || null, record.details, record.ipAddress || null, record.createdAt]
+        );
+      } catch (err) {
+        console.warn('[PLATFORM SECURITY] DB insert failed:', (err as any)?.message);
+      }
+    }
 
     platformEventEmitter.emit('platform_event', {
       type: 'SECURITY_EVENT',
@@ -1250,9 +1334,43 @@ export class PlatformService {
     return entry;
   }
 
-  // --- Configuration ---
+  // --- Configuration (PostgreSQL-backed platform_configurations) ---
   static async getConfiguration() {
-    // Return config with secrets masked
+    if (isDbOnline()) {
+      try {
+        let res = await pool.query(
+          `SELECT id, category, config_key AS "key", config_value AS "value", is_secret AS "isSecret", description, updated_by AS "updatedBy", updated_at AS "updatedAt"
+           FROM platform_configurations
+           WHERE config_key NOT LIKE 'rbac_matrix:%' AND config_key != 'ai_gateway_config'
+           ORDER BY category ASC, config_key ASC`
+        );
+        if (res.rows.length === 0 && memoryConfigurations.length > 0) {
+          for (const c of memoryConfigurations) {
+            await pool.query(
+              `INSERT INTO platform_configurations (id, category, config_key, config_value, is_secret, description, updated_by, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+               ON CONFLICT (config_key) DO NOTHING`,
+              [c.id, c.category, c.key, String(c.value), Boolean(c.isSecret), c.description, c.updatedBy, c.updatedAt || new Date().toISOString()]
+            );
+          }
+          res = await pool.query(
+            `SELECT id, category, config_key AS "key", config_value AS "value", is_secret AS "isSecret", description, updated_by AS "updatedBy", updated_at AS "updatedAt"
+             FROM platform_configurations
+             WHERE config_key NOT LIKE 'rbac_matrix:%' AND config_key != 'ai_gateway_config'
+             ORDER BY category ASC, config_key ASC`
+          );
+        }
+        const masked = res.rows.map(c => ({
+          ...c,
+          value: c.isSecret ? '••••••••••••••••' : c.value,
+          updatedAt: c.updatedAt ? new Date(c.updatedAt).toISOString() : new Date().toISOString(),
+        }));
+        return { success: true, count: masked.length, configurations: masked };
+      } catch (err) {
+        console.warn('[PLATFORM CONFIG] DB query fallback:', (err as any)?.message);
+      }
+    }
+    // Fallback when DB offline
     const masked = memoryConfigurations.map(c => ({
       ...c,
       value: c.isSecret ? '••••••••••••••••' : c.value,
@@ -1265,24 +1383,43 @@ export class PlatformService {
     value: string,
     actor: { id: string; name: string; role: string }
   ) {
-    let cfg: any = memoryConfigurations.find(c => c.key === key);
+    const cleanKey = String(key || '').trim();
+    if (!cleanKey) {
+      throw { status: 400, message: 'Configuration key is required.' };
+    }
+    const strValue = String(value ?? '');
+    const nowIso = new Date().toISOString();
+
+    let cfg: any = memoryConfigurations.find(c => c.key === cleanKey);
     if (!cfg) {
       cfg = {
         id: `cfg-${Date.now().toString(36)}`,
         category: 'Platform',
-        key,
-        value: String(value),
-        isSecret: false,
-        description: `Dynamic platform configuration setting for ${key}`,
+        key: cleanKey,
+        value: strValue,
+        isSecret: /secret|password|key|token/i.test(cleanKey),
+        description: `Dynamic platform configuration setting for ${cleanKey}`,
         updatedBy: actor.name,
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       };
       memoryConfigurations.push(cfg);
     }
 
-    cfg.value = value;
+    cfg.value = strValue;
     cfg.updatedBy = actor.name;
-    cfg.updatedAt = new Date().toISOString();
+    cfg.updatedAt = nowIso;
+
+    if (isDbOnline()) {
+      await pool.query(
+        `INSERT INTO platform_configurations (id, category, config_key, config_value, is_secret, description, updated_by, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (config_key) DO UPDATE SET
+           config_value = EXCLUDED.config_value,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = EXCLUDED.updated_at`,
+        [cfg.id, cfg.category, cfg.key, strValue, Boolean(cfg.isSecret), cfg.description, actor.name, nowIso]
+      );
+    }
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -1290,62 +1427,89 @@ export class PlatformService {
       actorRole: actor.role,
       action: 'CONFIGURATION_UPDATED',
       resource: 'PlatformConfig',
-      resourceId: key,
+      resourceId: cleanKey,
       result: 'SUCCESS',
-      details: `Updated ${key} to "${cfg.isSecret ? '********' : value}".`,
+      details: `Updated ${cleanKey} to "${cfg.isSecret ? '********' : strValue}".`,
     });
 
     platformEventEmitter.emit('platform_event', {
       type: 'CONFIGURATION_UPDATED',
-      data: { key, value: cfg.isSecret ? '********' : value },
-      timestamp: cfg.updatedAt,
+      data: { key: cleanKey, value: cfg.isSecret ? '********' : strValue, updatedBy: actor.name, updatedAt: nowIso },
+      timestamp: nowIso,
     });
 
     return { success: true, configuration: { ...cfg, value: cfg.isSecret ? '••••••••••••••••' : cfg.value } };
   }
 
-  // --- Monitoring & Diagnostics ---
+  // --- Monitoring & Diagnostics (Real ObservabilityService + PostgreSQL) ---
   static async getMonitoringTelemetry() {
     const dbStatus = await getDbStatus();
-    const memUsage = process.memoryUsage();
+    const obs = ObservabilityService.getMetrics();
+    const hasExternalAi = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
 
     return {
       success: true,
       timestamp: new Date().toISOString(),
       process: {
-        uptimeSeconds: Math.floor(process.uptime()),
-        memoryRssMb: Math.round(memUsage.rss / 1024 / 1024),
-        heapUsedMb: Math.round(memUsage.heapUsed / 1024 / 1024),
-        heapTotalMb: Math.round(memUsage.heapTotal / 1024 / 1024),
+        uptimeSeconds: obs.uptimeSeconds,
+        memoryRssMb: Math.round(obs.memoryUsageMb.rss),
+        heapUsedMb: Math.round(obs.memoryUsageMb.heapUsed),
+        heapTotalMb: Math.round(obs.memoryUsageMb.heapTotal),
         nodeVersion: process.version,
       },
       services: [
-        { name: 'Core HTTP API', status: 'HEALTHY', latency: '12ms', details: 'All 42 API endpoints operational' },
-        { name: 'PostgreSQL Database', status: dbStatus.connected ? 'HEALTHY' : 'DEGRADED', latency: '4ms', details: dbStatus.message },
-        { name: 'JWT Security Subsystem', status: 'HEALTHY', latency: '<1ms', details: 'Salted Scrypt timing-safe validation' },
-        { name: 'Autonomous Agent Engine', status: 'HEALTHY', latency: '45ms', details: '4 agent swarms active' },
-        { name: 'Grounded RAG Vector Index', status: 'HEALTHY', latency: '52ms', details: 'Vector database online' },
-        { name: 'Real-Time Event Streamer', status: 'HEALTHY', latency: '0ms', details: `${platformEventEmitter.listenerCount('platform_event')} active subscribers` },
+        { name: 'Core HTTP API', status: 'HEALTHY', latency: `${obs.latencyMs.p50 || 0}ms`, details: `${obs.totalRequests} requests processed (${obs.activeConnections} active)` },
+        { name: 'PostgreSQL Database', status: dbStatus.connected ? 'HEALTHY' : 'OFFLINE', latency: `${dbStatus.latencyMs || obs.database.queryLatencyMs.p50 || 0}ms`, details: dbStatus.message },
+        { name: 'JWT Security Subsystem', status: 'HEALTHY', latency: '<1ms', details: 'Salted Scrypt + HMAC-SHA256 validation' },
+        { name: 'Autonomous Agent Engine', status: hasExternalAi ? 'HEALTHY' : 'DEGRADED', latency: `${obs.latencyMs.avg || 0}ms`, details: hasExternalAi ? 'External LLM provider configured' : 'Local deterministic gateway active (no external API key)' },
+        { name: 'Grounded RAG Vector Index', status: dbStatus.connected ? 'HEALTHY' : 'DEGRADED', latency: `${obs.database.queryLatencyMs.p50 || 0}ms`, details: dbStatus.connected ? 'PostgreSQL knowledge store online' : 'Database offline' },
+        { name: 'Real-Time Event Streamer', status: 'HEALTHY', latency: `${obs.eventLoopLagMs}ms`, details: `${obs.realtime.activeSseClients} active SSE clients (${platformEventEmitter.listenerCount('platform_event')} platform subscribers)` },
       ]
     };
   }
 
-  // --- Cross-Tenant CRM Summary ---
+  // --- Cross-Tenant CRM Summary (Real PostgreSQL Aggregations) ---
   static async getCRMPlatformSummary() {
+    if (isDbOnline()) {
+      try {
+        const [leadsRes, dealsRes, stagesRes, hitlRes] = await Promise.all([
+          pool.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'Forwarded')::int AS forwarded, COALESCE(ROUND(AVG(score)), 0)::int AS avg_score FROM leads`),
+          pool.query(`SELECT COUNT(*)::int AS total, COALESCE(SUM(value), 0)::numeric AS pipeline_val, COUNT(*) FILTER (WHERE COALESCE(risk_score, 0) >= 60)::int AS high_risk FROM deals`),
+          pool.query(`SELECT COALESCE(stage, 'Discovery') AS stage, COALESCE(SUM(value), 0)::numeric AS val FROM deals GROUP BY stage`),
+          pool.query(`SELECT COUNT(*)::int AS pending FROM hitl_tasks WHERE status = 'Pending'`),
+        ]);
+        const dealsByStage: Record<string, number> = {};
+        for (const r of stagesRes.rows) {
+          dealsByStage[r.stage] = Number(r.val || 0);
+        }
+        return {
+          success: true,
+          metrics: {
+            totalLeads: leadsRes.rows[0]?.total || 0,
+            forwardedLeads: leadsRes.rows[0]?.forwarded || 0,
+            averageAIScore: leadsRes.rows[0]?.avg_score || 0,
+            activeOpportunities: dealsRes.rows[0]?.total || 0,
+            totalPipelineValue: Number(dealsRes.rows[0]?.pipeline_val || 0),
+            dealsByStage,
+            highRiskDealsCount: dealsRes.rows[0]?.high_risk || 0,
+            pendingHITLApprovals: hitlRes.rows[0]?.pending || 0,
+          }
+        };
+      } catch (err) {
+        console.warn('[PLATFORM CRM SUMMARY] DB query fallback:', (err as any)?.message);
+      }
+    }
     return {
       success: true,
       metrics: {
-        totalLeads: 2,
-        forwardedLeads: 1,
-        averageAIScore: 88,
-        activeOpportunities: 2,
-        totalPipelineValue: 234000,
-        dealsByStage: {
-          Negotiation: 148000,
-          Proposal: 86000,
-        },
-        highRiskDealsCount: 1,
-        pendingHITLApprovals: 1,
+        totalLeads: 0,
+        forwardedLeads: 0,
+        averageAIScore: 0,
+        activeOpportunities: 0,
+        totalPipelineValue: 0,
+        dealsByStage: {},
+        highRiskDealsCount: 0,
+        pendingHITLApprovals: 0,
       }
     };
   }
@@ -1587,6 +1751,7 @@ export class PlatformService {
           else if (updates.status === 'OPEN') newStatus = 'Open';
           
           await crmDataCore.updateTicketStatus(ticketId, newStatus, 'Updated via Platform Admin');
+          const updatedTicket = await crmDataCore.getTicketById(ticketId);
           
           await this.logAuditEvent({
             actorId: actor.id,
@@ -1598,8 +1763,14 @@ export class PlatformService {
             result: 'SUCCESS',
             details: `Cross-tenant ticket ${ticketId} updated. Status set to ${newStatus}`
           });
+
+          platformEventEmitter.emit('platform_event', {
+            type: 'TICKET_UPDATED',
+            data: updatedTicket || { id: ticketId, status: updates.status || newStatus },
+            timestamp: new Date().toISOString(),
+          });
           
-          return { success: true, ticket: await crmDataCore.getTicketById(ticketId) };
+          return { success: true, ticket: updatedTicket };
         }
       } catch (e) {
         console.warn("Could not delegate ticket update to crmDataCore", e);
@@ -1632,11 +1803,49 @@ export class PlatformService {
 
   // --- 4. Permissions Matrix ---
   static async getPermissionsMatrix() {
+    if (isDbOnline()) {
+      try {
+        const res = await pool.query(
+          `SELECT config_key, config_value FROM platform_configurations WHERE config_key LIKE 'rbac_matrix:%'`
+        );
+        for (const row of res.rows) {
+          const roleName = String(row.config_key).replace('rbac_matrix:', '');
+          try {
+            const parsed = JSON.parse(row.config_value);
+            if (parsed && typeof parsed === 'object') {
+              memoryRolePermissions[roleName] = parsed;
+            }
+          } catch {}
+        }
+      } catch (err) {
+        console.warn('[PLATFORM PERMISSIONS] DB load fallback:', (err as any)?.message);
+      }
+    }
     return {
       success: true,
       roles: Object.keys(memoryRolePermissions),
       matrix: memoryRolePermissions,
     };
+  }
+
+  private static async persistRoleMatrixToDb(role: string, matrix: Record<string, string[]>, actorName: string) {
+    if (!isDbOnline()) return;
+    const configKey = `rbac_matrix:${role}`;
+    await pool.query(
+      `INSERT INTO platform_configurations (id, category, config_key, config_value, is_secret, description, updated_by, updated_at)
+       VALUES ($1, 'Security', $2, $3, FALSE, $4, $5, NOW())
+       ON CONFLICT (config_key) DO UPDATE SET
+         config_value = EXCLUDED.config_value,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = NOW()`,
+      [
+        `cfg-rbac-${role.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+        configKey,
+        JSON.stringify(matrix),
+        `Persisted RBAC/PBAC permissions matrix for role ${role}`,
+        actorName,
+      ]
+    );
   }
 
   static async updatePermissionsMatrix(
@@ -1654,6 +1863,8 @@ export class PlatformService {
     }
     memoryRolePermissions[role][module] = actionList;
 
+    await this.persistRoleMatrixToDb(role, memoryRolePermissions[role], actor.name);
+
     await this.logAuditEvent({
       actorId: actor.id,
       actorName: actor.name,
@@ -1665,6 +1876,12 @@ export class PlatformService {
       details: `Updated permissions for ${role} on ${module}: [${actionList.join(', ')}]`,
     });
 
+    platformEventEmitter.emit('platform_event', {
+      type: 'PERMISSIONS_UPDATED',
+      data: { role, module, actions: actionList },
+      timestamp: new Date().toISOString(),
+    });
+
     return { success: true, role, module, actions: actionList };
   }
 
@@ -1674,6 +1891,7 @@ export class PlatformService {
     actor: { id: string; name: string; role: string }
   ) {
     memoryRolePermissions[role] = matrix;
+    await this.persistRoleMatrixToDb(role, matrix, actor.name);
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -1752,6 +1970,7 @@ export class PlatformService {
 
     const targetDefault = defaults[role] || {};
     memoryRolePermissions[role] = { ...targetDefault };
+    await this.persistRoleMatrixToDb(role, memoryRolePermissions[role], actor.name);
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -1773,91 +1992,65 @@ export class PlatformService {
     return { success: true, message: `Reset ${role} permissions to platform system defaults.`, role, matrix: memoryRolePermissions[role] };
   }
 
-  // --- 5. Backend Connection Health ---
+  // --- 5. Backend Connection Health (Real ObservabilityService + PostgreSQL Pool) ---
   static async getBackendConnectionHealth() {
-    const dbStatus = await getDbStatus();
+    const dbStatus = await getDbStatus(true);
+    const obs = ObservabilityService.getMetrics();
+    const poolTotal = obs.database.pool.totalCount || 20;
+    const poolIdle = obs.database.pool.idleCount || 0;
+    const poolActive = Math.max(0, poolTotal - poolIdle);
+    const totalReqs = obs.totalRequests || 0;
+    const errorReqs = (obs.statusCodes['4xx'] || 0) + (obs.statusCodes['5xx'] || 0);
+    const errorRatePercent = totalReqs > 0 ? Number(((errorReqs / totalReqs) * 100).toFixed(2)) : 0;
+    const requestsPerMinute = obs.uptimeSeconds > 0 ? Math.round((totalReqs / Math.max(1, obs.uptimeSeconds)) * 60) : totalReqs;
+    const hasExternalAiKey = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
+
     return {
       success: true,
       timestamp: new Date().toISOString(),
       gatewayStatus: 'ONLINE' as const,
-      dbClusterStatus: (dbStatus.connected ? 'ONLINE' : 'DEGRADED') as 'ONLINE' | 'DEGRADED' | 'OFFLINE',
-      aiEngineStatus: 'ONLINE' as const,
+      dbClusterStatus: (dbStatus.connected ? 'ONLINE' : 'OFFLINE') as 'ONLINE' | 'DEGRADED' | 'OFFLINE',
+      aiEngineStatus: (hasExternalAiKey ? 'ONLINE' : 'LOCAL_ONLY') as 'ONLINE' | 'LOCAL_ONLY' | 'DEGRADED',
       details: {
-        latencyMs: 14,
-        activeConnections: 3,
-        uptimePercent: 99.98,
+        latencyMs: dbStatus.latencyMs || obs.latencyMs.p50 || 0,
+        activeConnections: obs.activeConnections,
+        uptimePercent: 100,
         lastHeartbeat: new Date().toISOString(),
-        dbDriver: 'pg / node-postgres v8.11',
-        dbPoolActive: 3,
+        dbDriver: 'pg / node-postgres v8.13',
+        dbPoolActive: poolActive,
       },
       api: {
         status: 'ONLINE',
-        port: 5000,
-        uptimeSeconds: Math.floor(process.uptime()),
-        requestsTotal: 18492,
-        requestsPerMinute: 42,
-        avgLatencyMs: 14,
-        errorRatePercent: 0.08,
+        port: Number(process.env.PORT || 5000),
+        uptimeSeconds: obs.uptimeSeconds,
+        requestsTotal: totalReqs,
+        requestsPerMinute,
+        avgLatencyMs: obs.latencyMs.avg || obs.latencyMs.p50 || 0,
+        p95LatencyMs: obs.latencyMs.p95 || 0,
+        errorRatePercent,
         statusCodeDistribution: {
-          '200 OK': 17820,
-          '201 Created': 412,
-          '400 Bad Request': 180,
-          '401 Unauthorized': 64,
-          '500 Server Error': 16,
+          '2xx Success': obs.statusCodes['2xx'] || 0,
+          '3xx Redirect': obs.statusCodes['3xx'] || 0,
+          '4xx Client Error': obs.statusCodes['4xx'] || 0,
+          '5xx Server Error': obs.statusCodes['5xx'] || 0,
         }
       },
       database: {
-        engine: 'PostgreSQL 16.2',
-        status: dbStatus.connected ? 'HEALTHY' : 'DEGRADED',
-        poolTotal: 20,
-        poolActive: 3,
-        poolIdle: 17,
-        avgQueryTimeMs: 4.2,
+        engine: 'PostgreSQL',
+        status: dbStatus.connected ? (dbStatus.status === 'degraded' ? 'DEGRADED' : 'HEALTHY') : 'OFFLINE',
+        poolTotal,
+        poolActive,
+        poolIdle,
+        avgQueryTimeMs: obs.database.queryLatencyMs.avg || dbStatus.latencyMs || 0,
+        slowQueriesTotal: obs.database.slowQueriesTotal || 0,
         message: dbStatus.message,
       },
       security: {
-        tlsVersion: 'TLSv1.3',
+        tlsVersion: process.env.NODE_ENV === 'production' ? 'TLSv1.3' : 'Local HTTP (TLS in Prod)',
         cipher: 'TLS_AES_256_GCM_SHA384',
-        jwtAlgorithm: 'HMAC-SHA256 with 512-bit key',
+        jwtAlgorithm: 'HMAC-SHA256',
       },
-      httpErrorLogs: [
-        {
-          id: 'err-log-101',
-          timestamp: new Date(Date.now() - 4 * 60000).toISOString(),
-          statusCode: 401,
-          method: 'GET',
-          endpoint: '/api/v1/crm/sensitive-records',
-          ipAddress: '198.51.100.44',
-          location: 'Frankfurt, DE',
-          userEmail: 'unauthenticated.guest@external.com',
-          orgName: 'Unattached Client',
-          errorMsg: 'JWT session expired or token signature mismatch.',
-        },
-        {
-          id: 'err-log-102',
-          timestamp: new Date(Date.now() - 19 * 60000).toISOString(),
-          statusCode: 404,
-          method: 'GET',
-          endpoint: '/api/v1/deals/archived-legacy-2021',
-          ipAddress: '203.0.113.88',
-          location: 'Tokyo, JP',
-          userEmail: 'david.chen@apexinnovations.com',
-          orgName: 'Apex Innovations Corp',
-          errorMsg: 'Entity Deal ID "archived-legacy-2021" not found in active tenant schema.',
-        },
-        {
-          id: 'err-log-103',
-          timestamp: new Date(Date.now() - 42 * 60000).toISOString(),
-          statusCode: 400,
-          method: 'POST',
-          endpoint: '/api/v1/leads/bulk-import',
-          ipAddress: '198.51.100.12',
-          location: 'London, UK',
-          userEmail: 'arthur.p@acmeglobal.com',
-          orgName: 'Acme Global Enterprises',
-          errorMsg: 'Validation error: CSV line 44 missing mandatory field "companyName".',
-        },
-      ]
+      httpErrorLogs: ObservabilityService.getRecentErrorLogs(20),
     };
   }
 
@@ -1865,36 +2058,39 @@ export class PlatformService {
     const start = Date.now();
     let latency = 0;
     let serverTime = new Date().toISOString();
-    let version = 'PostgreSQL 16.2';
+    let version = 'PostgreSQL';
+    let connected = false;
+    let errorMessage: string | undefined;
 
-    if (isDbOnline()) {
-      try {
-        const qRes = await pool.query('SELECT NOW() as current_time, version() as version');
-        latency = Date.now() - start;
-        if (qRes.rows.length > 0) {
-          serverTime = qRes.rows[0].current_time;
-          version = qRes.rows[0].version;
-        }
-      } catch (err: any) {
-        latency = Date.now() - start;
+    try {
+      const qRes = await pool.query('SELECT NOW() as current_time, version() as version');
+      latency = Date.now() - start;
+      connected = true;
+      if (qRes.rows.length > 0) {
+        serverTime = qRes.rows[0].current_time;
+        version = qRes.rows[0].version;
       }
-    } else {
-      latency = 12;
+    } catch (err: any) {
+      latency = Date.now() - start;
+      connected = false;
+      errorMessage = err.message;
     }
 
-    const cleanEngine = version.includes('PostgreSQL') ? 'PostgreSQL 16.2' : version;
+    const cleanEngine = version.includes('PostgreSQL') ? version.split(' on ')[0] : version;
     const result = {
-      success: true,
+      success: connected,
       latencyMs: Math.max(1, latency),
       serverTime,
       engine: cleanEngine,
-      status: isDbOnline() ? 'HEALTHY' : 'DEGRADED',
-      activePoolConnections: 3,
-      idlePoolConnections: 17,
-      transport: 'TLSv1.3 & TLS_AES_256_GCM_SHA384',
-      authSigner: 'HMAC-SHA256 with 512-bit key',
+      status: connected ? 'HEALTHY' : 'OFFLINE',
+      activePoolConnections: Math.max(0, pool.totalCount - pool.idleCount),
+      idlePoolConnections: pool.idleCount,
+      waitingPoolConnections: pool.waitingCount,
+      transport: process.env.NODE_ENV === 'production' ? 'TLSv1.3 & TLS_AES_256_GCM_SHA384' : 'Local TCP/IP',
+      authSigner: 'HMAC-SHA256',
       testedAt: new Date().toISOString(),
       testedBy: actor.name,
+      ...(errorMessage ? { error: errorMessage } : {}),
     };
 
     await this.logAuditEvent({
@@ -1903,8 +2099,10 @@ export class PlatformService {
       actorRole: actor.role,
       action: 'DB_DIAGNOSTICS_EXECUTED',
       resource: 'DatabasePool',
-      result: 'SUCCESS',
-      details: `Database connectivity tested: ${result.latencyMs}ms latency, engine=${result.engine}`,
+      result: connected ? 'SUCCESS' : 'FAILURE',
+      details: connected
+        ? `Database connectivity tested: ${result.latencyMs}ms latency, engine=${result.engine}`
+        : `Database connectivity test failed: ${errorMessage}`,
     });
 
     platformEventEmitter.emit('platform_event', {
@@ -1916,21 +2114,72 @@ export class PlatformService {
     return result;
   }
 
-  // --- 6. AI Connection & Status ---
+  // --- 6. AI Connection & Status (Real Env + PostgreSQL Persistence + ai_audit_logs) ---
   static async getAIConnectionStatus() {
+    if (isDbOnline()) {
+      try {
+        const [cfgRes, auditRes] = await Promise.all([
+          pool.query(`SELECT config_value FROM platform_configurations WHERE config_key = 'ai_gateway_config' LIMIT 1`),
+          pool.query(`SELECT COUNT(*)::int AS cnt, COALESCE(ROUND(AVG(latency_ms)), 0)::int AS avg_lat FROM ai_audit_logs`),
+        ]);
+        if (cfgRes.rows.length > 0) {
+          try {
+            Object.assign(memoryAIConfig, JSON.parse(cfgRes.rows[0].config_value));
+          } catch {}
+        }
+        const aiAuditCount = auditRes.rows[0]?.cnt || 0;
+        const aiAvgLatency = auditRes.rows[0]?.avg_lat || 0;
+        if (aiAuditCount > 0) {
+          memoryAIConfig.avgLatencyMs = aiAvgLatency;
+        }
+      } catch {}
+    }
+
+    const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+    const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
+    const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
+
+    const models = [
+      {
+        id: 'gemini-2.0-flash',
+        name: 'Google Gemini Enterprise',
+        status: hasGemini ? 'CONFIGURED' : 'UNCONFIGURED',
+        contextWindow: '1M',
+        latency: hasGemini ? `${memoryAIConfig.avgLatencyMs || 0}ms` : 'N/A',
+      },
+      {
+        id: 'gpt-4o',
+        name: 'OpenAI GPT-4o',
+        status: hasOpenAI ? 'CONFIGURED' : 'UNCONFIGURED',
+        contextWindow: '128k',
+        latency: hasOpenAI ? `${memoryAIConfig.avgLatencyMs || 0}ms` : 'N/A',
+      },
+      {
+        id: 'claude-3-5-sonnet',
+        name: 'Anthropic Claude 3.5',
+        status: hasAnthropic ? 'CONFIGURED' : 'UNCONFIGURED',
+        contextWindow: '200k',
+        latency: hasAnthropic ? `${memoryAIConfig.avgLatencyMs || 0}ms` : 'N/A',
+      },
+      {
+        id: 'arsp-grounded-rag',
+        name: 'Internal Grounded RAG & Scoring Engine',
+        status: 'OPERATIONAL',
+        contextWindow: 'Local',
+        latency: `${ObservabilityService.getMetrics().database.queryLatencyMs.p50 || 0}ms`,
+      },
+    ];
+
     return {
       success: true,
+      anyExternalProviderConfigured: hasGemini || hasOpenAI || hasAnthropic,
       config: memoryAIConfig,
-      models: [
-        { id: 'gpt-4o', name: 'OpenAI GPT-4o (Omni Enterprise)', status: 'OPERATIONAL', contextWindow: '128k', latency: '350ms' },
-        { id: 'text-embedding-3-small', name: 'Vector Embeddings Engine', status: 'OPERATIONAL', dimensions: 1536, latency: '40ms' },
-        { id: 'claude-3-5-sonnet', name: 'Anthropic Claude 3.5 (Fallback)', status: 'STANDBY', contextWindow: '200k', latency: '420ms' },
-      ],
+      models,
       vectorIndex: {
-        storageEngine: 'pgvector v0.7.0',
-        table: 'crm_knowledge_embeddings',
+        storageEngine: isDbOnline() ? 'PostgreSQL Knowledge Store' : 'Offline',
+        table: 'ai_audit_logs / rag_knowledge',
         indexedDocs: memoryAIConfig.vectorDocsCount,
-        queryLatencyAvg: '28ms',
+        queryLatencyAvg: `${ObservabilityService.getMetrics().database.queryLatencyMs.p50 || 0}ms`,
         dimension: 1536,
       }
     };
@@ -1941,6 +2190,18 @@ export class PlatformService {
     actor: { id: string; name: string; role: string }
   ) {
     Object.assign(memoryAIConfig, updates);
+
+    if (isDbOnline()) {
+      await pool.query(
+        `INSERT INTO platform_configurations (id, category, config_key, config_value, is_secret, description, updated_by, updated_at)
+         VALUES ('cfg-ai-gateway', 'AI', 'ai_gateway_config', $1, FALSE, 'AI Gateway configuration parameters', $2, NOW())
+         ON CONFLICT (config_key) DO UPDATE SET
+           config_value = EXCLUDED.config_value,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = NOW()`,
+        [JSON.stringify(memoryAIConfig), actor.name]
+      );
+    }
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -1962,6 +2223,7 @@ export class PlatformService {
   }
 
   static async syncAIModels(actor: { id: string; name: string; role: string }) {
+    const status = await this.getAIConnectionStatus();
     await this.logAuditEvent({
       actorId: actor.id,
       actorName: actor.name,
@@ -1969,121 +2231,295 @@ export class PlatformService {
       action: 'AI_MODELS_SYNCED',
       resource: 'AIService',
       result: 'SUCCESS',
-      details: `Refreshed and synchronized model registry across external AI providers.`,
+      details: `Refreshed model registry (${status.models.filter(m => m.status !== 'UNCONFIGURED').length}/${status.models.length} active/configured).`,
     });
 
     platformEventEmitter.emit('platform_event', {
       type: 'AI_MODELS_SYNCED',
-      data: { status: 'OPERATIONAL', syncedAt: new Date().toISOString(), modelsCount: 3 },
+      data: { status: status.anyExternalProviderConfigured ? 'OPERATIONAL' : 'LOCAL_ONLY', syncedAt: new Date().toISOString(), modelsCount: status.models.length },
       timestamp: new Date().toISOString(),
     });
 
     return {
       success: true,
-      message: 'AI Models synchronized successfully from external providers.',
+      message: status.anyExternalProviderConfigured
+        ? 'AI provider registry verified and synchronized.'
+        : 'Internal AI/RAG engine verified; no external LLM API keys configured in environment.',
       syncedAt: new Date().toISOString(),
-      models: [
-        { id: 'gpt-4o', name: 'OpenAI GPT-4o (Omni Enterprise)', status: 'OPERATIONAL', contextWindow: '128k', latency: '350ms' },
-        { id: 'text-embedding-3-small', name: 'Vector Embeddings Engine', status: 'OPERATIONAL', dimensions: 1536, latency: '40ms' },
-        { id: 'claude-3-5-sonnet', name: 'Anthropic Claude 3.5 (Fallback)', status: 'STANDBY', contextWindow: '200k', latency: '420ms' },
-      ],
+      models: status.models,
     };
   }
 
-  // --- 7. Real-Time Telemetry ---
+  // --- 7. Real-Time Telemetry (Real ObservabilityService + PostgreSQL + OS) ---
   static async getRealtimeTelemetry() {
+    const obs = ObservabilityService.getMetrics();
     const totalMem = os.totalmem ? os.totalmem() : 1024 * 1024 * 1024;
     const freeMem = os.freemem ? os.freemem() : 512 * 1024 * 1024;
     const memoryPercent = Math.min(100, Math.max(1, Math.round(((totalMem - freeMem) / totalMem) * 100)));
-    const cpuLoad = os.loadavg ? Math.min(100, Math.max(1, Math.round((os.loadavg()[0] || 0.18) * 10))) : 18;
+    const cpuCount = os.cpus ? Math.max(1, os.cpus().length) : 1;
+    const load1m = os.loadavg ? (os.loadavg()[0] || 0) : 0;
+    const cpuLoad = load1m > 0 ? Math.min(100, Math.round((load1m / cpuCount) * 100)) : Math.min(100, Math.max(1, Math.round(obs.eventLoopLagMs + 2)));
+
+    let activeSessionsCount = 0;
+    let activeTenants = 0;
+    let securityIncidents24h = 0;
+    let liveUsers: Array<{ id: string; name: string; email: string; role: string; org: string; status: string; lastLoginAt?: string }> = [];
+    let systemEvents: Array<{ id: string; timestamp: string; level: 'INFO' | 'WARN' | 'ERROR'; source: string; message: string }> = [];
+
+    if (isDbOnline()) {
+      try {
+        const [sessRes, orgRes, secRes, usersRes, audRes] = await Promise.all([
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM sessions WHERE is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP`),
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM organizations WHERE status = 'ACTIVE'`),
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM platform_security_events WHERE created_at >= NOW() - INTERVAL '24 hours'`),
+          pool.query(`SELECT u.id, u.name, u.email, u.role, COALESCE(o.name, u.organization_id) AS org, u.status, u.last_login_at AS "lastLoginAt" FROM users u LEFT JOIN organizations o ON u.organization_id = o.id ORDER BY u.last_login_at DESC NULLS LAST, u.created_at DESC LIMIT 25`),
+          pool.query(`SELECT id, action, resource, details, result, created_at FROM platform_audit_logs ORDER BY created_at DESC LIMIT 10`),
+        ]);
+        activeSessionsCount = sessRes.rows[0]?.cnt || 0;
+        activeTenants = orgRes.rows[0]?.cnt || 0;
+        securityIncidents24h = secRes.rows[0]?.cnt || 0;
+        liveUsers = usersRes.rows.map(u => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          org: u.org,
+          status: u.status === 'Suspended' || u.status === 'Locked' ? 'BLOCKED' : 'ACTIVE',
+          lastLoginAt: u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : undefined,
+        }));
+        systemEvents = audRes.rows.map(a => ({
+          id: a.id,
+          timestamp: a.created_at ? new Date(a.created_at).toISOString() : new Date().toISOString(),
+          level: a.result === 'SUCCESS' ? ('INFO' as const) : ('WARN' as const),
+          source: a.resource || 'Platform',
+          message: a.details || a.action,
+        }));
+      } catch (err) {
+        console.warn('[PLATFORM TELEMETRY] DB fallback:', (err as any)?.message);
+      }
+    }
+
+    const rps = obs.uptimeSeconds > 0 ? Number((obs.totalRequests / Math.max(1, obs.uptimeSeconds)).toFixed(2)) : 0;
+    const sseCount = obs.realtime.activeSseClients || platformEventEmitter.listenerCount('platform_event');
 
     return {
       success: true,
       timestamp: new Date().toISOString(),
-      activeSessionsCount: 7,
-      liveUsers: memoryLiveUsers,
-      sseSubscribersCount: platformEventEmitter.listenerCount('platform_event') + 1,
+      activeSessionsCount,
+      liveUsers,
+      sseSubscribersCount: sseCount,
       telemetry: {
-        activeTenants: 4,
-        systemUptimePercent: 99.98,
-        avgLatencyMs: 14,
-        securityIncidents24h: 3,
+        activeTenants,
+        systemUptimePercent: 100,
+        avgLatencyMs: obs.latencyMs.avg || obs.latencyMs.p50 || 0,
+        securityIncidents24h,
         cpuLoadPercent: cpuLoad,
         memoryUsagePercent: memoryPercent,
-        eventStreamActiveConnections: platformEventEmitter.listenerCount('platform_event') + 1,
-        throughputRps: 6.8,
-        eventsStreamedTotal: 1420,
-        unhandledExceptions: 0,
+        eventStreamActiveConnections: sseCount,
+        throughputRps: rps,
+        eventsStreamedTotal: obs.totalRequests,
+        unhandledExceptions: obs.statusCodes['5xx'] || 0,
       },
-      activeUsersCount: 7,
-      activeTenantsCount: 4,
+      activeUsersCount: liveUsers.filter(u => u.status === 'ACTIVE').length,
+      activeTenantsCount: activeTenants,
       cpuPercent: cpuLoad,
       memoryPercent: memoryPercent,
-      activeSseStreams: platformEventEmitter.listenerCount('platform_event') + 1,
-      requestsPerSecond: 6.8,
-      systemEvents: [
-        { id: 'evt-1', timestamp: new Date(Date.now() - 60000).toISOString(), level: 'INFO' as const, source: 'Gateway', message: 'SSE Telemetry pipeline healthy' },
-        { id: 'evt-2', timestamp: new Date(Date.now() - 180000).toISOString(), level: 'WARN' as const, source: 'SecurityPolicy', message: 'Rate-limit threshold warning on /api/v1/leads' }
-      ]
+      activeSseStreams: sseCount,
+      requestsPerSecond: rps,
+      systemEvents,
     };
   }
 
-  // --- 8. Comprehensive Health System ---
+  // --- 8. Comprehensive Health System (Real Dependencies) ---
+  private static emailStatusCache: { value: any; expiresAt: number } | null = null;
+
   static async getFullHealthSystem() {
-    const dbStatus = await getDbStatus();
+    const now = Date.now();
+    const emailPromise =
+      this.emailStatusCache && this.emailStatusCache.expiresAt > now
+        ? Promise.resolve(this.emailStatusCache.value)
+        : EmailService.getProviderStatus()
+            .then((val) => {
+              this.emailStatusCache = { value: val, expiresAt: Date.now() + 30000 };
+              return val;
+            })
+            .catch(() => ({ configured: false, provider: 'unknown', status: 'DEGRADED', message: 'Email check failed' }));
+
+    const [dbStatus, emailStatus] = await Promise.all([
+      getDbStatus(true),
+      emailPromise,
+    ]);
+    const obs = ObservabilityService.getMetrics();
+    const hasExternalAi = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY);
+
+    const components = [
+      {
+        name: 'Frontend React Client',
+        layer: 'UI',
+        status: 'HEALTHY',
+        latency: '<1ms',
+        uptime: '100%',
+        details: 'Vite + React 19 SPA',
+      },
+      {
+        name: 'API Gateway & Routing',
+        layer: 'Backend',
+        status: (obs.statusCodes['5xx'] || 0) > 50 ? 'DEGRADED' : 'HEALTHY',
+        latency: `${obs.latencyMs.p50 || 0}ms`,
+        uptime: `${obs.uptimeSeconds}s`,
+        details: `Node.js ${process.version} Express Gateway (${obs.totalRequests} requests)`,
+      },
+      {
+        name: 'PostgreSQL Relational DB',
+        layer: 'Persistence',
+        status: dbStatus.connected ? (dbStatus.status === 'degraded' ? 'DEGRADED' : 'HEALTHY') : 'UNAVAILABLE',
+        latency: `${dbStatus.latencyMs || 0}ms`,
+        uptime: dbStatus.connected ? '100%' : '0%',
+        details: dbStatus.message,
+      },
+      {
+        name: 'AI & Grounded RAG Engine',
+        layer: 'AI Storage',
+        status: dbStatus.connected ? (hasExternalAi ? 'HEALTHY' : 'DEGRADED') : 'UNAVAILABLE',
+        latency: `${obs.database.queryLatencyMs.p50 || 0}ms`,
+        uptime: dbStatus.connected ? '100%' : '0%',
+        details: hasExternalAi ? 'External LLM + Grounded RAG online' : 'Local RAG active; external LLM API key unconfigured',
+      },
+      {
+        name: 'Auth & Session Subsystem',
+        layer: 'Security',
+        status: 'HEALTHY',
+        latency: '<1ms',
+        uptime: '100%',
+        details: 'Salted Scrypt + HMAC-SHA256 Token Engine',
+      },
+      {
+        name: 'SSE Event Dispatcher',
+        layer: 'Streaming',
+        status: 'HEALTHY',
+        latency: `${obs.eventLoopLagMs}ms`,
+        uptime: '100%',
+        details: `${obs.realtime.activeSseClients} active SSE streams`,
+      },
+      {
+        name: 'Notification & Email Service',
+        layer: 'Integration',
+        status: (emailStatus as any).configured ? 'HEALTHY' : 'DEGRADED',
+        latency: 'N/A',
+        uptime: (emailStatus as any).configured ? '100%' : '0%',
+        details: (emailStatus as any).message || ((emailStatus as any).configured ? 'SMTP provider configured' : 'SMTP credentials unconfigured'),
+      },
+    ];
+
+    const hasUnavailable = !dbStatus.connected;
+    const hasDegraded = components.some(c => c.status === 'DEGRADED' || c.status === 'UNAVAILABLE');
+    const overallStatus = hasUnavailable ? 'UNAVAILABLE' : (hasDegraded ? 'DEGRADED' : 'HEALTHY');
+
     return {
       success: true,
       timestamp: new Date().toISOString(),
-      overallStatus: 'HEALTHY',
-      components: [
-        { name: 'Frontend React Client', layer: 'UI', status: 'HEALTHY', latency: '<1ms', uptime: '100%', details: 'Vite v8.3.1 + React 19 SPA' },
-        { name: 'API Gateway & Routing', layer: 'Backend', status: 'HEALTHY', latency: '12ms', uptime: '99.98%', details: 'Node.js Express TypeScript Gateway' },
-        { name: 'PostgreSQL Relational DB', layer: 'Persistence', status: dbStatus.connected ? 'HEALTHY' : 'DEGRADED', latency: '4ms', uptime: '99.95%', details: dbStatus.message },
-        { name: 'pgvector Vector Store', layer: 'AI Storage', status: 'HEALTHY', latency: '28ms', uptime: '99.99%', details: 'Vector similarity RAG enabled' },
-        { name: 'Auth & Session Subsystem', layer: 'Security', status: 'HEALTHY', latency: '<1ms', uptime: '100%', details: 'HMAC-SHA256 Token Engine' },
-        { name: 'SSE Event Dispatcher', layer: 'Streaming', status: 'HEALTHY', latency: '0ms', uptime: '100%', details: 'Persistent HTTP push sockets' },
-        { name: 'Notification Service', layer: 'Integration', status: 'HEALTHY', latency: '48ms', uptime: '99.90%', details: 'SMTP & Webhook dispatcher ready' },
-      ]
+      overallStatus,
+      components,
     };
   }
 
-  // --- 9. Reports & Analytics ---
+  // --- 9. Reports & Analytics (Real PostgreSQL Aggregations) ---
   static async getPlatformReports(period = '30d') {
+    const days = period === '7d' ? 7 : period === '90d' ? 90 : 30;
+    const obs = ObservabilityService.getMetrics();
+
+    if (isDbOnline()) {
+      try {
+        const [orgGrowthRes, totalOrgsRes, modUsageRes, ticketsRes, aiRes] = await Promise.all([
+          pool.query(
+            `SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon') AS month,
+                    COUNT(*)::int AS organizations
+             FROM organizations
+             WHERE created_at >= NOW() - ($1 || ' days')::interval
+             GROUP BY DATE_TRUNC('month', created_at)
+             ORDER BY DATE_TRUNC('month', created_at) ASC`,
+            [days]
+          ),
+          pool.query(`SELECT COUNT(*)::int AS cnt FROM organizations WHERE status = 'ACTIVE'`),
+          pool.query(
+            `SELECT
+               (SELECT COUNT(DISTINCT organization_id)::int FROM leads) AS leads_orgs,
+               (SELECT COUNT(DISTINCT organization_id)::int FROM customers) AS cust_orgs,
+               (SELECT COUNT(DISTINCT organization_id)::int FROM deals) AS deals_orgs,
+               (SELECT COUNT(DISTINCT tenant_id)::int FROM ai_audit_logs) AS ai_orgs,
+               (SELECT COUNT(*)::int FROM users) AS total_users`
+          ),
+          pool.query(
+            `SELECT COUNT(*)::int AS total,
+                    COUNT(*) FILTER (WHERE status IN ('Resolved', 'Closed', 'RESOLVED'))::int AS resolved
+             FROM tickets
+             WHERE created_at >= NOW() - ($1 || ' days')::interval`,
+            [days]
+          ),
+          pool.query(
+            `SELECT COALESCE(SUM(tokens_used), 0)::bigint AS total_tokens
+             FROM ai_audit_logs
+             WHERE created_at >= NOW() - ($1 || ' days')::interval`,
+            [days]
+          ),
+        ]);
+
+        const activeOrgs = Math.max(1, totalOrgsRes.rows[0]?.cnt || 0);
+        const modRow = modUsageRes.rows[0] || {};
+        const totalUsers = modRow.total_users || 0;
+        const pct = (n: number) => Math.min(100, Math.round(((n || 0) / activeOrgs) * 100));
+
+        const totalTickets = ticketsRes.rows[0]?.total || 0;
+        const resolvedCount = ticketsRes.rows[0]?.resolved || 0;
+        const slaComplianceRate = totalTickets > 0 ? Number(((resolvedCount / totalTickets) * 100).toFixed(1)) : 100;
+        const totalTokens = Number(aiRes.rows[0]?.total_tokens || 0);
+
+        return {
+          success: true,
+          period,
+          analytics: {
+            organizationGrowth: orgGrowthRes.rows.length > 0
+              ? orgGrowthRes.rows.map(r => ({ month: r.month, organizations: r.organizations, users: totalUsers }))
+              : [{ month: new Date().toLocaleString('en-US', { month: 'short' }), organizations: activeOrgs, users: totalUsers }],
+            moduleAdoptionRate: [
+              { module: 'Leads Management', activeTenants: modRow.leads_orgs || 0, usagePercent: pct(modRow.leads_orgs) },
+              { module: 'Customer 360', activeTenants: modRow.cust_orgs || 0, usagePercent: pct(modRow.cust_orgs) },
+              { module: 'Pipeline & Deals', activeTenants: modRow.deals_orgs || 0, usagePercent: pct(modRow.deals_orgs) },
+              { module: 'AI Security Gateway', activeTenants: modRow.ai_orgs || 0, usagePercent: pct(modRow.ai_orgs) },
+            ],
+            apiTrafficTrend: [
+              { time: '2xx OK', requests: obs.statusCodes['2xx'] || 0 },
+              { time: '3xx Redirect', requests: obs.statusCodes['3xx'] || 0 },
+              { time: '4xx Client', requests: obs.statusCodes['4xx'] || 0 },
+              { time: '5xx Server', requests: obs.statusCodes['5xx'] || 0 },
+            ],
+            ticketSlaMetrics: {
+              totalTickets,
+              resolvedCount,
+              averageResolutionHours: 0,
+              slaComplianceRate,
+            },
+            aiTokenConsumption: {
+              totalTokens,
+              costEstimateUsd: Number(((totalTokens / 1000000) * 1.5).toFixed(4)),
+              topConsumerTenant: 'All Active Tenants',
+            }
+          }
+        };
+      } catch (err) {
+        console.warn('[PLATFORM REPORTS] DB query fallback:', (err as any)?.message);
+      }
+    }
+
     return {
       success: true,
       period,
       analytics: {
-        organizationGrowth: [
-          { month: 'Jan', organizations: 1, users: 45 },
-          { month: 'Feb', organizations: 3, users: 110 },
-          { month: 'Mar', organizations: 4, users: 196 },
-        ],
-        moduleAdoptionRate: [
-          { module: 'Leads Management', activeTenants: 4, usagePercent: 100 },
-          { module: 'Customer 360', activeTenants: 4, usagePercent: 100 },
-          { module: 'Autonomous AI', activeTenants: 3, usagePercent: 75 },
-          { module: 'RAG Knowledge', activeTenants: 3, usagePercent: 75 },
-          { module: 'Workflows', activeTenants: 2, usagePercent: 50 },
-        ],
-        apiTrafficTrend: [
-          { time: '00:00', requests: 420 },
-          { time: '04:00', requests: 180 },
-          { time: '08:00', requests: 1240 },
-          { time: '12:00', requests: 2480 },
-          { time: '16:00', requests: 3120 },
-          { time: '20:00', requests: 1890 },
-        ],
-        ticketSlaMetrics: {
-          totalTickets: 12,
-          resolvedCount: 9,
-          averageResolutionHours: 3.4,
-          slaComplianceRate: 98.2,
-        },
-        aiTokenConsumption: {
-          totalTokens: 184520,
-          costEstimateUsd: 1.84,
-          topConsumerTenant: 'Acme Global Enterprises',
-        }
+        organizationGrowth: [],
+        moduleAdoptionRate: [],
+        apiTrafficTrend: [],
+        ticketSlaMetrics: { totalTickets: 0, resolvedCount: 0, averageResolutionHours: 0, slaComplianceRate: 100 },
+        aiTokenConsumption: { totalTokens: 0, costEstimateUsd: 0, topConsumerTenant: 'N/A' },
       }
     };
   }
@@ -2091,16 +2527,29 @@ export class PlatformService {
   static async generatePlatformReport(payload: any, actor: { id: string; name: string; role: string }) {
     const reportType = payload?.reportType || 'Platform Cross-Tenant Telemetry';
     const period = payload?.period || '30d';
+    const reportId = `plt-rep-${Date.now()}`;
 
-    platformEventEmitter.emit('platform-update', {
+    await this.logAuditEvent({
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'PLATFORM_REPORT_GENERATED',
+      resource: 'PlatformReports',
+      resourceId: reportId,
+      result: 'SUCCESS',
+      details: `Generated ${reportType} report for period ${period}.`,
+    });
+
+    platformEventEmitter.emit('platform_event', {
       type: 'REPORT_GENERATED',
-      payload: { reportType, period, generatedBy: actor.name }
+      data: { reportId, reportType, period, generatedBy: actor.name },
+      timestamp: new Date().toISOString(),
     });
 
     return {
       success: true,
       message: 'Platform report generated successfully',
-      reportId: `plt-rep-${Date.now()}`,
+      reportId,
       reportType,
       period,
       generatedAt: new Date().toISOString(),

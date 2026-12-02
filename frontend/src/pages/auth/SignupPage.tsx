@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AuthBackground } from '../../components/auth/AuthBackground';
 import { AuthHeroPanel, AuthBrandLogo } from '../../components/auth/AuthHeroPanel';
+import { AuthCardNavbar } from '../../components/auth/AuthCardNavbar';
 
 export const SignupPage: React.FC = () => {
   const navigate = useNavigate();
@@ -151,14 +152,12 @@ export const SignupPage: React.FC = () => {
         {/* Right Column: Sign Up Form (7 cols on md) */}
         <div className="md:col-span-7 p-5 sm:p-8 flex flex-col justify-between">
           <div>
-            {/* Top Row: HRX Logo & Trial Pill */}
-            <div className="flex items-center justify-between gap-3 mb-4">
+            {/* Top Row: HRX Logo & Right-End Card Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
               <Link to="/" className="shrink-0 group transition-transform duration-200 hover:scale-[1.02]">
                 <AuthBrandLogo />
               </Link>
-              <span className="text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-full select-none whitespace-nowrap">
-                30-day Free Enterprise Trial
-              </span>
+              <AuthCardNavbar variant="signup" />
             </div>
 
             {/* Centered Heading & Subtitle */}
