@@ -37,6 +37,7 @@ import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
 import { CustomFieldService } from './customFields/customFieldService.js';
 import { leadIntelligenceRouter } from './ai/leadIntelligence/leadIntelligenceRoutes.js';
 import { commIntelligenceRouter } from './ai/commIntelligence/commIntelligenceRoutes.js';
+import { salesIntelligenceRouter } from './ai/salesIntelligence/salesIntelligenceRoutes.js';
 import { openApiSpec } from './docs/openapi.js';
 
 import { crmDataCore } from './core/crmDataCore.js';
@@ -386,6 +387,7 @@ app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requ
 app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
 app.use(['/api/v1/ai/lead-intelligence', '/api/ai/lead-intelligence'], authenticateToken, requireTenantIsolation, leadIntelligenceRouter);
 app.use(['/api/v1/ai/communications', '/api/ai/communications'], authenticateToken, requireTenantIsolation, commIntelligenceRouter);
+app.use(['/api/v1/ai/sales-intelligence', '/api/ai/sales-intelligence'], authenticateToken, requireTenantIsolation, salesIntelligenceRouter);
 AutomationService.initEventListener();
 
 // ==============================================================================

@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { SalesIntelligenceDashboard } from '../../components/sales/SalesIntelligenceDashboard';
 
 export const SalesAIInsightsPage: React.FC = () => {
   const [insights, setInsights] = useState<any>(null);
@@ -232,6 +233,8 @@ export const SalesAIInsightsPage: React.FC = () => {
           ))}
         </div>
       </div>
+      {/* Phase 4C Sales Intelligence */}
+      <SalesIntelligenceDashboard />
     </div>
   );
 };

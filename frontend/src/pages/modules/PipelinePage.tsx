@@ -16,6 +16,7 @@ import { RecordChatter } from '../../components/chatter/RecordChatter';
 import { ActivityPanel } from '../../components/activities/ActivityPanel';
 import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
 import { SavedViewsToolbar } from '../../components/customFields/SavedViewsToolbar';
+import { DealIntelligencePanel } from '../../components/sales/DealIntelligencePanel';
 import { realtimeClient } from '../../services/realtimeClient';
 import {
   pipelineApi,
@@ -546,6 +547,7 @@ export const PipelinePage: React.FC = () => {
               onChange={setDealCustomFields}
               showSaveButton
             />
+            <DealIntelligencePanel dealId={activeCard.id} />
             <ActivityPanel entityType="deal" entityId={activeCard.id} title="Deal Activities" />
             <RecordChatter entityType="deal" entityId={activeCard.id} title="Deal Chatter" />
           </div>
