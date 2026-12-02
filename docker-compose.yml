@@ -42,6 +42,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:-arsp-crm-enterprise-super-secure-jwt-secret-key-2026}
       ENCRYPTION_SALT: ${ENCRYPTION_SALT:-arsp-crm-encryption-salt-2026}
       ENABLE_DEMO_AUTH: ${ENABLE_DEMO_AUTH:-false}
+      EMAIL_OTP_2FA: ${EMAIL_OTP_2FA:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-TENANTHRX CRM Security}
       ALLOWED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080,http://localhost:5000,http://localhost:5173"
       GLOBAL_BODY_LIMIT: "2mb"
     ports:
