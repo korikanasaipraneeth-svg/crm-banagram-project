@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { normalizeRole, isCustomerRole } from './utils/roleUtils';
-import { TopNavbar } from './components/navigation/TopNavbar';
-import { RoleSidebar } from './components/navigation/RoleSidebar';
-import { CompactGlobalSearch } from './components/search/CompactGlobalSearch';
-import { NLQueryModal } from './components/ai/NLQueryModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+
+// Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
+const TopNavbar = React.lazy(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
+const RoleSidebar = React.lazy(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
+const CompactGlobalSearch = React.lazy(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/auth/LoginPage';
-import { SignupPage } from './pages/auth/SignupPage';
-import { ProfilePage } from './pages/auth/ProfilePage';
-import { DashboardDispatcher } from './pages/dashboards/DashboardDispatcher';
+const LoginPage = React.lazy(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const SignupPage = React.lazy(() => import('./pages/auth/SignupPage').then(m => ({ default: m.SignupPage })));
+const ProfilePage = React.lazy(() => import('./pages/auth/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const DashboardDispatcher = React.lazy(() => import('./pages/dashboards/DashboardDispatcher').then(m => ({ default: m.DashboardDispatcher })));
 const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
 const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
 const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
@@ -320,8 +321,12 @@ const AppLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Global Compact CRM Unified Search Dropdown */}
-      <CompactGlobalSearch isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
+      {/* Global Compact CRM Unified Search Dropdown — loaded on demand */}
+      {isNLQueryOpen && (
+        <React.Suspense fallback={null}>
+          <CompactGlobalSearch isOpen={isNLQueryOpen} onClose={() => setIsNLQueryOpen(false)} />
+        </React.Suspense>
+      )}
     </div>
   );
 };
