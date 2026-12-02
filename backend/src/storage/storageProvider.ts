@@ -5,7 +5,9 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DEFAULT_STORAGE_ROOT = path.resolve(__dirname, '../../storage/chatter');
+const DEFAULT_STORAGE_ROOT = process.env.STORAGE_ROOT
+  ? path.resolve(process.env.STORAGE_ROOT)
+  : path.resolve(__dirname, '../../storage/chatter');
 
 export const ALLOWED_UPLOAD_MIMES = new Set<string>([
   'application/pdf',

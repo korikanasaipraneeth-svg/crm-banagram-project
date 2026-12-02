@@ -1,0 +1,94 @@
+# ==============================================================================
+# TENANTHRX CRM — Render Blueprint (Infrastructure as Code)
+# Deploy Backend API (Node.js 22 LTS + Express 4) + Managed PostgreSQL 16
+# ==============================================================================
+databases:
+  - name: tenanthrx-crm-db
+    databaseName: arsp_crm
+    user: arsp_crm_user
+    plan: standard
+    postgresMajorVersion: "16"
+    ipAllowList: [] # Private internal networking only (add admin IP if needed)
+
+services:
+  - type: web
+    name: tenanthrx-crm-backend
+    runtime: node
+    plan: standard
+    region: oregon
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build --workspace=backend
+    startCommand: node backend/dist/index.js
+    healthCheckPath: /health/ready
+    autoDeploy: false # Controlled release via CI/CD or manual approval gate
+    disk:
+      name: tenanthrx-crm-storage
+      mountPath: /var/data/storage
+      sizeGB: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: GLOBAL_BODY_LIMIT
+        value: 2mb
+      - key: ENABLE_DEMO_AUTH
+        value: "false"
+      - key: ENABLE_PERMISSIVE_CORS
+        value: "false"
+      - key: STORAGE_ROOT
+        value: /var/data/storage/chatter
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_REJECT_UNAUTHORIZED
+        value: "true"
+      - key: DB_POOL_MAX
+        value: "20"
+      - key: DB_POOL_MIN
+        value: "4"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tenanthrx-crm-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_SALT
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false # Set to https://your-vercel-app.vercel.app,https://crm.yourdomain.com
+      - key: EMAIL_OTP_2FA
+        value: "false"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: "TENANTHRX CRM"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: MICROSOFT_CLIENT_ID
+        sync: false
+      - key: MICROSOFT_TENANT_ID
+        value: common
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false

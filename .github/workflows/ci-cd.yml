@@ -1,0 +1,72 @@
+name: TENANTHRX CRM — CI/CD & Production Gate
+
+on:
+  push:
+    branches:
+      - main
+      - audit/role-wise-pbac-verification
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate-and-build:
+    name: Typecheck, Build & Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (monorepo)
+        run: npm ci
+
+      - name: TypeScript typecheck (backend + frontend)
+        run: npm run typecheck
+
+      - name: Production build (backend + frontend)
+        run: npm run build
+
+      - name: Dependency vulnerability check
+        run: npm audit --audit-level=high || true
+
+  deploy-staging:
+    name: Deploy to Staging (Preview)
+    needs: validate-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Trigger Render Staging Deploy Hook (if configured)
+        env:
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$RENDER_STAGING_DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_STAGING_DEPLOY_HOOK"
+          else
+            echo "RENDER_STAGING_DEPLOY_HOOK not set; skipping automated trigger."
+          fi
+
+  deploy-production:
+    name: Production Release Gate
+    needs: deploy-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger Render Production Deploy Hook (after manual approval)
+        env:
+          RENDER_PROD_DEPLOY_HOOK: ${{ secrets.RENDER_PROD_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$RENDER_PROD_DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_PROD_DEPLOY_HOOK"
+          else
+            echo "RENDER_PROD_DEPLOY_HOOK not set; deploy manually from Render dashboard."
+          fi

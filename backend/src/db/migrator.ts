@@ -28,15 +28,21 @@ async function ensureMigrationsTable(pool: pg.Pool): Promise<void> {
 
 function listUpMigrations(): { version: string; name: string; filePath: string }[] {
   if (!fs.existsSync(MIGRATIONS_DIR)) return [];
-  return fs
+  const files = fs
     .readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith('.up.sql'))
-    .sort()
-    .map((f) => {
-      const version = f.split('_')[0];
-      const name = f.replace(/\.up\.sql$/, '');
-      return { version, name, filePath: path.join(MIGRATIONS_DIR, f) };
-    });
+    .sort();
+
+  const seenVersions = new Set<string>();
+  return files.map((f) => {
+    const rawPrefix = f.split('_')[0];
+    const name = f.replace(/\.up\.sql$/, '');
+    // Disambiguate duplicate numeric prefixes (e.g., 013_email_otp_challenges vs 013_event_outbox)
+    // while preserving the first prefix for backward compatibility with existing schema_migrations rows.
+    const version = seenVersions.has(rawPrefix) ? name : rawPrefix;
+    seenVersions.add(rawPrefix);
+    return { version, name, filePath: path.join(MIGRATIONS_DIR, f) };
+  });
 }
 
 export async function runMigrationsUp(pool: pg.Pool): Promise<{ applied: string[]; skipped: string[] }> {
@@ -138,7 +144,13 @@ if (isDirect) {
     console.error('CRITICAL: DATABASE_URL is required to run migrations.');
     process.exit(1);
   }
-  const pool = new Pool({ connectionString });
+  const isLocalDb = connectionString.includes('@localhost') || connectionString.includes('@127.0.0.1');
+  const dbSslEnv = process.env.DB_SSL;
+  const sslConfig =
+    dbSslEnv === 'true' || (!isLocalDb && (process.env.NODE_ENV === 'production' || connectionString.includes('sslmode=require')))
+      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' }
+      : undefined;
+  const pool = new Pool({ connectionString, ...(sslConfig ? { ssl: sslConfig } : {}) });
   (async () => {
     try {
       if (cmd === 'up') {
