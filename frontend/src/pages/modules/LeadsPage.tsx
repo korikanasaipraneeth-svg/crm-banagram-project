@@ -23,6 +23,10 @@ import { exportToExcel } from '../../utils/exportUtils';
 import { RecordChatter } from '../../components/chatter/RecordChatter';
 import { ActivityPanel } from '../../components/activities/ActivityPanel';
 import { leadLifecycleApi } from '../../services/phase2Api';
+import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
+import { SavedViewsToolbar } from '../../components/customFields/SavedViewsToolbar';
+import { LeadIntelligencePanel } from '../../components/leads/LeadIntelligencePanel';
+import { customFieldsApi } from '../../services/phase3eApi';
 import {
   Target,
   Plus,
@@ -76,6 +80,9 @@ export const LeadsPage: React.FC = () => {
   const [forwardModalLead, setForwardModalLead] = useState<Lead | null>(null);
   const [scoreModalLead, setScoreModalLead] = useState<Lead | null>(null);
   const [createLeadModalOpen, setCreateLeadModalOpen] = useState(false);
+  const [createCustomFields, setCreateCustomFields] = useState<Record<string, any>>({});
+  const [detailCustomFields, setDetailCustomFields] = useState<Record<string, any>>({});
+  const [savedViewRows, setSavedViewRows] = useState<any[] | null>(null);
 
   // Phase 2B: Lead Detail Drawer (Chatter + Activities), Transactional Conversion, Duplicate Merge
   const [detailLead, setDetailLead] = useState<Lead | null>(null);
@@ -143,11 +150,11 @@ export const LeadsPage: React.FC = () => {
     fetchLeads();
   }, [tenantId, isPlatformAdmin]);
 
-  const handleCreateLead = (e: React.FormEvent) => {
+  const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.firstName || !formData.email || !formData.company) return;
 
-    crmStorage.createLead({
+    const created = crmStorage.createLead({
       tenantId,
       firstName: formData.firstName,
       lastName: formData.lastName,
@@ -163,8 +170,15 @@ export const LeadsPage: React.FC = () => {
       notes: formData.notes,
     });
 
+    if (created?.id && Object.keys(createCustomFields).length > 0) {
+      setTimeout(() => {
+        customFieldsApi.saveRecordValues('lead', created.id, createCustomFields, true).catch(() => {});
+      }, 300);
+    }
+
     refreshLeads();
     setCreateLeadModalOpen(false);
+    setCreateCustomFields({});
     setFormData({
       firstName: '',
       lastName: '',
@@ -446,6 +460,31 @@ export const LeadsPage: React.FC = () => {
       </div>
 
       {/* Standardized FilterBar with Column Management Slot */}
+      <SavedViewsToolbar
+        entityType="lead"
+        standardFields={[
+          { key: 'name', label: 'Lead Name' },
+          { key: 'company', label: 'Company' },
+          { key: 'email', label: 'Email' },
+          { key: 'source', label: 'Source' },
+          { key: 'status', label: 'Status' },
+          { key: 'score', label: 'Score' },
+        ]}
+        onApplyResults={(rows) => {
+          setSavedViewRows(rows);
+          if (rows) {
+            const matchedIds = new Set(rows.map((r: any) => r.id));
+            setLeads((prev) => prev.filter((l) => matchedIds.has(l.id)));
+          } else {
+            fetchLeads();
+          }
+        }}
+      />
+      {savedViewRows !== null && (
+        <div className="text-xs text-cyan-600 dark:text-cyan-400 font-medium">
+          Showing {savedViewRows.length} record(s) from active Saved View
+        </div>
+      )}
       <FilterBar
         searchPlaceholder="Search leads by name, email, or company..."
         searchValue={searchTerm}
@@ -768,6 +807,13 @@ export const LeadsPage: React.FC = () => {
                 </select>
               </div>
 
+              <DynamicCustomFieldsSection
+                entityType="lead"
+                values={createCustomFields}
+                onChange={setCreateCustomFields}
+                compact
+              />
+
               <div className="pt-2 flex justify-end gap-2">
                 <Button variant="ghost" size="sm" type="button" onClick={() => setCreateLeadModalOpen(false)}>
                   Cancel
@@ -1019,6 +1065,14 @@ export const LeadsPage: React.FC = () => {
                 </button>
               </div>
             </div>
+            <DynamicCustomFieldsSection
+              entityType="lead"
+              entityId={detailLead.id}
+              values={detailCustomFields}
+              onChange={setDetailCustomFields}
+              showSaveButton
+            />
+            <LeadIntelligencePanel leadId={detailLead.id} />
             <ActivityPanel entityType="lead" entityId={detailLead.id} title="Lead Activities" />
             <RecordChatter entityType="lead" entityId={detailLead.id} title="Lead Chatter" />
           </div>

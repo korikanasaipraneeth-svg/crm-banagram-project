@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
+require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:5000';
 let passCount = 0;
@@ -84,9 +85,16 @@ async function runTests() {
   // O2: Prometheus / OpenMetrics Metrics Exporter
   // -------------------------------------------------------------
   console.log('\n--- Testing O2: Prometheus / OpenMetrics Metrics Endpoints ---');
+  let adminHeaders = {};
   try {
+    const lr = await fetch(`${BASE_URL}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'diana.vance@arsp.internal', password: 'Password123!' }),
+    }).then(r => r.json());
+    if (lr?.token) adminHeaders = { Authorization: `Bearer ${lr.token}` };
     // 1. JSON Telemetry Endpoint
-    const jsonRes = await fetch(`${BASE_URL}/api/v1/observability/metrics`);
+    const jsonRes = await fetch(`${BASE_URL}/api/v1/observability/metrics`, { headers: adminHeaders });
     assert(jsonRes.status === 200, 'GET /api/v1/observability/metrics returns 200');
     assert(jsonRes.headers.get('content-type')?.includes('application/json'), 'Returns application/json');
     const jsonBody = await jsonRes.json();
@@ -105,7 +113,7 @@ async function runTests() {
     assert(typeof jsonBody.data?.eventLoopLagMs === 'number', 'Reports eventLoopLagMs');
 
     // 2. Standard Prometheus Text Endpoint (/metrics)
-    const promRes = await fetch(`${BASE_URL}/metrics?format=prometheus`);
+    const promRes = await fetch(`${BASE_URL}/metrics?format=prometheus`, { headers: adminHeaders });
     assert(promRes.status === 200, 'GET /metrics?format=prometheus returns 200');
     assert(promRes.headers.get('content-type')?.includes('text/plain'), 'Content-Type is text/plain; version=0.0.4');
     const promText = await promRes.text();
@@ -120,7 +128,7 @@ async function runTests() {
 
     // 3. Accept Header content negotiation
     const acceptRes = await fetch(`${BASE_URL}/metrics`, {
-      headers: { Accept: 'text/plain' },
+      headers: { ...adminHeaders, Accept: 'text/plain' },
     });
     assert(acceptRes.headers.get('content-type')?.includes('text/plain'), 'Negotiates Prometheus format via Accept header');
   } catch (err) {
@@ -240,7 +248,7 @@ async function runTests() {
     }
 
     // Verify slow query tracking is wired into metrics
-    const metricsRes = await fetch(`${BASE_URL}/api/v1/observability/metrics`).then(r => r.json());
+    const metricsRes = await fetch(`${BASE_URL}/api/v1/observability/metrics`, { headers: adminHeaders }).then(r => r.json());
     assert(typeof metricsRes.data?.database?.slowQueriesTotal === 'number', 'Telemetry tracks slowQueriesTotal');
     assert(typeof metricsRes.data?.database?.queryLatencyMs?.p95 === 'number', 'Telemetry tracks DB query latency p95');
 
@@ -267,7 +275,7 @@ async function runTests() {
     assert(alertYaml.includes('NodeEventLoopLagHigh'), 'Defines NodeEventLoopLagHigh alert');
 
     // 2. Alert Rules API Endpoint
-    const alertsApiRes = await fetch(`${BASE_URL}/api/v1/observability/alerts`);
+    const alertsApiRes = await fetch(`${BASE_URL}/api/v1/observability/alerts`, { headers: adminHeaders });
     assert(alertsApiRes.status === 200, 'GET /api/v1/observability/alerts returns 200');
     const alertsApiBody = await alertsApiRes.json();
     assert(alertsApiBody.success === true, 'Alerts API returns success: true');

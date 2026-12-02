@@ -7,6 +7,7 @@ import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { verifyToken } from '../auth/crypto.js';
 import { isTokenRevoked, isTokenRevokedSync } from '../auth/tokenRevocation.js';
+import { tenantRequestContext } from '../db/client.js';
 
 export enum UserRole {
   PLATFORM_ADMIN = 'Platform Admin',
@@ -730,7 +731,11 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
       const isDevTest = !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
       req.authorizationContext = buildAuthorizationContext(ticketUser, isDevTest ? 'DEVELOPMENT_TEST' : 'JWT');
       req.correlationId = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
-      return next();
+      const sseTenantId = (ticketUser.role === UserRole.PLATFORM_ADMIN && req.headers['x-tenant-id'])
+        ? String(req.headers['x-tenant-id'])
+        : ticketUser.tenantId;
+      tenantRequestContext.run({ tenantId: sseTenantId }, () => next());
+      return;
     } else {
       res.status(401).json({
         success: false,
@@ -776,7 +781,10 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
   const isDevTest = !process.env.NODE_ENV || process.env.NODE_ENV === 'development';
   req.authorizationContext = buildAuthorizationContext(context, isDevTest ? 'DEVELOPMENT_TEST' : 'JWT');
   req.correlationId = (req.headers['x-request-id'] as string) || (req.headers['x-correlation-id'] as string) || `req-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
-  next();
+  const effectiveTenantId = (context.role === UserRole.PLATFORM_ADMIN && req.headers['x-tenant-id'])
+    ? String(req.headers['x-tenant-id'])
+    : context.tenantId;
+  tenantRequestContext.run({ tenantId: effectiveTenantId }, () => next());
 }
 
 /**

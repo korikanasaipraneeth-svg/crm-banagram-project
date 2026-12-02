@@ -173,7 +173,14 @@ function fetchJson(url) {
   });
 
   await runAsyncTest('Live backend /api/v1/observability/cache returns runtime cache statistics', async () => {
-    const res = await fetchJson('http://127.0.0.1:5000/api/v1/observability/cache');
+    const lr = await fetch('http://127.0.0.1:5000/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'diana.vance@arsp.internal', password: 'Password123!' }),
+    }).then(r => r.json());
+    const res = await fetch('http://127.0.0.1:5000/api/v1/observability/cache', {
+      headers: lr?.token ? { Authorization: `Bearer ${lr.token}` } : {},
+    }).then(async r => ({ status: r.status, data: await r.json() }));
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.data.success, true);
     assert(typeof res.data.data.hits === 'number');

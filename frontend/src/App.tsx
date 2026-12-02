@@ -64,6 +64,7 @@ const OrgDocumentsPage = React.lazy(() => import('./pages/orgadmin/OrgDocumentsP
 const DepartmentDashboardPage = React.lazy(() => import('./pages/department/DepartmentDashboardPage').then(m => ({ default: m.DepartmentDashboardPage })));
 const DeptEmployeesPage = React.lazy(() => import('./pages/department/DeptEmployeesPage').then(m => ({ default: m.DeptEmployeesPage })));
 const DeptHierarchyPage = React.lazy(() => import('./pages/department/DeptHierarchyPage').then(m => ({ default: m.DeptHierarchyPage })));
+const CrmConfigurationPage = React.lazy(() => import('./pages/platform/CrmConfigurationPage').then(m => ({ default: m.CrmConfigurationPage })));
 const DeptAttendancePage = React.lazy(() => import('./pages/department/DeptAttendancePage').then(m => ({ default: m.DeptAttendancePage })));
 const DeptAssignmentsPage = React.lazy(() => import('./pages/department/DeptAssignmentsPage').then(m => ({ default: m.DeptAssignmentsPage })));
 const DeptTasksPage = React.lazy(() => import('./pages/department/DeptTasksPage').then(m => ({ default: m.DeptTasksPage })));
@@ -449,6 +450,7 @@ export const App: React.FC = () => {
           <Route path="platform/health" element={<ApplicationHealthPage />} />
           <Route path="platform/audit" element={<PlatformAdminDashboard initialTab="audit" />} />
           <Route path="platform/reports" element={<ReportsAnalyticsPage />} />
+          <Route path="platform/crm-configuration" element={<CrmConfigurationPage />} />
           <Route path="platform-admin" element={<PlatformAdminDashboard />} />
           <Route path="platform-admin/*" element={<PlatformAdminDashboard />} />
         </Route>
@@ -458,6 +460,8 @@ export const App: React.FC = () => {
           <Route path="org/dashboard" element={<OrgAdminDashboard />} />
           <Route path="org/workforce" element={<OrgWorkforcePage />} />
           <Route path="org/permissions" element={<OrgRolesPermissionsPage />} />
+          <Route path="org/crm-configuration" element={<CrmConfigurationPage />} />
+          <Route path="crm-configuration" element={<CrmConfigurationPage />} />
           <Route path="org/customers" element={<OrgCustomerDashboardPage />} />
           <Route path="org/leads-sales" element={<OrgLeadsSalesPage />} />
           <Route path="org/tasks-workflows" element={<OrgTasksWorkflowPage />} />

@@ -1,11 +1,24 @@
 const crypto = require('crypto');
+const path = require('path');
 const { Pool } = require('pg');
+require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const BASE_URL = 'http://localhost:5000';
 const JWT_SECRET = process.env.JWT_SECRET || 'arsp-crm-enterprise-super-secure-jwt-secret-key-2026';
 const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/arsp_crm';
 
 const pool = new Pool({ connectionString: DATABASE_URL });
+
+async function tenantQuery(sql, params = [], tenantId = 'tenant-acme') {
+  const client = await pool.connect();
+  try {
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+    return await client.query(sql, params);
+  } finally {
+    await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+    client.release();
+  }
+}
 
 function generateToken(payload) {
   const header = { alg: 'HS256', typ: 'JWT' };
@@ -77,7 +90,9 @@ async function runTests() {
     // -------------------------------------------------------------------------
     console.log('--- 1. Testing M8: Deal-to-Order and Invoice Idempotency ---');
     const testDealId = `deal-m8-test-${Date.now()}`;
-    const custId = 'cust-acme-1';
+    const custRes = await tenantQuery(`SELECT id FROM customers LIMIT 1`);
+    const custId = custRes.rows[0]?.id;
+    assert(!!custId, 'M8.0: Valid tenant-acme customer exists in PostgreSQL');
 
     // Seed the deal via POST /api/v1/deals
     const createDealRes = await fetch(`${BASE_URL}/api/v1/deals`, {
@@ -113,8 +128,8 @@ async function runTests() {
     assert(patch1.ok && patch1Json.success, 'M8.2: First Closed Won transition succeeds');
 
     // Query orders and invoices count in DB for this deal
-    const ordersAfter1 = await pool.query('SELECT * FROM orders WHERE deal_id = $1', [testDealId]);
-    const invoicesAfter1 = await pool.query('SELECT * FROM invoices WHERE order_id = $1', [ordersAfter1.rows[0]?.id]);
+    const ordersAfter1 = await tenantQuery('SELECT * FROM orders WHERE deal_id = $1', [testDealId]);
+    const invoicesAfter1 = await tenantQuery('SELECT * FROM invoices WHERE order_id = $1', [ordersAfter1.rows[0]?.id]);
     assert(ordersAfter1.rows.length === 1, 'M8.3: Exactly 1 order created on first Closed Won');
     assert(invoicesAfter1.rows.length === 1, 'M8.4: Exactly 1 invoice created on first Closed Won');
 
@@ -131,8 +146,8 @@ async function runTests() {
     assert(patch2.ok && patch2Json.success, 'M8.5: Repeated Closed Won request succeeds without error');
 
     // Re-query orders and invoices count in DB
-    const ordersAfter2 = await pool.query('SELECT * FROM orders WHERE deal_id = $1', [testDealId]);
-    const invoicesAfter2 = await pool.query('SELECT * FROM invoices WHERE order_id = $1', [ordersAfter1.rows[0]?.id]);
+    const ordersAfter2 = await tenantQuery('SELECT * FROM orders WHERE deal_id = $1', [testDealId]);
+    const invoicesAfter2 = await tenantQuery('SELECT * FROM invoices WHERE order_id = $1', [ordersAfter1.rows[0]?.id]);
     assert(ordersAfter2.rows.length === 1, 'M8.6: Orders count remains exactly 1 (no duplicate orders created)');
     assert(invoicesAfter2.rows.length === 1, 'M8.7: Invoices count remains exactly 1 (no duplicate invoices created)');
 
@@ -144,7 +159,7 @@ async function runTests() {
     assert(!!invoiceId, 'M9.1: Valid invoice ID available for payment testing');
 
     // Check initial invoice status is 'Issued'
-    const invInit = await pool.query('SELECT status, amount FROM invoices WHERE id = $1', [invoiceId]);
+    const invInit = await tenantQuery('SELECT status, amount FROM invoices WHERE id = $1', [invoiceId]);
     assert(invInit.rows[0]?.status === 'Issued', 'M9.2: Initial invoice status is Issued');
 
     // Repeated payments with Idempotency-Key
@@ -199,18 +214,18 @@ async function runTests() {
     assert(payRes3.ok && payJson3.message === 'Invoice is already settled.', 'M9.5b: Database-level check confirms invoice is already settled without double charge');
 
     // Check invoices table: status remains Paid
-    const invDbAfterPay = await pool.query('SELECT status FROM invoices WHERE id = $1', [invoiceId]);
+    const invDbAfterPay = await tenantQuery('SELECT status FROM invoices WHERE id = $1', [invoiceId]);
     assert(invDbAfterPay.rows[0]?.status === 'Paid', 'M9.6: Invoice status securely persists as Paid');
 
     // Concurrent payments test on a newly created invoice
     const concOrderId = `ord-conc-${Date.now()}`;
     const concInvId = `inv-conc-${Date.now()}`;
-    await pool.query(
+    await tenantQuery(
       `INSERT INTO orders (id, tenant_id, organization_id, customer_id, total_amount, status)
        VALUES ($1, 'tenant-acme', 'tenant-acme', $2, 50000, 'Fulfilled')`,
       [concOrderId, custId]
     );
-    await pool.query(
+    await tenantQuery(
       `INSERT INTO invoices (id, tenant_id, organization_id, customer_id, order_id, amount, status)
        VALUES ($1, 'tenant-acme', 'tenant-acme', $2, $3, 50000, 'Issued')`,
       [concInvId, custId, concOrderId]
@@ -250,7 +265,7 @@ async function runTests() {
 
     const concStatuses = concurrentResponses.map(r => r.status);
     assert(concStatuses.every(s => s === 200), 'M9.7: All concurrent payment requests handled successfully (200)');
-    const concInvDb = await pool.query('SELECT status FROM invoices WHERE id = $1', [concInvId]);
+    const concInvDb = await tenantQuery('SELECT status FROM invoices WHERE id = $1', [concInvId]);
     assert(concInvDb.rows[0]?.status === 'Paid', 'M9.8: Concurrent settlement leaves invoice settled cleanly as Paid');
 
     // -------------------------------------------------------------------------
@@ -314,7 +329,7 @@ async function runTests() {
     assert(deleteProdRes.ok, 'M10.6: DELETE /api/v1/products/:id succeeds for authorized tenant');
 
     // Verify deletion in database
-    const verifyProdDb = await pool.query('SELECT * FROM products WHERE id = $1', [createdProdId]);
+    const verifyProdDb = await tenantQuery('SELECT * FROM products WHERE id = $1', [createdProdId]);
     assert(verifyProdDb.rows.length === 0, 'M10.7: Product permanently removed from PostgreSQL products table');
 
     // -------------------------------------------------------------------------
@@ -344,7 +359,7 @@ async function runTests() {
     assert(createdTktId && createdTktId.startsWith('tkt-'), 'M11.2: Generated ticket ID has valid tkt- prefix');
 
     // Verify persisted directly in PostgreSQL
-    const tktDb = await pool.query('SELECT * FROM tickets WHERE id = $1', [createdTktId]);
+    const tktDb = await tenantQuery('SELECT * FROM tickets WHERE id = $1', [createdTktId]);
     assert(tktDb.rows.length === 1, 'M11.3: Ticket immediately exists in PostgreSQL tickets table');
     assert(tktDb.rows[0].subject === ticketPayload.subject, 'M11.4: Persisted ticket subject matches database state');
 
@@ -379,7 +394,7 @@ async function runTests() {
       headers: { Authorization: `Bearer ${acmeStaffToken}` },
     });
     assert(deleteTktRes.ok, 'M11.8: DELETE /api/v1/tickets/:id deletes ticket');
-    const verifyTktDb = await pool.query('SELECT * FROM tickets WHERE id = $1', [createdTktId]);
+    const verifyTktDb = await tenantQuery('SELECT * FROM tickets WHERE id = $1', [createdTktId]);
     assert(verifyTktDb.rows.length === 0, 'M11.9: Ticket permanently removed from PostgreSQL tickets table');
 
     // -------------------------------------------------------------------------
@@ -407,7 +422,7 @@ async function runTests() {
     const auditLeadId = createLeadJson.data?.id;
 
     // Check platform_audit_logs in PostgreSQL
-    const auditDb = await pool.query(
+    const auditDb = await tenantQuery(
       `SELECT * FROM platform_audit_logs 
        WHERE resource_id = $1 AND action = 'CREATE_LEAD'`,
       [auditLeadId]
@@ -431,7 +446,7 @@ async function runTests() {
     const qualifyJson = await qualifyRes.json();
     assert(qualifyRes.ok && qualifyJson.success, 'M12.5: Lead qualified to trigger second audit log');
 
-    const auditQualifyDb = await pool.query(
+    const auditQualifyDb = await tenantQuery(
       `SELECT * FROM platform_audit_logs 
        WHERE resource_id = $1 AND action = 'QUALIFY_LEAD'`,
       [auditLeadId]

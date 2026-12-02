@@ -27,6 +27,7 @@ const authCreds = {
   deptHead: { email: 'dept.head@acme.com', password: 'Password123!', role: 'Department Head' },
   regionalMgr: { email: 'regional.mgr@acme.com', password: 'Password123!', role: 'Regional Manager' },
   orgAdmin: { email: 'arthur.p@acme.com', password: 'Password123!', role: 'Organization Admin' },
+  platformAdmin: { email: 'diana.vance@arsp.internal', password: 'Password123!', role: 'Platform Admin' },
 };
 
 
@@ -109,7 +110,7 @@ async function runTests() {
     assert('Telemetry metrics present', typeof health.body.telemetry === 'object');
     assert('Memory usage tracked', typeof health.body.telemetry.memoryUsageMb.rss === 'number');
 
-    const metrics = await request('GET', '/api/v1/observability/metrics', { ...authHeader('liam') });
+    const metrics = await request('GET', '/api/v1/observability/metrics', { ...authHeader('platformAdmin') });
     assert('Metrics endpoint returns 200 OK', metrics.status === 200);
     assert('P50/P95/P99 latency tracked', typeof metrics.body.data.latencyMs.p50 === 'number');
     assert('Uptime tracked in seconds', metrics.body.data.uptimeSeconds >= 0);

@@ -93,6 +93,7 @@ async function main() {
 
     // 4. Deterministic calculation + explainable breakdown
     createdLeadId = `lead-sc-${Date.now()}`;
+    await pool.query(`SELECT set_config('app.current_tenant_id', 'tenant-acme', false)`);
     await pool.query(
       `INSERT INTO leads (id, organization_id, tenant_id, name, email, company, source, status, score, budget_factor)
        VALUES ($1,'tenant-acme','tenant-acme','Scoring Prospect','sc@ent.io','Global Enterprise Corp','Inbound Email','New',0,20)`,

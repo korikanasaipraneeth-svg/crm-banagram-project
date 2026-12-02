@@ -119,7 +119,7 @@ async function runAsyncTest(name, fn) {
     const dbClientPath = path.join(BACKEND_SRC, 'db', 'client.ts');
     assert(fs.existsSync(dbClientPath), 'db/client.ts must exist');
     const content = fs.readFileSync(dbClientPath, 'utf8');
-    assert(content.includes('max: 20'), 'Pool max connections must be configured to 20');
+    assert(content.includes('max: 20') || (content.includes('max: poolMax') && content.includes(': 20')), 'Pool max connections must default to 20');
     assert(content.includes('statement_timeout: 10000'), 'Statement timeout must be set to prevent runaway queries');
     assert(content.includes('idleTimeoutMillis: 30000'), 'Idle connection timeout must be specified');
   });

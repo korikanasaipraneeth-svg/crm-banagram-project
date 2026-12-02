@@ -5,6 +5,7 @@
 
 const { execSync } = require('child_process');
 const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 

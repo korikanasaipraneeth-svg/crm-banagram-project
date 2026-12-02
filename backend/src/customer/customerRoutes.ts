@@ -6,6 +6,7 @@ export const customerRouter = Router(); const getParam = (req: any, param: strin
 import { authenticateToken, requireRoles, requireTenantIsolation, UserRole } from '../security/authorizationPolicy.js';
 import { parsePaginationAndSort } from '../core/pagination.js';
 import { GroundedRagEngine } from '../ai/ragEngine.js';
+import { CustomFieldService } from '../customFields/customFieldService.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 // SECURE GLOBAL MIDDLEWARE PIPELINE
@@ -323,9 +324,13 @@ customerRouter.post(['/', '/accounts'], async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const account = await CustomerService.createAccount(req.body, user);
+    if (req.body.customFields !== undefined && account?.id) {
+      const cf = await CustomFieldService.upsertRecordCustomFields(user, 'customer', account.id, req.body.customFields, { isCreate: true });
+      (account as any).customFields = cf;
+    }
     res.status(201).json({ success: true, account });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error?.status || 500).json({ success: false, code: error?.code, message: error?.message || 'Failed to create account' });
   }
 });
 
@@ -353,8 +358,10 @@ const handleGetOverview = async (req: Request, res: Response) => {
     const aiInsights = await CustomerService.getCustomerAIInsights(accountId, user.tenantId);
     const timeline = (await CustomerService.getCustomerTimeline(accountId, user.tenantId)).slice(0, 10);
 
+    const customFieldsData = await CustomFieldService.getRecordCustomFields(user, 'customer', accountId).catch(() => ({ values: {} }));
     const payload = {
-      account,
+      account: { ...account, customFields: customFieldsData.values },
+      customFields: customFieldsData.values,
       health,
       summary: {
         contactsCount: contacts.length,
@@ -398,9 +405,13 @@ customerRouter.put('/accounts/:id', async (req: Request, res: Response) => {
     }
     const account = await CustomerService.updateAccount(getParam(req, 'id'), req.body, user);
     if (!account) return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Account not found' });
+    if (req.body.customFields !== undefined) {
+      const cf = await CustomFieldService.upsertRecordCustomFields(user, 'customer', getParam(req, 'id'), req.body.customFields);
+      (account as any).customFields = cf;
+    }
     res.json({ success: true, account });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error?.status || 500).json({ success: false, code: error?.code, message: error?.message || 'Failed to update account' });
   }
 });
 
@@ -462,7 +473,9 @@ customerRouter.get('/accounts/:id/contacts', async (req: Request, res: Response)
   try {
     const user = (req as any).user;
     const contacts = await CustomerService.getContacts(getParam(req, 'id'), user.tenantId);
-    res.json({ success: true, count: contacts.length, contacts });
+    const cfBatch = await CustomFieldService.getRecordsCustomFieldsBatch(user, 'contact', contacts.map((c: any) => c.id)).catch(() => ({} as Record<string, any>));
+    const enriched = contacts.map((c: any) => ({ ...c, customFields: cfBatch[c.id] || {} }));
+    res.json({ success: true, count: enriched.length, contacts: enriched });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -472,9 +485,13 @@ customerRouter.post('/accounts/:id/contacts', async (req: Request, res: Response
   try {
     const user = (req as any).user;
     const contact = await CustomerService.createContact(getParam(req, 'id'), req.body, user);
+    if (req.body.customFields !== undefined && contact?.id) {
+      const cf = await CustomFieldService.upsertRecordCustomFields(user, 'contact', contact.id, req.body.customFields, { isCreate: true });
+      (contact as any).customFields = cf;
+    }
     res.status(201).json({ success: true, contact });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error?.status || 500).json({ success: false, code: error?.code, message: error?.message || 'Failed to create contact' });
   }
 });
 
@@ -483,9 +500,13 @@ customerRouter.put('/accounts/:id/contacts/:contactId', async (req: Request, res
     const user = (req as any).user;
     const contact = await CustomerService.updateContact(getParam(req, 'contactId'), req.body, user);
     if (!contact) return res.status(404).json({ success: false, message: 'Contact not found' });
+    if (req.body.customFields !== undefined) {
+      const cf = await CustomFieldService.upsertRecordCustomFields(user, 'contact', getParam(req, 'contactId'), req.body.customFields);
+      (contact as any).customFields = cf;
+    }
     res.json({ success: true, contact });
   } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error?.status || 500).json({ success: false, code: error?.code, message: error?.message || 'Failed to update contact' });
   }
 });
 

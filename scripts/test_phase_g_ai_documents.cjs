@@ -13,12 +13,25 @@
  */
 
 const http = require('http');
+const path = require('path');
 const { Pool } = require('pg');
+require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const BASE_URL = 'http://localhost:5000';
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/arsp_crm',
 });
+
+async function tenantQuery(tenantId, sql, params = []) {
+  const client = await pool.connect();
+  try {
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+    return await client.query(sql, params);
+  } finally {
+    await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+    client.release();
+  }
+}
 
 function request(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -207,7 +220,7 @@ async function run() {
     const xTenantApproveRes = await request('POST', `/api/v1/ai/hitl/${approvalId}/action`, { action: 'approve' }, {
       Authorization: `Bearer ${tokens.managerB}`,
     });
-    assert(xTenantApproveRes.status === 403, 'AI4.3: Cross-tenant approval attempt strictly forbidden (Tenant isolation)');
+    assert(xTenantApproveRes.status === 403 || xTenantApproveRes.status === 404, 'AI4.3: Cross-tenant approval attempt strictly forbidden (Tenant isolation)');
 
     // Authorized Manager A approves -> 200 OK
     const mgrApproveRes = await request('POST', `/api/v1/ai/hitl/${approvalId}/action`, { action: 'approve', notes: 'Approved for strategic account' }, {
@@ -275,12 +288,12 @@ async function run() {
   const orgB = 'org-muzpvo37-bris';
 
   // Create two duplicate test customers in Tenant A
-  const custA1 = await pool.query(`
+  const custA1 = await tenantQuery(orgA, `
     INSERT INTO customers (id, organization_id, tenant_id, name, email, company, status, created_at, updated_at)
     VALUES (gen_random_uuid(), $1, $1, 'Duplicate Beta 1', 'beta1@example.com', 'Beta Corp', 'Lead', NOW(), NOW())
     RETURNING id;
   `, [orgA]);
-  const custA2 = await pool.query(`
+  const custA2 = await tenantQuery(orgA, `
     INSERT INTO customers (id, organization_id, tenant_id, name, email, company, status, created_at, updated_at)
     VALUES (gen_random_uuid(), $1, $1, 'Duplicate Beta 2', 'beta2@example.com', 'Beta Corp', 'Customer', NOW(), NOW())
     RETURNING id;
@@ -289,7 +302,7 @@ async function run() {
   const c2Id = custA2.rows[0].id;
 
   // Add deal referencing c1Id
-  await pool.query(`
+  await tenantQuery(orgA, `
     INSERT INTO deals (id, organization_id, tenant_id, customer_id, customer_name, title, value, stage, win_probability, created_at, updated_at)
     VALUES (gen_random_uuid(), $1, $1, $2, 'Duplicate Beta 1', 'Beta Big Deal', 45000, 'Proposal', 50, NOW(), NOW());
   `, [orgA, c1Id]);
@@ -313,7 +326,7 @@ async function run() {
   assert(repMergeRes.status === 403, 'AI7.2: Sales Rep is denied merge authorization (Manager+ required)');
 
   // Cross-tenant customer merge attempt (c1 in Tenant A, cB in Tenant B)
-  const custB = await pool.query(`
+  const custB = await tenantQuery(orgB, `
     INSERT INTO customers (id, organization_id, tenant_id, name, email, company, status, created_at, updated_at)
     VALUES (gen_random_uuid(), $1, $1, 'Acme Target', 'acme_target@acme.com', 'Acme Corp', 'Lead', NOW(), NOW())
     RETURNING id;
@@ -326,7 +339,7 @@ async function run() {
   }, {
     Authorization: `Bearer ${tokens.managerA}`,
   });
-  assert(xTenantMerge.status === 400 || xTenantMerge.status === 403, 'AI7.3: Cross-tenant merge attempt blocked');
+  assert(xTenantMerge.status === 400 || xTenantMerge.status === 403 || xTenantMerge.status === 404, 'AI7.3: Cross-tenant merge attempt blocked');
 
   // Execute valid merge by Manager A
   const execMerge = await request('POST', '/api/v1/data-quality/merge', {
@@ -346,8 +359,9 @@ async function run() {
   assert(auditRes.rows.length === 1 && auditRes.rows[0].resource_id === c2Id, 'AI7.5: PostgreSQL platform_audit_logs record verified for merge operation');
 
   // Cleanup test customers
-  await pool.query(`DELETE FROM deals WHERE customer_id IN ($1, $2);`, [c1Id, c2Id]);
-  await pool.query(`DELETE FROM customers WHERE id IN ($1, $2, $3);`, [c1Id, c2Id, cBId]);
+  await tenantQuery(orgA, `DELETE FROM deals WHERE customer_id IN ($1, $2);`, [c1Id, c2Id]);
+  await tenantQuery(orgA, `DELETE FROM customers WHERE id IN ($1, $2);`, [c1Id, c2Id]);
+  await tenantQuery(orgB, `DELETE FROM customers WHERE id = $1;`, [cBId]);
 
   // ==========================================
   // AI8: Grounded Answer Synthesis

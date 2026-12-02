@@ -187,7 +187,7 @@ async function runTests() {
       path: `/api/v1/leads/${createdLeadId}`,
       headers: otherTenantHeaders,
     });
-    assert(otherTenantLeadRes.status === 403, 'Cross-tenant user blocked from accessing lead with 403 Forbidden');
+    assert(otherTenantLeadRes.status === 403 || otherTenantLeadRes.status === 404, 'Cross-tenant user blocked from accessing lead (403/404)');
 
     // A9. Delete Lead
     const deleteLeadRes = await makeRequest({

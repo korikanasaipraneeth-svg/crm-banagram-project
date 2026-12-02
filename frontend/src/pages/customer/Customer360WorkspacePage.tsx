@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
+import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
 import {
   HeartPulse,
   Building2,
@@ -106,6 +107,9 @@ export const Customer360WorkspacePage: React.FC = () => {
   const [isPayInvoiceOpen, setIsPayInvoiceOpen] = useState<CustomerInvoice | null>(null);
   const [isAddNoteOpen, setIsAddNoteOpen] = useState(false);
   const [isUploadDocOpen, setIsUploadDocOpen] = useState(false);
+  const [accountCustomFields, setAccountCustomFields] = useState<Record<string, any>>({});
+  const [selectedContactForFields, setSelectedContactForFields] = useState<any | null>(null);
+  const [contactCustomFields, setContactCustomFields] = useState<Record<string, any>>({});
 
   useEffect(() => {
     const unsubscribe = customerAccountApi.subscribeToCustomerEvents(() => {
@@ -830,6 +834,14 @@ export const Customer360WorkspacePage: React.FC = () => {
               <div><span className="text-slate-400">Billing Address:</span> <span className="text-slate-800 dark:text-slate-200">{account.address.street}, {account.address.city}, {account.address.state}</span></div>
             </div>
           </div>
+
+          <DynamicCustomFieldsSection
+            entityType="customer"
+            entityId={account.id}
+            values={accountCustomFields}
+            onChange={setAccountCustomFields}
+            showSaveButton
+          />
         </div>
       )}
 
@@ -892,6 +904,14 @@ export const Customer360WorkspacePage: React.FC = () => {
                         <a href={`tel:${c.phone}`} className="p-1 rounded text-slate-400 hover:text-emerald-500">
                           <Phone className="w-3.5 h-3.5" />
                         </a>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedContactForFields(c)}
+                          title="Contact Custom Fields"
+                          className="p-1 rounded text-slate-400 hover:text-cyan-500"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -899,6 +919,30 @@ export const Customer360WorkspacePage: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          {selectedContactForFields && (
+            <div className="mt-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Custom Fields — {selectedContactForFields.name}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setSelectedContactForFields(null)}
+                  className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+              <DynamicCustomFieldsSection
+                entityType="contact"
+                entityId={selectedContactForFields.id}
+                values={contactCustomFields}
+                onChange={setContactCustomFields}
+                showSaveButton
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1061,6 +1105,30 @@ export const Customer360WorkspacePage: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          {selectedContactForFields && (
+            <div className="mt-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Custom Fields — {selectedContactForFields.name}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setSelectedContactForFields(null)}
+                  className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+              <DynamicCustomFieldsSection
+                entityType="contact"
+                entityId={selectedContactForFields.id}
+                values={contactCustomFields}
+                onChange={setContactCustomFields}
+                showSaveButton
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1126,6 +1194,30 @@ export const Customer360WorkspacePage: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          {selectedContactForFields && (
+            <div className="mt-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Custom Fields — {selectedContactForFields.name}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setSelectedContactForFields(null)}
+                  className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+              <DynamicCustomFieldsSection
+                entityType="contact"
+                entityId={selectedContactForFields.id}
+                values={contactCustomFields}
+                onChange={setContactCustomFields}
+                showSaveButton
+              />
+            </div>
+          )}
         </div>
       )}
 

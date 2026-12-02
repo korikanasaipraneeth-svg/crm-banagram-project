@@ -14,6 +14,7 @@ import {
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { LiveForecastingPanel } from '../../components/analytics/LiveForecastingPanel';
+import { SalesIntelligenceDashboard } from '../../components/sales/SalesIntelligenceDashboard';
 
 export const SalesForecastingPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -199,6 +200,7 @@ export const SalesForecastingPage: React.FC = () => {
       </div>
         </>
       )}
+      <SalesIntelligenceDashboard />
     </div>
   );
 };

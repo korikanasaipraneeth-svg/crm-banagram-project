@@ -14,6 +14,9 @@ import { ExportButtons } from '../../components/common/ExportButtons';
 import { LiveUpdateBadge } from '../../components/common/LiveUpdateBadge';
 import { RecordChatter } from '../../components/chatter/RecordChatter';
 import { ActivityPanel } from '../../components/activities/ActivityPanel';
+import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
+import { SavedViewsToolbar } from '../../components/customFields/SavedViewsToolbar';
+import { DealIntelligencePanel } from '../../components/sales/DealIntelligencePanel';
 import { realtimeClient } from '../../services/realtimeClient';
 import {
   pipelineApi,
@@ -40,6 +43,8 @@ export const PipelinePage: React.FC = () => {
 
   // Selected card for Chatter & Activities drawer
   const [activeCard, setActiveCard] = useState<PipelineKanbanCard | null>(null);
+  const [dealCustomFields, setDealCustomFields] = useState<Record<string, any>>({});
+  const [savedViewNote, setSavedViewNote] = useState<string | null>(null);
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
@@ -220,6 +225,40 @@ export const PipelinePage: React.FC = () => {
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </button>
       </div>
+      <SavedViewsToolbar
+        entityType="deal"
+        standardFields={[
+          { key: 'title', label: 'Deal Title' },
+          { key: 'customer_name', label: 'Customer' },
+          { key: 'value', label: 'Value' },
+          { key: 'stage', label: 'Stage' },
+          { key: 'status', label: 'Status' },
+          { key: 'owner_name', label: 'Owner' },
+        ]}
+        onApplyResults={(rows, viewName) => {
+          if (!rows) {
+            setSavedViewNote(null);
+            loadBoard();
+            return;
+          }
+          const matchedIds = new Set(rows.map((r: any) => r.id));
+          setSavedViewNote(`${viewName || 'Saved View'}: ${rows.length} matching deal(s)`);
+          setKanban((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  columns: prev.columns.map((col) => ({
+                    ...col,
+                    cards: col.cards.filter((d) => matchedIds.has(d.id)),
+                  })),
+                }
+              : prev
+          );
+        }}
+      />
+      {savedViewNote && (
+        <div className="text-xs text-cyan-600 dark:text-cyan-400 font-medium">{savedViewNote}</div>
+      )}
 
       {conflictBanner && (
         <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
@@ -501,6 +540,14 @@ export const PipelinePage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <DynamicCustomFieldsSection
+              entityType="deal"
+              entityId={activeCard.id}
+              values={dealCustomFields}
+              onChange={setDealCustomFields}
+              showSaveButton
+            />
+            <DealIntelligencePanel dealId={activeCard.id} />
             <ActivityPanel entityType="deal" entityId={activeCard.id} title="Deal Activities" />
             <RecordChatter entityType="deal" entityId={activeCard.id} title="Deal Chatter" />
           </div>

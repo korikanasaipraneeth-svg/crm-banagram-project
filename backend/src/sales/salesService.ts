@@ -1867,6 +1867,10 @@ export class SalesService {
             try {
               await client.query('BEGIN');
               await client.query(
+                `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+                [tenantId]
+              );
+              await client.query(
                 `INSERT INTO orders (id, tenant_id, organization_id, customer_id, deal_id, total_amount, status, owner_id)
                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                  ON CONFLICT (id) DO NOTHING`,

@@ -529,6 +529,15 @@ export class AuthService {
       throw { status: 403, message: 'Account is inactive. Please contact your organization administrator.' };
     }
 
+    const shouldRequireEmailOtp = process.env.EMAIL_OTP_2FA === 'true';
+    if (!shouldRequireEmailOtp) {
+      return this.issueAuthenticatedSession(user, {
+        ipAddress,
+        requestId,
+        methodLabel: 'Password Auth',
+      });
+    }
+
     const otpChallenge = await EmailOtpService.issueLoginChallenge(
       {
         id: user.id,
