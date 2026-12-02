@@ -71,6 +71,22 @@ const statusCounts = {
 // Route-level request counter map
 const routeCounters = new Map<string, number>();
 
+export interface HttpErrorLogEntry {
+  id: string;
+  timestamp: string;
+  statusCode: number;
+  method: string;
+  endpoint: string;
+  ipAddress: string;
+  latencyMs: number;
+  userEmail: string;
+  orgName: string;
+  errorMsg: string;
+}
+
+const recentErrorLogs: HttpErrorLogEntry[] = [];
+const MAX_ERROR_LOGS = 50;
+
 // Event loop lag monitoring
 let lastEventLoopCheck = Date.now();
 let currentEventLoopLagMs = 0;
@@ -107,6 +123,27 @@ export class ObservabilityService {
       else if (code >= 300 && code < 400) statusCounts['3xx']++;
       else if (code >= 400 && code < 500) statusCounts['4xx']++;
       else if (code >= 500) statusCounts['5xx']++;
+
+      if (code >= 400) {
+        const sanitizedEndpoint = (req.originalUrl || req.url || req.path || '')
+          .replace(/(password|token|secret|key|access_token|refresh_token|apiKey)=([^&]+)/gi, '$1=[REDACTED]');
+        const userObj = (req as any).user;
+        recentErrorLogs.unshift({
+          id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: new Date().toISOString(),
+          statusCode: code,
+          method: req.method,
+          endpoint: sanitizedEndpoint,
+          ipAddress: req.ip || req.socket?.remoteAddress || '127.0.0.1',
+          latencyMs,
+          userEmail: userObj?.email || 'unauthenticated',
+          orgName: userObj?.tenantId || userObj?.organizationId || 'N/A',
+          errorMsg: res.statusMessage || `HTTP ${code}`,
+        });
+        if (recentErrorLogs.length > MAX_ERROR_LOGS) {
+          recentErrorLogs.pop();
+        }
+      }
     });
 
     next();
@@ -145,6 +182,10 @@ export class ObservabilityService {
     const sorted = [...samples].sort((a, b) => a - b);
     const index = Math.ceil((percentile / 100) * sorted.length) - 1;
     return Number(sorted[Math.max(0, Math.min(index, sorted.length - 1))].toFixed(2));
+  }
+
+  static getRecentErrorLogs(limit = 20): HttpErrorLogEntry[] {
+    return recentErrorLogs.slice(0, limit);
   }
 
   /**

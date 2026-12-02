@@ -42,6 +42,20 @@ export const ReportsAnalyticsPage: React.FC = () => {
 
   useEffect(() => {
     loadReports();
+
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
+      if (event?.type && (
+        event.type.includes('REPORT') ||
+        event.type.includes('ORGANIZATION') ||
+        event.type.includes('TICKET') ||
+        event.type.includes('LEAD') ||
+        event.type.includes('DEAL')
+      )) {
+        loadReports();
+      }
+    });
+
+    return () => unsubscribe();
   }, [period]);
 
   return (

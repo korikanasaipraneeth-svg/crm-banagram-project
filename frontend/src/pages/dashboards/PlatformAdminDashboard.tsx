@@ -296,31 +296,38 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
     loadDashboardData();
 
     // Subscribe to Server-Sent Events (SSE)
-    const unsubscribe = platformAdminApi.subscribeRealTimeEvents((event) => {
-      setIsRealTimeConnected(true);
-      setIsStaleData(false);
-      setErrorMsg('');
-      if (event.type === 'ORGANIZATION_CREATED' || event.type === 'ORGANIZATION_STATUS_CHANGED') {
-        showToast(`Real-Time Event: ${event.type.replace(/_/g, ' ')}`);
-        loadDashboardData(true);
-      } else if (event.type === 'SECURITY_EVENT') {
-        showToast(`Security Alert: ${event.data.eventType}`);
-        loadDashboardData(true);
-      } else if (event.type === 'CONFIGURATION_UPDATED') {
-        showToast(`Config Updated: ${event.data.key}`);
-        loadDashboardData(true);
-      } else if (
-        event.type === 'USER_STATUS_CHANGED' ||
-        event.type === 'USER_BLOCKED_SECURITY_ENFORCEMENT' ||
-        event.type === 'USER_UNBLOCKED_RESTORED'
-      ) {
-        showToast(`Security Event: ${event.type.replace(/_/g, ' ')} (${event.data?.name || event.data?.id})`);
-        loadDashboardData(true);
-        platformAdminApi.getUsers().then(res => {
-          if (res?.users) setUsersList(res.users);
-        }).catch(() => {});
+    const unsubscribe = platformAdminApi.subscribeRealTimeEvents(
+      (event) => {
+        setIsRealTimeConnected(true);
+        setIsStaleData(false);
+        setErrorMsg('');
+        if (event.type === 'ORGANIZATION_CREATED' || event.type === 'ORGANIZATION_STATUS_CHANGED') {
+          showToast(`Real-Time Event: ${event.type.replace(/_/g, ' ')}`);
+          loadDashboardData(true);
+        } else if (event.type === 'SECURITY_EVENT') {
+          showToast(`Security Alert: ${event.data?.eventType || 'Security Event'}`);
+          loadDashboardData(true);
+        } else if (event.type === 'CONFIGURATION_UPDATED') {
+          showToast(`Config Updated: ${event.data?.key || 'Setting'}`);
+          loadDashboardData(true);
+        } else if (event.type === 'AUDIT_LOG_CREATED') {
+          loadDashboardData(true);
+        } else if (
+          event.type === 'USER_STATUS_CHANGED' ||
+          event.type === 'USER_BLOCKED_SECURITY_ENFORCEMENT' ||
+          event.type === 'USER_UNBLOCKED_RESTORED'
+        ) {
+          showToast(`Security Event: ${event.type.replace(/_/g, ' ')} (${event.data?.name || event.data?.id})`);
+          loadDashboardData(true);
+          platformAdminApi.getUsers().then(res => {
+            if (res?.users) setUsersList(res.users);
+          }).catch(() => {});
+        }
+      },
+      (status) => {
+        setIsRealTimeConnected(status === 'CONNECTED');
       }
-    });
+    );
 
     // Controlled interval fallback refetch (every 30 seconds)
     const interval = setInterval(() => {
