@@ -266,7 +266,7 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ limit: GLOBAL_BODY_LIMIT, extended: true }));
 
-// Lightweight zero-dependency gzip compression for JSON/text API responses >= 1KB
+// Non-blocking async gzip compression for JSON/text API responses >= 1KB
 app.use((req: Request, res: Response, next) => {
   const acceptEncoding = String(req.headers['accept-encoding'] || '');
   if (!acceptEncoding.includes('gzip') || req.headers.accept?.includes('text/event-stream')) {
@@ -277,12 +277,18 @@ app.use((req: Request, res: Response, next) => {
     try {
       const jsonStr = JSON.stringify(body);
       if (jsonStr && Buffer.byteLength(jsonStr, 'utf8') >= 1024 && !res.headersSent) {
-        const compressed = zlib.gzipSync(jsonStr);
-        res.setHeader('Content-Encoding', 'gzip');
-        res.setHeader('Vary', 'Accept-Encoding');
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.setHeader('Content-Length', String(compressed.length));
-        return res.send(compressed);
+        zlib.gzip(jsonStr, (err, compressed) => {
+          if (err || res.headersSent) {
+            if (!res.headersSent) origJson(body);
+            return;
+          }
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Content-Length', String(compressed.length));
+          res.send(compressed);
+        });
+        return res;
       }
     } catch (_) {}
     return origJson(body);
@@ -394,7 +400,7 @@ AutomationService.initEventListener();
 // Health Check & Observability Endpoints (Liveness & Readiness)
 // ==============================================================================
 app.get(['/health', '/api/health', '/api/v1/health'], async (req: Request, res: Response) => {
-  const dbStatus = await getDbStatus(true);
+  const dbStatus = await getDbStatus(req.query.fresh === 'true');
   const telemetry = ObservabilityService.getMetrics();
   const statusCode = isSystemShuttingDown ? 503 : (dbStatus.connected ? 200 : 503);
   res.status(statusCode).json({
@@ -702,6 +708,9 @@ app.get(['/api/v1/core/sync-status', '/api/core/sync-status'], async (req: Reque
 
 // ==============================================================================
 function requireAuthContext(req: Request, res: Response) {
+  if ((req as any).user) {
+    return (req as any).user;
+  }
   const authHeader = req.headers.authorization;
   let rawToken = '';
   if (authHeader && authHeader.startsWith('Bearer ')) {

@@ -406,11 +406,17 @@ export const LandingPage: React.FC = () => {
           {/* Logo & Platform Name */}
           <div className="flex items-center gap-4 xl:gap-7 shrink-0">
             <Link to="/" className="flex items-center gap-3 group shrink-0">
-              <img
-                src="/hrx-logo.png"
-                alt="HRX Tech Solutions"
-                className="h-10 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2 dark:py-1 dark:rounded-lg"
-              />
+              <picture>
+                <source srcSet="/hrx-logo.webp" type="image/webp" />
+                <img
+                  src="/hrx-logo.png"
+                  alt="HRX Tech Solutions"
+                  width={320}
+                  height={109}
+                  decoding="async"
+                  className="h-10 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2 dark:py-1 dark:rounded-lg"
+                />
+              </picture>
               <div className="hidden sm:flex items-center gap-2">
                 <span className="text-slate-300 dark:text-slate-700">|</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-300 text-xs sm:text-sm whitespace-nowrap">

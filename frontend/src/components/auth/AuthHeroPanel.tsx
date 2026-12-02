@@ -77,11 +77,18 @@ export const AuthHeroPanel: React.FC<AuthHeroPanelProps> = ({ variant }) => {
           aria-hidden="true"
           className="pointer-events-none absolute bottom-4 h-40 w-40 rounded-full bg-sky-400/20 blur-2xl"
         />
-        <img
-          src="/executive-partnership.png"
-          alt="Tenant CRM Executive Partnership"
-          className="relative z-10 max-h-[210px] sm:max-h-[235px] w-auto object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,12,36,0.35)] select-none"
-        />
+        <picture className="relative z-10 flex items-end justify-center">
+          <source srcSet="/executive-partnership.webp" type="image/webp" />
+          <img
+            src="/executive-partnership.png"
+            alt="Tenant CRM Executive Partnership"
+            width={640}
+            height={622}
+            fetchPriority="high"
+            decoding="async"
+            className="max-h-[210px] sm:max-h-[235px] w-auto object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,12,36,0.35)] select-none"
+          />
+        </picture>
       </div>
     </aside>
   );
@@ -91,9 +98,15 @@ export const AuthHeroPanel: React.FC<AuthHeroPanelProps> = ({ variant }) => {
  * HRX Tech Solutions brand logo using the uploaded /hrx-logo.png asset.
  */
 export const AuthBrandLogo: React.FC = () => (
-  <img
-    src="/hrx-logo.png"
-    alt="HRX Tech Solutions"
-    className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-  />
+  <picture>
+    <source srcSet="/hrx-logo.webp" type="image/webp" />
+    <img
+      src="/hrx-logo.png"
+      alt="HRX Tech Solutions"
+      width={320}
+      height={109}
+      decoding="async"
+      className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+    />
+  </picture>
 );

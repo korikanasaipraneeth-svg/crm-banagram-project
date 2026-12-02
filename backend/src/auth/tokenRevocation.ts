@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import { pool, isDbOnline } from '../db/client.js';
 
 const revokedHashes = new Set<string>();
+const nonRevokedCache = new Map<string, number>();
+const NON_REVOKED_CACHE_TTL_MS = 5000;
+const NON_REVOKED_CACHE_MAX = 5000;
 
 export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token.trim()).digest('hex');
@@ -10,6 +13,7 @@ export function hashToken(token: string): string {
 export async function revokeToken(token: string, userId?: string, organizationId?: string): Promise<void> {
   const tokenHash = hashToken(token);
   revokedHashes.add(tokenHash);
+  nonRevokedCache.delete(tokenHash);
 
   if (isDbOnline()) {
     try {
@@ -37,6 +41,12 @@ export async function isTokenRevoked(token: string): Promise<boolean> {
   const tokenHash = hashToken(token);
   if (revokedHashes.has(tokenHash)) return true;
 
+  const now = Date.now();
+  const cachedExp = nonRevokedCache.get(tokenHash);
+  if (cachedExp !== undefined && cachedExp > now) {
+    return false;
+  }
+
   if (isDbOnline()) {
     try {
       const res = await pool.query(
@@ -45,8 +55,14 @@ export async function isTokenRevoked(token: string): Promise<boolean> {
       );
       if (res.rows.length > 0 && res.rows[0].is_revoked) {
         revokedHashes.add(tokenHash);
+        nonRevokedCache.delete(tokenHash);
         return true;
       }
+      if (nonRevokedCache.size >= NON_REVOKED_CACHE_MAX) {
+        const oldestKey = nonRevokedCache.keys().next().value;
+        if (oldestKey) nonRevokedCache.delete(oldestKey);
+      }
+      nonRevokedCache.set(tokenHash, now + NON_REVOKED_CACHE_TTL_MS);
     } catch (_) {
       // In offline mode, rely on in-memory set
     }
@@ -66,6 +82,7 @@ export async function revokeAllUserSessions(userId: string): Promise<void> {
       for (const row of res.rows) {
         if (row.token_hash) {
           revokedHashes.add(row.token_hash);
+          nonRevokedCache.delete(row.token_hash);
         }
       }
     } catch (err) {
@@ -95,6 +112,7 @@ export async function enforceConcurrentSessionLimit(userId: string, maxSessions 
       for (const row of res.rows) {
         if (row.token_hash) {
           revokedHashes.add(row.token_hash);
+          nonRevokedCache.delete(row.token_hash);
         }
       }
     } catch (err) {
@@ -126,6 +144,7 @@ export async function initRevocationsFromDb(): Promise<void> {
       for (const row of res.rows) {
         if (row.token_hash) {
           revokedHashes.add(row.token_hash);
+          nonRevokedCache.delete(row.token_hash);
         }
       }
     } catch (_) {

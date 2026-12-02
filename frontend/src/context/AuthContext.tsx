@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole } from '../types/auth';
-import { crmStorage } from '../services/crmStorage';
 import { authApi } from '../services/authApi';
 import { realtimeClient } from '../services/realtimeClient';
 import { normalizeRole, isCustomerRole } from '../utils/roleUtils';
@@ -68,37 +67,31 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Removed getRoleDemoToken because demo authentication should use real JWTs in production/dev.
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const allDemoUsers = crmStorage.getDemoUsers();
+  const [allDemoUsers, setAllDemoUsers] = useState<User[]>([]);
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const stored = authApi.getStoredUser();
     if (stored) {
-      const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === stored.email.toLowerCase());
       return {
         id: stored.id,
-        name: stored.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
+        name: stored.name || 'Enterprise User',
         email: stored.email,
-        role: (stored.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
-        organizationId: stored.organizationId || matchDemo?.organizationId || 'tenant-acme',
-        organizationName: matchDemo?.organizationName || 'Acme Enterprise Solutions',
-        departmentId: matchDemo?.departmentId,
-        departmentName: stored.department || matchDemo?.departmentName || 'Commercial Sales',
-        department: stored.department || matchDemo?.department || matchDemo?.departmentName || 'Enterprise Sales & Revenue',
-        regionId: matchDemo?.regionId,
-        regionName: stored.region || matchDemo?.regionName || 'North America',
-        teamId: matchDemo?.teamId,
-        teamName: matchDemo?.teamName,
-        avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+        role: (stored.role as UserRole) || ('Unassigned' as UserRole),
+        organizationId: stored.organizationId || 'tenant-acme',
+        organizationName: 'Acme Enterprise Solutions',
+        departmentName: stored.department || 'Commercial Sales',
+        department: stored.department || 'Enterprise Sales & Revenue',
+        regionName: stored.region || 'North America',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
         status: 'ACTIVE',
-        customerId: matchDemo?.customerId,
       };
     }
     return null;
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(() => {
-    // Only show loading if a token exists that needs validation
-    return !!authApi.getToken();
+    // Only block UI with loading spinner if a token exists without a cached user profile
+    return !!authApi.getToken() && !authApi.getStoredUser();
   });
 
   // Verify token on mount with /api/v1/auth/me
@@ -168,7 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const handleUnauthorized = () => {
       console.warn('[AUTH] Received 401 Unauthorized event. Session expired, clearing credentials.');
       authApi.clearSession();
-      crmStorage.invalidateCache();
+      import('../services/crmStorage').then(({ crmStorage }) => crmStorage.invalidateCache()).catch(() => {});
       setCurrentUser(null);
     };
     window.addEventListener('auth:unauthorized', handleUnauthorized);
@@ -181,7 +174,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (currentUser) {
       const token = authApi.getToken() || '';
       realtimeClient.connect(currentUser.organizationId || 'tenant-acme', token);
-      crmStorage.syncWithBackend(currentUser.organizationId || 'tenant-acme').catch(() => {});
+      import('../services/crmStorage').then(({ crmStorage }) => {
+        if (allDemoUsers.length === 0) {
+          setAllDemoUsers(crmStorage.getDemoUsers());
+        }
+        crmStorage.syncWithBackend(currentUser.organizationId || 'tenant-acme').catch(() => {});
+      }).catch(() => {});
     } else {
       realtimeClient.disconnect();
     }
@@ -402,7 +400,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     authApi.logout();
-    crmStorage.invalidateCache();
+    import('../services/crmStorage').then(({ crmStorage }) => crmStorage.invalidateCache()).catch(() => {});
     setCurrentUser(null);
   };
 
@@ -428,7 +426,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = async (targetRole: UserRole) => {
-    const match = allDemoUsers.find(u => u.role === targetRole);
+    const { crmStorage } = await import('../services/crmStorage');
+    const demoUsers = allDemoUsers.length > 0 ? allDemoUsers : crmStorage.getDemoUsers();
+    const match = demoUsers.find(u => u.role === targetRole);
     if (match) {
       await login(match.email, 'Password123!');
       crmStorage.setActiveTenant(match.organizationId);
