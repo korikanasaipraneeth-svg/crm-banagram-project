@@ -41,7 +41,8 @@ import {
   ExternalLink,
   Menu,
   X,
-  Share2
+  Share2,
+  Phone
 } from 'lucide-react';
 
 export const LandingPage: React.FC = () => {
@@ -1598,47 +1599,73 @@ export const LandingPage: React.FC = () => {
             </a>
           </div>
 
-          {/* 5 Categorized Columns */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 text-left">
-            <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">What's New</div>
-              <div className="hover:text-brand-blue cursor-pointer">AI Agent Orchestration</div>
-              <div className="hover:text-brand-blue cursor-pointer">Explainable Lead Scoring</div>
-              <div className="hover:text-brand-blue cursor-pointer">Customer 360 Loop</div>
-              <div className="hover:text-brand-blue cursor-pointer">Grounded RAG Engine</div>
+          {/* 5 Categorized Columns + Right-Side Brand & Contact Block */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-9 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 text-left">
+              <div className="space-y-2.5">
+                <div className="font-bold text-slate-900 dark:text-white text-xs">What's New</div>
+                <div className="hover:text-brand-blue cursor-pointer">AI Agent Orchestration</div>
+                <div className="hover:text-brand-blue cursor-pointer">Explainable Lead Scoring</div>
+                <div className="hover:text-brand-blue cursor-pointer">Customer 360 Loop</div>
+                <div className="hover:text-brand-blue cursor-pointer">Grounded RAG Engine</div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="font-bold text-slate-900 dark:text-white text-xs">CRM Lifecycle</div>
+                <div className="hover:text-brand-blue cursor-pointer">Lead Qualification</div>
+                <div className="hover:text-brand-blue cursor-pointer">BDE Forwarding</div>
+                <div className="hover:text-brand-blue cursor-pointer">Pipeline Risk Modeling</div>
+                <div className="hover:text-brand-blue cursor-pointer">Orders & Billing</div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="font-bold text-slate-900 dark:text-white text-xs">Roles & Portals</div>
+                {roles.map((role) => (
+                  <Link
+                    key={role.name}
+                    to="/login"
+                    className="hover:text-brand-blue block transition-colors"
+                  >
+                    {role.name}
+                  </Link>
+                ))}
+              </div>
+              <div className="space-y-2.5">
+                <div className="font-bold text-slate-900 dark:text-white text-xs">Enterprise Security</div>
+                <Link to="/security/hitl-governance" className="hover:text-brand-blue block transition-colors">HITL Governance</Link>
+                <Link to="/security/audit-logs" className="hover:text-brand-blue block transition-colors">Immutable Audit Logs</Link>
+                <Link to="/security/multi-tenant-acl" className="hover:text-brand-blue block transition-colors">Multi-Tenant ACL</Link>
+                <Link to="/security/data-privacy" className="hover:text-brand-blue block transition-colors">Data Privacy</Link>
+              </div>
+              <div className="space-y-2.5">
+                <div className="font-bold text-slate-900 dark:text-white text-xs">Company</div>
+                <Link to="/about" className="hover:text-brand-blue block transition-colors">About HRX Tech Solutions</Link>
+                <Link to="/careers" className="hover:text-brand-blue block transition-colors">Careers</Link>
+                <Link to="/privacy" className="hover:text-brand-blue block transition-colors">Privacy & Terms</Link>
+                <Link to="/support-desk" className="hover:text-brand-blue block transition-colors">Support Desk</Link>
+              </div>
             </div>
-            <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">CRM Lifecycle</div>
-              <div className="hover:text-brand-blue cursor-pointer">Lead Qualification</div>
-              <div className="hover:text-brand-blue cursor-pointer">BDE Forwarding</div>
-              <div className="hover:text-brand-blue cursor-pointer">Pipeline Risk Modeling</div>
-              <div className="hover:text-brand-blue cursor-pointer">Orders & Billing</div>
-            </div>
-            <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">Roles & Portals</div>
-              {roles.map((role) => (
-                <Link
-                  key={role.name}
-                  to="/login"
-                  className="hover:text-brand-blue block transition-colors"
-                >
-                  {role.name}
-                </Link>
-              ))}
-            </div>
-            <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">Enterprise Security</div>
-              <Link to="/security/hitl-governance" className="hover:text-brand-blue block transition-colors">HITL Governance</Link>
-              <Link to="/security/audit-logs" className="hover:text-brand-blue block transition-colors">Immutable Audit Logs</Link>
-              <Link to="/security/multi-tenant-acl" className="hover:text-brand-blue block transition-colors">Multi-Tenant ACL</Link>
-              <Link to="/security/data-privacy" className="hover:text-brand-blue block transition-colors">Data Privacy</Link>
-            </div>
-            <div className="space-y-2.5">
-              <div className="font-bold text-slate-900 dark:text-white text-xs">Company</div>
-              <Link to="/about" className="hover:text-brand-blue block transition-colors">About HRX Tech Solutions</Link>
-              <Link to="/careers" className="hover:text-brand-blue block transition-colors">Careers</Link>
-              <Link to="/privacy" className="hover:text-brand-blue block transition-colors">Privacy & Terms</Link>
-              <Link to="/support-desk" className="hover:text-brand-blue block transition-colors">Support Desk</Link>
+
+            {/* Right-Side Middle Big Logo + Phone */}
+            <div className="lg:col-span-3 flex flex-col items-center justify-center text-center space-y-4">
+              <Link to="/" className="inline-flex items-center justify-center group">
+                <picture>
+                  <source srcSet="/hrx-logo.webp" type="image/webp" />
+                  <img
+                    src="/hrx-logo.png"
+                    alt="HRX Tech Solutions"
+                    width={320}
+                    height={109}
+                    decoding="async"
+                    className="h-16 sm:h-20 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-3 dark:py-2 dark:rounded-xl"
+                  />
+                </picture>
+              </Link>
+              <a
+                href="tel:+919100629919"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-brand-blue dark:hover:text-cyan-400 transition-colors"
+              >
+                <Phone className="w-4 h-4 text-brand-blue shrink-0" />
+                <span>+91 91006 29919</span>
+              </a>
             </div>
           </div>
 
