@@ -1611,7 +1611,7 @@ export const LandingPage: React.FC = () => {
                     width={320}
                     height={109}
                     decoding="async"
-                    className="h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2.5 dark:py-1.5 dark:rounded-xl"
+                    className="h-14 sm:h-16 w-auto -ml-2 object-contain object-left transition-transform duration-200 group-hover:scale-[1.03] dark:bg-white/95 dark:px-2.5 dark:py-1.5 dark:rounded-xl dark:ml-0"
                   />
                 </picture>
               </Link>
