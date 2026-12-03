@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { GitBranch, Play, Zap, Shield, Plus, RefreshCw, History, RotateCcw } from 'lucide-react';
+import { GitBranch, Play, Zap, Shield, Plus, RefreshCw, History, RotateCcw, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { appToast } from '../../context/ToastContext';
 import { automationApi } from '../../services/phase3cApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 
-const TRIGGER_OPTIONS = [
+const EVENT_TRIGGER_OPTIONS = [
   'LEAD_CREATED',
   'LEAD_UPDATED',
   'LEAD_ASSIGNED',
@@ -17,6 +17,17 @@ const TRIGGER_OPTIONS = [
   'QUOTATION_STATUS_CHANGED',
   'INBOUND_EMAIL_PROCESSED',
 ];
+
+const TIME_TRIGGER_OPTIONS = [
+  'ON_TIME_DEAL_STALE',
+  'ON_TIME_LEAD_STALE',
+  'ON_TIME_ACTIVITY_OVERDUE',
+];
+
+const isTimeTrigger = (trigger: string) => TIME_TRIGGER_OPTIONS.includes(trigger);
+
+const formatCondition = (c: any) =>
+  c.field === 'delayHours' ? `Delay >= ${c.value}h` : `${c.field} ${c.operator} ${c.value}`;
 
 export const WorkflowsPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -29,11 +40,13 @@ export const WorkflowsPage: React.FC = () => {
 
   const [name, setName] = useState('');
   const [triggerEvent, setTriggerEvent] = useState('LEAD_CREATED');
+  const [delayHours, setDelayHours] = useState(48);
   const [condField, setCondField] = useState('source');
   const [condValue, setCondValue] = useState('Web');
   const [actionType, setActionType] = useState('create_activity');
   const [actionSummary, setActionSummary] = useState('Automated follow-up task');
   const [requiresApproval, setRequiresApproval] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
 
   const canManage = ['Platform Admin', 'Org Admin', 'Regional Manager', 'Department Head', 'Sales Manager', 'Team Lead'].includes(currentUser?.role || '');
 
@@ -62,10 +75,18 @@ export const WorkflowsPage: React.FC = () => {
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const conditions: { field: string; operator: string; value: string | number }[] = [];
+      if (isTimeTrigger(triggerEvent)) {
+        const clampedHours = Math.max(1, Math.min(8760, Math.round(Number(delayHours) || 48)));
+        conditions.push({ field: 'delayHours', operator: 'gte', value: clampedHours });
+      }
+      if (condField.trim() && condValue.trim()) {
+        conditions.push({ field: condField.trim(), operator: 'equals', value: condValue.trim() });
+      }
       await automationApi.createRule({
         name,
         triggerEvent,
-        conditions: condField && condValue ? [{ field: condField, operator: 'equals', value: condValue }] : [],
+        conditions,
         actions: [{ type: actionType, params: { summary: actionSummary, message: actionSummary } }],
         requiresHumanApproval: requiresApproval,
       });
@@ -75,6 +96,21 @@ export const WorkflowsPage: React.FC = () => {
       loadAll();
     } catch (err: any) {
       appToast.error(err?.message || 'Failed to create rule.');
+    }
+  };
+
+  const handleRunSweep = async () => {
+    setSweeping(true);
+    try {
+      const res = await automationApi.runScheduledSweep();
+      const evaluated = res.data?.evaluatedRules ?? 0;
+      const triggered = res.data?.triggeredExecutions ?? 0;
+      appToast.success(`Scheduled sweep complete: ${evaluated} rule(s) evaluated, ${triggered} triggered.`);
+      loadAll();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Scheduled sweep failed.');
+    } finally {
+      setSweeping(false);
     }
   };
 
@@ -135,9 +171,14 @@ export const WorkflowsPage: React.FC = () => {
           </div>
           <Button variant="secondary" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadAll}>Refresh</Button>
           {canManage && (
-            <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setShowModal(true)}>
-              New Rule
-            </Button>
+            <>
+              <Button variant="secondary" size="sm" icon={<Clock className="w-3.5 h-3.5" />} onClick={handleRunSweep} disabled={sweeping}>
+                {sweeping ? 'Sweeping...' : 'Run Sweep'}
+              </Button>
+              <Button variant="primary" size="sm" icon={<Plus className="w-3.5 h-3.5" />} onClick={() => setShowModal(true)}>
+                New Rule
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -158,6 +199,11 @@ export const WorkflowsPage: React.FC = () => {
                     <GitBranch className="w-4 h-4 text-brand-blue" />
                     <span className="font-bold text-sm text-slate-900 dark:text-white">{wf.name}</span>
                     <Badge variant={wf.is_active ? 'success' : 'neutral'} size="sm">{wf.is_active ? 'ACTIVE' : 'PAUSED'}</Badge>
+                    {isTimeTrigger(wf.trigger_event) && (
+                      <Badge variant="info" size="sm">
+                        <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Scheduled</span>
+                      </Badge>
+                    )}
                     {wf.requires_human_approval && <Badge variant="warning" size="sm">HITL Gate</Badge>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -176,7 +222,7 @@ export const WorkflowsPage: React.FC = () => {
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
                     <span className="font-bold text-slate-400 block">CONDITIONS</span>
-                    <span>{(wf.conditions || []).map((c: any) => `${c.field} ${c.operator} ${c.value}`).join(' AND ') || 'All events'}</span>
+                    <span>{(wf.conditions || []).map(formatCondition).join(' AND ') || 'All events'}</span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
                     <span className="font-bold text-slate-400 block">ACTIONS</span>
@@ -235,10 +281,40 @@ export const WorkflowsPage: React.FC = () => {
               </div>
               <div>
                 <label className="block font-semibold mb-1">Trigger Event</label>
-                <select value={triggerEvent} onChange={(e) => setTriggerEvent(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle">
-                  {TRIGGER_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                <select
+                  value={triggerEvent}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setTriggerEvent(next);
+                    if (isTimeTrigger(next) && condField === 'source' && condValue === 'Web') {
+                      setCondField('');
+                      setCondValue('');
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle"
+                >
+                  <optgroup label="Event-Driven">
+                    {EVENT_TRIGGER_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </optgroup>
+                  <optgroup label="Time-Based (on_time)">
+                    {TIME_TRIGGER_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </optgroup>
                 </select>
               </div>
+              {isTimeTrigger(triggerEvent) && (
+                <div>
+                  <label className="block font-semibold mb-1">Stale / Overdue Threshold (hours, 1–8760)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={8760}
+                    required
+                    value={delayHours}
+                    onChange={(e) => setDelayHours(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle"
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold mb-1">Condition Field</label>

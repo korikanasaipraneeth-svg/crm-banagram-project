@@ -411,4 +411,129 @@ export class LeadScoringService {
       client.release();
     }
   }
+
+  /**
+   * Odoo 20 style Naive Bayes predictive win probability with +0.1 Laplace smoothing.
+   */
+  static computeBayesianProbability(
+    leadAttrs: { source?: string | null; utm_source?: string | null; utm_campaign?: string | null; department?: string | null },
+    historicalRows: Array<{
+      source?: string | null;
+      utm_source?: string | null;
+      utm_campaign?: string | null;
+      department?: string | null;
+      isWon: boolean;
+    }>
+  ) {
+    let totalWon = 0;
+    let totalLost = 0;
+    for (const row of historicalRows) {
+      if (row.isWon) totalWon += 1;
+      else totalLost += 1;
+    }
+
+    const sampleSize = totalWon + totalLost;
+    const confidence: 'High' | 'Medium' | 'Low' = sampleSize >= 20 ? 'High' : sampleSize >= 5 ? 'Medium' : 'Low';
+
+    if (sampleSize === 0) {
+      return {
+        probability: 50,
+        confidence: 'Low' as const,
+        sampleSize: 0,
+        totalWon: 0,
+        totalLost: 0,
+        factors: [] as Array<{ variable: string; value: string; wonCount: number; lostCount: number; winRatePct: number; impact: 'positive' | 'negative' | 'neutral' }>,
+      };
+    }
+
+    let odds = (totalWon + 0.1) / (totalLost + 0.1);
+    const baselineWinRate = totalWon / sampleSize;
+    const factors: Array<{ variable: string; value: string; wonCount: number; lostCount: number; winRatePct: number; impact: 'positive' | 'negative' | 'neutral' }> = [];
+
+    const dims: Array<keyof typeof leadAttrs> = ['source', 'utm_source', 'utm_campaign', 'department'];
+    for (const dim of dims) {
+      const targetVal = String(leadAttrs[dim] || '').trim();
+      if (!targetVal) continue;
+      const targetLower = targetVal.toLowerCase();
+
+      let dimWon = 0;
+      let dimLost = 0;
+      for (const row of historicalRows) {
+        const rowVal = String(row[dim] || '').trim().toLowerCase();
+        if (rowVal === targetLower) {
+          if (row.isWon) dimWon += 1;
+          else dimLost += 1;
+        }
+      }
+
+      if (dimWon + dimLost === 0) continue;
+
+      const pValGivenWin = (dimWon + 0.1) / (totalWon + 0.2);
+      const pValGivenLost = (dimLost + 0.1) / (totalLost + 0.2);
+      odds *= pValGivenWin / pValGivenLost;
+
+      const dimWinRate = dimWon / (dimWon + dimLost);
+      const impact: 'positive' | 'negative' | 'neutral' =
+        dimWinRate > baselineWinRate + 0.05 ? 'positive' : dimWinRate < baselineWinRate - 0.05 ? 'negative' : 'neutral';
+
+      factors.push({
+        variable: dim,
+        value: targetVal,
+        wonCount: dimWon,
+        lostCount: dimLost,
+        winRatePct: Number((dimWinRate * 100).toFixed(1)),
+        impact,
+      });
+    }
+
+    const probability = Math.max(0, Math.min(100, Number(((odds / (1 + odds)) * 100).toFixed(1))));
+    return { probability, confidence, sampleSize, totalWon, totalLost, factors };
+  }
+
+  static async getPredictiveLeadScore(user: SecurityUserContext, leadId: string) {
+    requireDbOnline('scoring.getPredictiveLeadScore');
+    assertInternalUser(user);
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const leadRes = await client.query(
+        `SELECT id, name, source, utm_source, utm_campaign, department FROM leads WHERE id = $1 AND tenant_id = $2`,
+        [leadId, user.tenantId]
+      );
+      if (leadRes.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Lead not found.' };
+
+      const [histLeadsRes, histDealsRes] = await Promise.all([
+        client.query(
+          `SELECT source, utm_source, utm_campaign, department, (status = 'Converted') AS is_won
+           FROM leads
+           WHERE tenant_id = $1 AND status IN ('Converted', 'Disqualified') AND id <> $2`,
+          [user.tenantId, leadId]
+        ),
+        client.query(
+          `SELECT NULL::text AS source, utm_source, utm_campaign, department, (status = 'WON') AS is_won
+           FROM deals
+           WHERE tenant_id = $1 AND status IN ('WON', 'LOST')`,
+          [user.tenantId]
+        ),
+      ]);
+
+      const historicalRows = [...histLeadsRes.rows, ...histDealsRes.rows].map((r) => ({
+        source: r.source,
+        utm_source: r.utm_source,
+        utm_campaign: r.utm_campaign,
+        department: r.department,
+        isWon: Boolean(r.is_won),
+      }));
+
+      const prediction = this.computeBayesianProbability(leadRes.rows[0], historicalRows);
+      return {
+        leadId,
+        leadName: leadRes.rows[0].name,
+        ...prediction,
+      };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
 }

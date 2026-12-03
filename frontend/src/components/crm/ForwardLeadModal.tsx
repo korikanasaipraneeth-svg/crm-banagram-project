@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Lead } from '../../types/crm';
 import { User } from '../../types/auth';
 import { useAuth } from '../../context/AuthContext';
-import { crmStorage, isDemoMode } from '../../services/crmStorage';
 import { executiveApi } from '../../services/executiveApi';
 import { Send, X, ArrowRight, UserCheck, Shield, AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { Button } from '../common/Button';
@@ -119,24 +118,11 @@ export const ForwardLeadModal: React.FC<ForwardLeadModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      crmStorage.forwardLead({
-        leadId: lead.id,
-        forwardedByUser: currentUser,
-        newOwner,
-        reason: reason.trim(),
+      await executiveApi.updateLead(lead.id, {
+        assignedToId: newOwner.id,
+        assignedToName: newOwner.name,
+        status: 'QUALIFIED',
       });
-
-      if (!isDemoMode()) {
-        try {
-          await executiveApi.updateLead(lead.id, {
-            assignedToId: newOwner.id,
-            assignedToName: newOwner.name,
-            status: 'QUALIFIED',
-          });
-        } catch (apiErr: any) {
-          console.warn('[ForwardLeadModal] Backend updateLead sync note:', apiErr);
-        }
-      }
 
       setIsSubmitting(false);
       onForwarded();

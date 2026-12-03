@@ -254,8 +254,9 @@ export class LeadLifecycleService {
         await client.query(
           `INSERT INTO deals (
             id, organization_id, tenant_id, deal_number, title, customer_name, customer_id,
-            value, stage, status, win_probability, owner_id, owner_name, expected_close
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Discovery','ACTIVE',15,$9,$10,$11)`,
+            value, stage, status, win_probability, owner_id, owner_name, expected_close,
+            utm_source, utm_medium, utm_campaign, recurring_revenue, recurring_plan_months
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Discovery','ACTIVE',15,$9,$10,$11,$12,$13,$14,$15,$16)`,
           [
             dealId,
             user.tenantId,
@@ -268,6 +269,11 @@ export class LeadLifecycleService {
             lead.owner_id || user.id,
             lead.assigned_to || user.name,
             input.expectedClose || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+            lead.utm_source || null,
+            lead.utm_medium || null,
+            lead.utm_campaign || null,
+            Number(lead.recurring_revenue ?? 0),
+            Number(lead.recurring_plan_months ?? 0),
           ]
         );
       }

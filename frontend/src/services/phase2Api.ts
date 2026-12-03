@@ -101,6 +101,12 @@ export interface PipelineKanbanCard {
   expectedClose: string | null;
   lostReasonId: string | null;
   lostReasonText: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  recurringRevenue?: number;
+  recurringPlanMonths?: number;
+  mrr?: number;
   version: number;
   nextActivity: { activity_type: string; summary: string; due_date: string } | null;
   activityIndicators: { overdueCount: number; todayCount: number; plannedCount: number };

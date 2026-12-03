@@ -81,6 +81,11 @@ export interface CoreLead {
   nextFollowup?: string;
   assignedRole?: string;
   forwardingHistory?: any[];
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  recurringRevenue?: number;
+  recurringPlanMonths?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -112,8 +117,22 @@ export interface CoreDeal {
   health: 'HEALTHY' | 'NEEDS_ATTENTION' | 'STALLED';
   daysInStage: number;
   lastActivity: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  recurringRevenue?: number;
+  recurringPlanMonths?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export function computeMonthlyRecurringRevenue(recurringRevenue?: number | null, recurringPlanMonths?: number | null): number {
+  const rev = Number(recurringRevenue || 0);
+  const months = Number(recurringPlanMonths || 0);
+  if (!Number.isFinite(rev) || rev <= 0 || !Number.isFinite(months) || months <= 0) {
+    return 0;
+  }
+  return Number((rev / months).toFixed(2));
 }
 
 export interface CoreOrder {
