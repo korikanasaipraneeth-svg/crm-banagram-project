@@ -20,7 +20,7 @@ services:
     buildCommand: npm ci --include=dev && npm run build --workspace=backend
     startCommand: node backend/dist/index.js
     healthCheckPath: /health/ready
-    autoDeploy: false # Controlled release via CI/CD or manual approval gate
+    autoDeploy: true # Automatically deploy on push to main
     disk:
       name: tenanthrx-crm-storage
       mountPath: /var/data/storage
