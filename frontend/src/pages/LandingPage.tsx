@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeToggle } from '../components/common/ThemeToggle';
 import { RequestDemoModal } from '../components/landing/RequestDemoModal';
+import { ContactEmailModal } from '../components/landing/ContactEmailModal';
 import {
   Sparkles,
   ArrowRight,
@@ -48,6 +49,7 @@ import {
 export const LandingPage: React.FC = () => {
   const { theme } = useTheme();
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -1626,13 +1628,14 @@ export const LandingPage: React.FC = () => {
                   <Phone className="w-3.5 h-3.5 text-brand-blue dark:text-cyan-400 shrink-0" />
                   <span>+91 91006 29919</span>
                 </a>
-                <a
-                  href="mailto:hr@hrxtechsolution.com"
-                  className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={() => setContactModalOpen(true)}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-blue dark:hover:text-cyan-400 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Mail className="w-3.5 h-3.5 text-brand-blue dark:text-cyan-400 shrink-0" />
                   <span>hr@hrxtechsolution.com</span>
-                </a>
+                </button>
               </div>
             </div>
             <div className="space-y-2.5">
@@ -1692,6 +1695,8 @@ export const LandingPage: React.FC = () => {
 
       {/* Interactive Request Demo Modal */}
       <RequestDemoModal isOpen={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
+      {/* Real-Time Contact Email Modal */}
+      <ContactEmailModal isOpen={contactModalOpen} onClose={() => setContactModalOpen(false)} />
     </div>
   );
 };

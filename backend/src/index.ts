@@ -9,6 +9,7 @@ import { logger } from './logging/logger.js';
 import { ALERT_RULES } from './observability/alerts.js';
 import { env, validateEnv } from './config/env.js';
 import { authRouter } from './auth/authRoutes.js';
+import { EmailService } from './providers/email/EmailService.js';
 import { platformRouter } from './platform/platformRoutes.js';
 import { orgAdminRouter } from './orgadmin/orgAdminRoutes.js';
 import { departmentRouter } from './department/departmentRoutes.js';
@@ -352,6 +353,60 @@ app.use((req: any, res: Response, next) => {
 // Authentication Routes
 app.use('/api/v1/auth', authRouter);
 app.use('/api/auth', authRouter);
+
+// Public Contact Email Endpoint (real-time SMTP delivery to hr@hrxtechsolution.com)
+const publicContactLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === 'production' ? 15 : 200,
+  endpointName: 'public_contact',
+});
+app.post('/api/v1/public/contact', publicContactLimiter, async (req: Request, res: Response) => {
+  const name = String(req.body?.name || '').trim();
+  const email = String(req.body?.email || '').trim();
+  const subject = String(req.body?.subject || 'Website Inquiry').trim().slice(0, 160);
+  const message = String(req.body?.message || '').trim();
+
+  if (name.length < 2 || name.length > 120) {
+    return res.status(400).json({ success: false, message: 'Please enter your name (2–120 characters).' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+  }
+  if (message.length < 5 || message.length > 3000) {
+    return res.status(400).json({ success: false, message: 'Please enter a message (5–3000 characters).' });
+  }
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const result = await EmailService.send({
+    to: 'hr@hrxtechsolution.com',
+    replyTo: email,
+    subject: `[HRX Tech Solutions] ${subject || 'Website Inquiry'}`,
+    textBody: `New inquiry from ${name} (${email}):\n\n${message}`,
+    htmlBody: `
+      <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="margin:0 0 12px;color:#0f172a;">New Inquiry — HRX Tech Solutions</h2>
+        <p style="margin:4px 0;color:#475569;"><strong>From:</strong> ${esc(name)} (&lt;${esc(email)}&gt;)</p>
+        <p style="margin:4px 0 16px;color:#475569;"><strong>Subject:</strong> ${esc(subject || 'Website Inquiry')}</p>
+        <div style="padding:16px;background:#f8fafc;border-radius:8px;color:#0f172a;white-space:pre-wrap;">${esc(message)}</div>
+      </div>
+    `,
+  });
+
+  if (!result.success) {
+    return res.status(503).json({
+      success: false,
+      message: result.error || 'Email service is temporarily unavailable. Please try again shortly.',
+    });
+  }
+
+  return res.json({
+    success: true,
+    message: 'Your message has been delivered to hr@hrxtechsolution.com.',
+    messageId: result.messageId,
+  });
+});
 
 // Platform Administration Routes
 import { webhookRouter } from './providers/omnichannel/webhookRoutes.js';
