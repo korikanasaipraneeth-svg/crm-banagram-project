@@ -136,4 +136,12 @@ export const automationApi = {
     const res = await fetch('/api/v1/automation/audit', { headers: getHeaders() });
     return handleApiResponse(res);
   },
+  async runScheduledSweep(): Promise<{ data: { evaluatedRules?: number; triggeredExecutions?: number; [key: string]: any } }> {
+    const res = await fetch('/api/v1/automation/run-scheduled', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({}),
+    });
+    return handleApiResponse(res);
+  },
 };
