@@ -1612,10 +1612,15 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Roles & Portals</div>
-              <div className="hover:text-brand-blue cursor-pointer">Platform Admin</div>
-              <div className="hover:text-brand-blue cursor-pointer">Sales Executive</div>
-              <div className="hover:text-brand-blue cursor-pointer">Team Lead</div>
-              <div className="hover:text-brand-blue cursor-pointer">Client Portal</div>
+              {roles.map((role) => (
+                <Link
+                  key={role.name}
+                  to="/login"
+                  className="hover:text-brand-blue block transition-colors"
+                >
+                  {role.name}
+                </Link>
+              ))}
             </div>
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Enterprise Security</div>
