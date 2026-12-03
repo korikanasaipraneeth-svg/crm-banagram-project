@@ -108,20 +108,41 @@ export async function buildAuthorizedLeadContext(
     // Idempotent pgvector embedding sync (only non-sensitive summary vector)
     const vecStr = computeFeatureVector3(lead, chatter.length, emails.length, activities.length);
     const docId = `lead:${leadId}`;
-    await client.query(
-      `DELETE FROM crm_vector_embeddings WHERE tenant_id = $1 AND document_id = $2`,
-      [user.tenantId, docId]
-    );
-    await client.query(
-      `INSERT INTO crm_vector_embeddings (tenant_id, document_id, chunk_index, content, embedding)
-       VALUES ($1, $2, 0, $3, $4::vector)`,
-      [
-        user.tenantId,
-        docId,
-        `Lead ${lead.name} (${lead.company || 'Unknown'}) status=${lead.status || 'New'} score=${lead.score ?? 0}`,
-        vecStr,
-      ]
-    );
+    await client.query('SAVEPOINT crm_vector_sync');
+    try {
+      await client.query(
+        `DELETE FROM crm_vector_embeddings WHERE tenant_id = $1 AND document_id = $2`,
+        [user.tenantId, docId]
+      );
+      await client.query(
+        `INSERT INTO crm_vector_embeddings (tenant_id, document_id, chunk_index, content, embedding)
+         VALUES ($1, $2, 0, $3, $4::vector)`,
+        [
+          user.tenantId,
+          docId,
+          `Lead ${lead.name} (${lead.company || 'Unknown'}) status=${lead.status || 'New'} score=${lead.score ?? 0}`,
+          vecStr,
+        ]
+      );
+      await client.query('RELEASE SAVEPOINT crm_vector_sync');
+    } catch {
+      await client.query('ROLLBACK TO SAVEPOINT crm_vector_sync');
+      await client.query(
+        `DELETE FROM crm_vector_embeddings WHERE tenant_id = $1 AND document_id = $2`,
+        [user.tenantId, docId]
+      );
+      await client.query(
+        `INSERT INTO crm_vector_embeddings (tenant_id, document_id, chunk_index, content, embedding)
+         VALUES ($1, $2, 0, $3, $4)`,
+        [
+          user.tenantId,
+          docId,
+          `Lead ${lead.name} (${lead.company || 'Unknown'}) status=${lead.status || 'New'} score=${lead.score ?? 0}`,
+          vecStr,
+        ]
+      );
+      await client.query('RELEASE SAVEPOINT crm_vector_sync');
+    }
 
     await client.query('COMMIT');
   } catch (err) {
