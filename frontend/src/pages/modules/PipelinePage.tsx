@@ -355,6 +355,20 @@ export const PipelinePage: React.FC = () => {
                               <div className="text-[10px] text-slate-500">
                                 Weighted: ${card.weightedRevenue.toLocaleString()} ({card.probability}%)
                               </div>
+                              {((card.mrr ?? 0) > 0 || card.utmCampaign) && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {(card.mrr ?? 0) > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
+                                      MRR: ${(card.mrr ?? 0).toLocaleString()}/mo
+                                    </span>
+                                  )}
+                                  {card.utmCampaign && (
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px]">
+                                      {card.utmCampaign}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
 

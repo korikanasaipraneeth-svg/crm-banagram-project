@@ -1,4 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
+import { computeMonthlyRecurringRevenue } from '../core/crmDataCore.js';
 import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
@@ -221,6 +222,12 @@ export class PipelineService {
             expectedClose: d.expected_close,
             lostReasonId: d.lost_reason_id || null,
             lostReasonText: d.lost_reason_text || null,
+            utmSource: d.utm_source || null,
+            utmMedium: d.utm_medium || null,
+            utmCampaign: d.utm_campaign || null,
+            recurringRevenue: Number(d.recurring_revenue || 0),
+            recurringPlanMonths: Number(d.recurring_plan_months || 0),
+            mrr: computeMonthlyRecurringRevenue(d.recurring_revenue, d.recurring_plan_months),
             version: Number(d.meta_version || 1),
             nextActivity: acts[0] || null,
             activityIndicators: { overdueCount, todayCount, plannedCount },

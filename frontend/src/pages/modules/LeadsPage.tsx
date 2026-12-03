@@ -126,6 +126,11 @@ export const LeadsPage: React.FC = () => {
     title: '',
     source: 'Website' as LeadSource,
     notes: '',
+    utmSource: '',
+    utmMedium: '',
+    utmCampaign: '',
+    recurringRevenue: '',
+    recurringPlanMonths: '0',
   });
 
   const fetchLeads = async () => {
@@ -241,6 +246,11 @@ export const LeadsPage: React.FC = () => {
           source: formData.source,
           status: 'New',
           notes: formData.notes,
+          utmSource: formData.utmSource.trim() || null,
+          utmMedium: formData.utmMedium.trim() || null,
+          utmCampaign: formData.utmCampaign.trim() || null,
+          recurringRevenue: Number(formData.recurringRevenue || 0),
+          recurringPlanMonths: Number(formData.recurringPlanMonths || 0),
           ...(Object.keys(createCustomFields).length > 0 ? { customFields: createCustomFields } : {}),
         }),
       });
@@ -263,6 +273,11 @@ export const LeadsPage: React.FC = () => {
         title: '',
         source: 'Website',
         notes: '',
+        utmSource: '',
+        utmMedium: '',
+        utmCampaign: '',
+        recurringRevenue: '',
+        recurringPlanMonths: '0',
       });
     } catch (err: any) {
       appToast.error(err?.message || 'Network error while creating lead.');
@@ -1054,6 +1069,83 @@ export const LeadsPage: React.FC = () => {
                   <option value="Referral">Referral</option>
                   <option value="Direct Entry">Direct Entry</option>
                 </select>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-border-dark p-3 space-y-2.5 bg-slate-50/70 dark:bg-surface-dark-subtle/40">
+                <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Marketing Attribution (UTM)
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">UTM Source</label>
+                    <input
+                      type="text"
+                      placeholder="google"
+                      value={formData.utmSource}
+                      onChange={e => setFormData({ ...formData, utmSource: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">UTM Medium</label>
+                    <input
+                      type="text"
+                      placeholder="cpc"
+                      value={formData.utmMedium}
+                      onChange={e => setFormData({ ...formData, utmMedium: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">UTM Campaign</label>
+                    <input
+                      type="text"
+                      placeholder="q4_launch"
+                      value={formData.utmCampaign}
+                      onChange={e => setFormData({ ...formData, utmCampaign: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-border-dark p-3 space-y-2.5 bg-slate-50/70 dark:bg-surface-dark-subtle/40">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Recurring Revenue</span>
+                  {Number(formData.recurringRevenue) > 0 && Number(formData.recurringPlanMonths) > 0 && (
+                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      MRR: ${(Number(formData.recurringRevenue) / Number(formData.recurringPlanMonths)).toFixed(2)}/mo
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">Recurring Amount ($)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0"
+                      value={formData.recurringRevenue}
+                      onChange={e => setFormData({ ...formData, recurringRevenue: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 block mb-1">Billing Plan</label>
+                    <select
+                      value={formData.recurringPlanMonths}
+                      onChange={e => setFormData({ ...formData, recurringPlanMonths: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                    >
+                      <option value="0">One-time (No Plan)</option>
+                      <option value="1">Monthly (1 mo)</option>
+                      <option value="3">Quarterly (3 mo)</option>
+                      <option value="6">Semi-Annual (6 mo)</option>
+                      <option value="12">Yearly (12 mo)</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <DynamicCustomFieldsSection

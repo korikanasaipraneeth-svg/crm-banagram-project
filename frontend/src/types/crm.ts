@@ -61,6 +61,12 @@ export interface Lead {
   department?: string;
   forwardingHistory: ForwardingRecord[];
   notes?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  recurringRevenue?: number;
+  recurringPlanMonths?: number;
+  mrr?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -161,6 +167,12 @@ export interface Deal {
   expectedCloseDate: string;
   assignedSalesId: string;
   assignedSalesName: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  recurringRevenue?: number;
+  recurringPlanMonths?: number;
+  mrr?: number;
   createdAt: string;
   updatedAt: string;
 }
