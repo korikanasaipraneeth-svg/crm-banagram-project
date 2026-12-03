@@ -10,9 +10,9 @@ export const AboutPage = () => {
 
       <main className="pt-14 sm:pt-16 pb-24 px-4 max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <h1 className="text-4xl md:text-6xl font-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400">About TENANTHRX</h1>
+          <h1 className="text-4xl md:text-6xl font-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400">About HRX Tech Solutions</h1>
           <p className="text-xl text-slate-600 dark:text-slate-400 leading-relaxed">
-            We are redefining the planetary CRM universe with orchestrator-driven architectures and Human-in-the-Loop AI guardrails.
+            Where HR meets innovation — we build multi-tenant enterprise CRM with AI agent orchestration, explainable lead scoring, and Human-in-the-Loop governance.
           </p>
         </div>
 
@@ -20,7 +20,7 @@ export const AboutPage = () => {
           <div className="space-y-6">
             <h2 className="text-3xl font-bold">Our Mission</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-lg">
-              TENANTHRX Dynamics was founded on a simple principle: Enterprise software should be as intelligent as the people using it. Our mission is to seamlessly connect sales, support, and executive functions through autonomous AI agents while preserving human oversight.
+              HRX Tech Solutions was founded on a simple principle: enterprise software should be as intelligent as the people using it. Our Dynamics CRM platform seamlessly connects sales, BDE, support, and executive teams through autonomous AI agents while preserving strict human oversight.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -49,7 +49,7 @@ export const AboutPage = () => {
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 TENANTHRX CRM Corporation. All rights reserved.
+        © 2026 HRX Tech Solutions. All rights reserved.
       </footer>
     </div>
   );

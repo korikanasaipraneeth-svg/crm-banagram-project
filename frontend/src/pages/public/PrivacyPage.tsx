@@ -21,7 +21,7 @@ export const PrivacyPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">1. Data Privacy Framework</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-              At TENANTHRX CRM, your data security is our paramount concern. We utilize state-of-the-art multi-tenant architectural isolation to ensure your corporate data is completely walled off from other tenants in the system.
+              At HRX Tech Solutions, your data security is our paramount concern. We utilize state-of-the-art multi-tenant architectural isolation to ensure your corporate data is completely walled off from other tenants in the system.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               We comply with GDPR, CCPA, HIPAA (on Enterprise Healthcare tiers), and maintain SOC 2 Type II compliance continuously.
@@ -38,14 +38,14 @@ export const PrivacyPage = () => {
           <section>
             <h2 className="text-2xl font-bold mb-4">3. Terms of Service</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              By utilizing the TENANTHRX platform, organizations agree to the acceptable use policy, which prohibits reverse engineering, abuse of API rate limits, and unauthorized security scanning. Please contact your dedicated Account Executive for a copy of your specific Master Services Agreement (MSA).
+              By utilizing the HRX Tech Solutions CRM platform, organizations agree to the acceptable use policy, which prohibits reverse engineering, abuse of API rate limits, and unauthorized security scanning. Please contact your dedicated Account Executive for a copy of your specific Master Services Agreement (MSA).
             </p>
           </section>
         </div>
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 TENANTHRX CRM Corporation. All rights reserved.
+        © 2026 HRX Tech Solutions. All rights reserved.
       </footer>
     </div>
   );

@@ -64,7 +64,7 @@ export const CareersPage = () => {
       </main>
 
       <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 TENANTHRX CRM Corporation. All rights reserved.
+        © 2026 HRX Tech Solutions. All rights reserved.
       </footer>
     </div>
   );

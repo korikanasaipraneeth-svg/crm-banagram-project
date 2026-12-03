@@ -1587,7 +1587,7 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Social Row */}
           <div className="flex items-center gap-4 text-sm font-semibold text-slate-700 dark:text-slate-300">
-            <span>Follow Tenant Dynamics:</span>
+            <span>Follow HRX Tech Solutions:</span>
             <span className="cursor-pointer hover:text-brand-blue">𝕏</span>
             <span className="cursor-pointer hover:text-brand-blue">LinkedIn</span>
             <span className="cursor-pointer hover:text-brand-blue">YouTube</span>
@@ -1626,7 +1626,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Company</div>
-              <Link to="/about" className="hover:text-brand-blue block transition-colors">About Tenant</Link>
+              <Link to="/about" className="hover:text-brand-blue block transition-colors">About HRX Tech Solutions</Link>
               <Link to="/careers" className="hover:text-brand-blue block transition-colors">Careers</Link>
               <Link to="/privacy" className="hover:text-brand-blue block transition-colors">Privacy & Terms</Link>
               <Link to="/support-desk" className="hover:text-brand-blue block transition-colors">Support Desk</Link>
@@ -1635,7 +1635,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Bottom Bar */}
           <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-            <div>© 2026 Tenant Dynamics CRM Corporation. All rights reserved.</div>
+            <div>© 2026 HRX Tech Solutions. All rights reserved.</div>
             <div className="flex items-center gap-6">
               <span className="hover:underline cursor-pointer">Privacy Policy</span>
               <span className="hover:underline cursor-pointer">Terms of Service</span>
