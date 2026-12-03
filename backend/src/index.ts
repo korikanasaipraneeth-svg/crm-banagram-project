@@ -177,6 +177,7 @@ const isProdEnv = process.env.NODE_ENV === 'production';
 const normalizeOrigin = (value: string) => value.trim().replace(/\/+$/, '');
 const defaultAllowedOrigins = isProdEnv
   ? [
+      'https://hrx-tech-solution-crm-ra9d.vercel.app',
       'https://hrx-techsolution-crm.vercel.app',
       'https://crm-banagram-project-ra9d.vercel.app',
       'https://crm-banagram-project.vercel.app',
@@ -201,7 +202,7 @@ const envAllowedOrigins = [
   .filter(Boolean);
 
 const allowedOrigins = new Set([...defaultAllowedOrigins, ...envAllowedOrigins]);
-const projectVercelOriginRegex = /^https:\/\/(hrx-techsolution-crm|crm-banagram-project)(-[a-z0-9-]+)?\.vercel\.app$/i;
+const projectVercelOriginRegex = /^https:\/\/(hrx-tech-?solutions?-crm|crm-banagram-project|crmproject)(-[a-z0-9-]+)?\.vercel\.app$/i;
 
 const isTrustedOrigin = (origin?: string): boolean => {
   if (!origin) return true;
