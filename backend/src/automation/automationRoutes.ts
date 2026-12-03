@@ -82,3 +82,13 @@ automationRouter.get('/audit', async (req: Request, res: Response) => {
     return res.status(err.status || 500).json({ error: err.message, code: err.code || 'INTERNAL_ERROR' });
   }
 });
+
+automationRouter.post('/run-scheduled', async (req: Request, res: Response) => {
+  try {
+    const user = getUser(req, res); if (!user) return;
+    const data = await AutomationService.evaluateTimeTriggersForTenant(user.tenantId, { user });
+    return res.json({ success: true, data });
+  } catch (err: any) {
+    return res.status(err.status || 500).json({ error: err.message, code: err.code || 'INTERNAL_ERROR' });
+  }
+});

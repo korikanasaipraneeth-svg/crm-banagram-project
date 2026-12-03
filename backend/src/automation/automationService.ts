@@ -13,6 +13,15 @@ export const ALLOWED_TRIGGERS = new Set([
   'QUOTATION_CREATED',
   'QUOTATION_STATUS_CHANGED',
   'INBOUND_EMAIL_PROCESSED',
+  'ON_TIME_DEAL_STALE',
+  'ON_TIME_LEAD_STALE',
+  'ON_TIME_ACTIVITY_OVERDUE',
+]);
+
+export const TIME_BASED_TRIGGERS = new Set([
+  'ON_TIME_DEAL_STALE',
+  'ON_TIME_LEAD_STALE',
+  'ON_TIME_ACTIVITY_OVERDUE',
 ]);
 
 export const ALLOWED_ACTIONS = new Set([
@@ -54,6 +63,7 @@ function assertInternalUser(user: SecurityUserContext) {
 export function evaluateConditions(conditions: AutomationCondition[], payload: Record<string, any>): boolean {
   if (!Array.isArray(conditions) || conditions.length === 0) return true;
   for (const c of conditions) {
+    if (c.field === 'delayHours') continue;
     const actual = payload?.[c.field];
     const actualStr = String(actual ?? '').trim().toLowerCase();
     const targetStr = String(c.value ?? '').trim().toLowerCase();
@@ -65,7 +75,17 @@ export function evaluateConditions(conditions: AutomationCondition[], payload: R
   return true;
 }
 
+export function extractDelayHours(conditions: AutomationCondition[] | undefined, defaultHours: number): number {
+  if (!Array.isArray(conditions)) return defaultHours;
+  const cond = conditions.find((c) => c.field === 'delayHours');
+  if (!cond) return defaultHours;
+  const num = Number(cond.value);
+  if (!Number.isFinite(num) || num < 0) return defaultHours;
+  return Math.min(8760, num);
+}
+
 let listenerRegistered = false;
+let schedulerTimer: NodeJS.Timeout | null = null;
 
 export class AutomationService {
   static initEventListener() {
@@ -513,5 +533,179 @@ export class AutomationService {
       existingExecutionId: executionId,
     });
     return res;
+  }
+
+  /**
+   * Evaluates time-based (on_time) automation rules for a single tenant under RLS.
+   */
+  static async evaluateTimeTriggersForTenant(
+    tenantId: string,
+    options: { now?: Date; user?: SecurityUserContext } = {}
+  ): Promise<{ rulesEvaluated: number; executionsTriggered: number }> {
+    requireDbOnline('automation.evaluateTimeTriggersForTenant');
+    if (options.user) {
+      assertManagerOrLead(options.user);
+    }
+    const now = options.now || new Date();
+    const dayBucket = now.toISOString().slice(0, 10);
+
+    const rules: any[] = [];
+    const rClient = await pool.connect();
+    try {
+      await rClient.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+      const rRes = await rClient.query(
+        `SELECT * FROM automation_rules
+         WHERE tenant_id = $1 AND is_active = true
+           AND trigger_event IN ('ON_TIME_DEAL_STALE', 'ON_TIME_LEAD_STALE', 'ON_TIME_ACTIVITY_OVERDUE')`,
+        [tenantId]
+      );
+      rules.push(...rRes.rows);
+    } finally {
+      await rClient.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      rClient.release();
+    }
+
+    if (rules.length === 0) {
+      return { rulesEvaluated: 0, executionsTriggered: 0 };
+    }
+
+    let executionsTriggered = 0;
+    for (const rule of rules) {
+      const conditions: AutomationCondition[] = Array.isArray(rule.conditions) ? rule.conditions : [];
+      const defaultHours =
+        rule.trigger_event === 'ON_TIME_DEAL_STALE'
+          ? 72
+          : rule.trigger_event === 'ON_TIME_LEAD_STALE'
+            ? 48
+            : 0;
+      const delayHours = extractDelayHours(conditions, defaultHours);
+      const cutoffIso = new Date(now.getTime() - delayHours * 3600 * 1000).toISOString();
+
+      let candidates: Array<{ entityType: string; entityId: string; payload: Record<string, any> }> = [];
+      const qClient = await pool.connect();
+      try {
+        await qClient.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+        if (rule.trigger_event === 'ON_TIME_DEAL_STALE') {
+          const dRes = await qClient.query(
+            `SELECT id, title, stage, status, value, owner_id, updated_at
+             FROM deals
+             WHERE (organization_id = $1 OR tenant_id = $1)
+               AND COALESCE(status, 'Open') NOT IN ('Won', 'Lost', 'Closed Won', 'Closed Lost', 'Inactive')
+               AND updated_at <= $2::timestamptz
+             LIMIT 50`,
+            [tenantId, cutoffIso]
+          );
+          candidates = dRes.rows.map((r) => ({
+            entityType: 'deal',
+            entityId: r.id,
+            payload: {
+              dealId: r.id,
+              title: r.title,
+              stage: r.stage,
+              status: r.status,
+              value: Number(r.value || 0),
+              ownerId: r.owner_id,
+              delayHours,
+            },
+          }));
+        } else if (rule.trigger_event === 'ON_TIME_LEAD_STALE') {
+          const lRes = await qClient.query(
+            `SELECT id, name, company, status, source, score, assigned_to, owner_id, updated_at
+             FROM leads
+             WHERE (organization_id = $1 OR tenant_id = $1)
+               AND COALESCE(status, 'New') NOT IN ('Converted', 'CONVERTED', 'Lost', 'Disqualified', 'Inactive')
+               AND updated_at <= $2::timestamptz
+             LIMIT 50`,
+            [tenantId, cutoffIso]
+          );
+          candidates = lRes.rows.map((r) => ({
+            entityType: 'lead',
+            entityId: r.id,
+            payload: {
+              leadId: r.id,
+              name: r.name,
+              company: r.company,
+              status: r.status,
+              source: r.source,
+              score: Number(r.score || 0),
+              assignedTo: r.assigned_to || r.owner_id,
+              delayHours,
+            },
+          }));
+        } else if (rule.trigger_event === 'ON_TIME_ACTIVITY_OVERDUE') {
+          const aRes = await qClient.query(
+            `SELECT id, entity_type, entity_id, activity_type, summary, due_date, assigned_to_id
+             FROM crm_activities
+             WHERE tenant_id = $1
+               AND status = 'planned'
+               AND due_date <= $2::timestamptz
+             LIMIT 50`,
+            [tenantId, cutoffIso]
+          );
+          candidates = aRes.rows.map((r) => ({
+            entityType: r.entity_type || 'activity',
+            entityId: r.entity_id || r.id,
+            payload: {
+              activityId: r.id,
+              activityType: r.activity_type,
+              summary: r.summary,
+              dueDate: r.due_date,
+              assignedToId: r.assigned_to_id,
+              delayHours,
+            },
+          }));
+        }
+      } finally {
+        await qClient.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+        qClient.release();
+      }
+
+      for (const cand of candidates) {
+        if (!evaluateConditions(conditions, cand.payload)) continue;
+        const result = await this.executeSingleRule(tenantId, rule, {
+          idempotencyKey: `time:${rule.id}:${cand.entityId}:${dayBucket}`,
+          triggerEvent: rule.trigger_event,
+          entityType: cand.entityType,
+          entityId: cand.entityId,
+          payload: cand.payload,
+          depth: 0,
+          originRuleId: null,
+        });
+        if (result?.status === 'SUCCESS' || result?.status === 'PENDING_APPROVAL') {
+          executionsTriggered++;
+        }
+      }
+    }
+
+    return { rulesEvaluated: rules.length, executionsTriggered };
+  }
+
+  static async runScheduledSweep(now: Date = new Date()): Promise<void> {
+    try {
+      const orgRes = await pool.query(`SELECT id FROM organizations`);
+      for (const row of orgRes.rows) {
+        if (!row?.id) continue;
+        await this.evaluateTimeTriggersForTenant(String(row.id), { now }).catch((err) => {
+          console.error('[AutomationService] Scheduled sweep error:', err?.message || err);
+        });
+      }
+    } catch (err: any) {
+      console.error('[AutomationService] Failed loading organizations for scheduled sweep:', err?.message || err);
+    }
+  }
+
+  static startTimeScheduler(intervalMs: number = 60_000): void {
+    if (schedulerTimer) return;
+    schedulerTimer = setInterval(() => {
+      void this.runScheduledSweep();
+    }, intervalMs);
+    schedulerTimer.unref();
+  }
+
+  static stopTimeScheduler(): void {
+    if (schedulerTimer) {
+      clearInterval(schedulerTimer);
+      schedulerTimer = null;
+    }
   }
 }

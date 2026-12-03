@@ -401,6 +401,7 @@ app.use(['/api/v1/ai/communications', '/api/ai/communications'], authenticateTok
 app.use(['/api/v1/ai/sales-intelligence', '/api/ai/sales-intelligence'], authenticateToken, requireTenantIsolation, salesIntelligenceRouter);
 app.use('/api/v1/customer-success', authenticateToken, requireTenantIsolation, customerSuccessRouter);
 AutomationService.initEventListener();
+AutomationService.startTimeScheduler();
 
 // ==============================================================================
 // Health Check & Observability Endpoints (Liveness & Readiness)
@@ -4026,6 +4027,7 @@ if (process.env.NODE_ENV !== 'test') {
   const handleShutdown = async (signal: string) => {
     console.log(`[SERVER] ${signal} received. Initiating graceful shutdown...`);
     isSystemShuttingDown = true;
+    AutomationService.stopTimeScheduler();
 
     server.close(async () => {
       console.log('[SERVER] HTTP server closed. Draining database connections...');

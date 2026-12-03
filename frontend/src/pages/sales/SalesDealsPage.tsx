@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { appToast } from '../../context/ToastContext';
 import { salesApi } from '../../services/salesApi';
-import { crmStorage } from '../../services/crmStorage';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import {
@@ -232,11 +231,6 @@ export const SalesDealsPage: React.FC = () => {
 
     try {
       await salesApi.updateDeal(editingDeal.id, {
-        stage: editingDeal.stage,
-        value: Number(editingDeal.value)
-      });
-      // Save locally to crmStorage
-      crmStorage.updateDeal(editingDeal.id, {
         stage: editingDeal.stage,
         value: Number(editingDeal.value)
       });

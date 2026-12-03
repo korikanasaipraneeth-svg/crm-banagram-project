@@ -418,6 +418,39 @@ export const leadLifecycleApi = {
     });
     return handleApiResponse(res);
   },
+
+  async previewCsvImport(csvText: string): Promise<{
+    data: {
+      headers: string[];
+      totalRows: number;
+      validRows: any[];
+      duplicateRows: Array<{ rowNumber: number; email: string; company: string; matchedLeadId: string | null; reason: string }>;
+      invalidRows: Array<{ rowNumber: number; errors: string[]; raw: Record<string, string> }>;
+    };
+  }> {
+    const res = await fetch('/api/v1/leads/import/preview', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ csvText }),
+    });
+    return handleApiResponse(res);
+  },
+
+  async executeCsvImport(csvText: string, skipDuplicates = true): Promise<{
+    data: {
+      importedCount: number;
+      skippedDuplicatesCount: number;
+      invalidCount: number;
+      createdLeadIds: string[];
+    };
+  }> {
+    const res = await fetch('/api/v1/leads/import/execute', {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ csvText, skipDuplicates }),
+    });
+    return handleApiResponse(res);
+  },
 };
 
 export const quotationsApi = {

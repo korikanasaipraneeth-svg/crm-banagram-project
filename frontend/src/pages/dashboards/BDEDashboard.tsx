@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { crmStorage, isDemoMode } from '../../services/crmStorage';
 import { executiveApi } from '../../services/executiveApi';
 import { Lead } from '../../types/crm';
 import { KPICard } from '../../components/cards/KPICard';
@@ -39,7 +38,7 @@ import { Link } from 'react-router-dom';
 
 export const BDEDashboard: React.FC = () => {
   const { tenantId, isPlatformAdmin, currentUser } = useAuth();
-  const [leads, setLeads] = useState<Lead[]>(() => isDemoMode() ? crmStorage.getLeads(tenantId, isPlatformAdmin) : []);
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [selectedLeadForForward, setSelectedLeadForForward] = useState<Lead | null>(null);
   const [selectedLeadForScore, setSelectedLeadForScore] = useState<Lead | null>(null);
   const [liveSynced, setLiveSynced] = useState(false);
@@ -119,24 +118,13 @@ export const BDEDashboard: React.FC = () => {
     try {
       const apiLeads = await executiveApi.getLeads();
       if (Array.isArray(apiLeads)) {
-        if (!isDemoMode()) {
-          setLeads(apiLeads as any);
-          return;
-        } else if (apiLeads.length > 0) {
-          setLeads(apiLeads as any);
-          return;
-        }
+        setLeads(apiLeads as any);
+        return;
       }
     } catch (err) {
-      if (!isDemoMode()) {
-        console.error('Failed to load BDE leads in live mode:', err);
-      }
+      console.error('Failed to load BDE leads:', err);
     }
-    if (isDemoMode()) {
-      setLeads(crmStorage.getLeads(tenantId, isPlatformAdmin));
-    } else {
-      setLeads([]);
-    }
+    setLeads([]);
   };
 
   useEffect(() => {
@@ -269,8 +257,8 @@ export const BDEDashboard: React.FC = () => {
 
         <PremiumKPICard
           title="BDE Target Achievement"
-          value={isDemoMode() ? "92.4%" : leads.length > 0 ? `${Math.min(100, Math.round((qualifiedLeads.length / Math.max(1, leads.length)) * 100))}%` : "0%"}
-          subtitle={isDemoMode() ? "22/25 Calls • 4 Leads Qualified" : `${qualifiedLeads.length} of ${leads.length} Leads Qualified`}
+          value={leads.length > 0 ? `${Math.min(100, Math.round((qualifiedLeads.length / Math.max(1, leads.length)) * 100))}%` : "0%"}
+          subtitle={`${qualifiedLeads.length} of ${leads.length} Leads Qualified`}
           icon={<TrendingUp className="w-5 h-5 text-brand-gold" />}
           badgeText="Performance Index"
         />
@@ -489,26 +477,26 @@ export const BDEDashboard: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-slate-600 dark:text-slate-300">Outbound Calls</span>
                 <span className="font-bold text-slate-900 dark:text-white">
-                  {isDemoMode() ? '22 / 25' : `${Math.min(25, leads.length * 2)} / ${Math.max(1, leads.length * 2)}`}
+                  {`${Math.min(25, leads.length * 2)} / ${Math.max(1, leads.length * 2)}`}
                 </span>
               </div>
               <div className="w-full h-1.5 bg-slate-100 dark:bg-surface-dark-subtle rounded-full overflow-hidden">
                 <div
                   className="h-full bg-brand-blue rounded-full transition-all"
-                  style={{ width: isDemoMode() ? '88%' : leads.length > 0 ? '88%' : '0%' }}
+                  style={{ width: leads.length > 0 ? '88%' : '0%' }}
                 />
               </div>
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-slate-600 dark:text-slate-300">Follow-up Cadence</span>
                 <span className="font-bold text-emerald-500">
-                  {isDemoMode() ? '14 / 15 (93%)' : `${Math.min(15, Math.round(leads.length * 1.5))} / ${Math.max(1, Math.round(leads.length * 1.5))} (${leads.length > 0 ? '93%' : '0%'})`}
+                  {`${Math.min(15, Math.round(leads.length * 1.5))} / ${Math.max(1, Math.round(leads.length * 1.5))} (${leads.length > 0 ? '93%' : '0%'})`}
                 </span>
               </div>
               <div className="w-full h-1.5 bg-slate-100 dark:bg-surface-dark-subtle rounded-full overflow-hidden">
                 <div
                   className="h-full bg-emerald-500 rounded-full transition-all"
-                  style={{ width: isDemoMode() ? '93%' : leads.length > 0 ? '93%' : '0%' }}
+                  style={{ width: leads.length > 0 ? '93%' : '0%' }}
                 />
               </div>
             </div>
