@@ -5,7 +5,7 @@
 
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 import { crmDataCore } from '../core/crmDataCore.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { pool, withTransaction } from '../db/client.js';
 
 export type ApprovalType =
@@ -162,7 +162,14 @@ export class ApprovalCenter {
           [id, requester.tenantId, requester.id, requester.name, requester.role, data.details || null]
         );
 
-        return mapRowToApproval(res.rows[0]);
+        const mapped = mapRowToApproval(res.rows[0]);
+        const outboxEvent = await publishCrmEventInTx(client, {
+          type: 'APPROVAL_REQUESTED',
+          organizationId: requester.tenantId,
+          data: mapped,
+          actor: { id: requester.id, name: requester.name, role: requester.role },
+        });
+        return { mapped, outboxEvent };
       } catch (err: any) {
         if (err?.code === '23505') {
           throw {
@@ -175,14 +182,9 @@ export class ApprovalCenter {
       }
     });
 
-    publishCrmEvent({
-      type: 'APPROVAL_REQUESTED',
-      organizationId: requester.tenantId,
-      data: created,
-      actor: { id: requester.id, name: requester.name, role: requester.role },
-    });
+    emitCrmEventAfterCommit(created.outboxEvent);
 
-    return created;
+    return created.mapped;
   }
 
   /**
@@ -383,17 +385,19 @@ export class ApprovalCenter {
         ]
       );
 
-      return mapRowToApproval(updateRes.rows[0]);
+      const mapped = mapRowToApproval(updateRes.rows[0]);
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'APPROVAL_ACTIONED',
+        organizationId: mapped.organizationId,
+        data: mapped,
+        actor: { id: actor.id, name: actor.name, role: actor.role },
+      });
+      return { mapped, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'APPROVAL_ACTIONED',
-      organizationId: updatedItem.organizationId,
-      data: updatedItem,
-      actor: { id: actor.id, name: actor.name, role: actor.role },
-    });
+    emitCrmEventAfterCommit(updatedItem.outboxEvent);
 
-    return updatedItem;
+    return updatedItem.mapped;
   }
 
   /**

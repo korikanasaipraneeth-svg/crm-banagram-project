@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit, CrmDomainEvent } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 import {
   LocalDiskStorageProvider,
@@ -527,9 +527,9 @@ export class InboundEmailService {
           );
         }
 
-        return {
-          duplicate: false,
-          status: 'PROCESSED',
+        const txPayload = {
+          duplicate: false as const,
+          status: 'PROCESSED' as const,
           emailId: emailRes.rows[0].id,
           providerMessageId,
           threadId,
@@ -539,27 +539,39 @@ export class InboundEmailService {
           attachmentIds: savedAttachmentIds,
           createdLeadId,
         };
-      });
 
-      if (!result.duplicate) {
-        if (result.createdLeadId) {
-          publishCrmEvent({
-            type: 'LEAD_CREATED',
+        const outboxEvents: CrmDomainEvent[] = [];
+        if (createdLeadId) {
+          outboxEvents.push(
+            await publishCrmEventInTx(client, {
+              type: 'LEAD_CREATED',
+              organizationId: tenantId,
+              actor: { id: 'system-email', name: payload.fromName || fromEmail, role: 'Inbound Email' },
+              entity: { type: 'lead', id: createdLeadId, name: payload.fromName || fromEmail },
+              data: { leadId: createdLeadId, source: account.default_lead_source },
+              message: `Inbound email auto-created lead from ${fromEmail}`,
+            })
+          );
+        }
+        outboxEvents.push(
+          await publishCrmEventInTx(client, {
+            type: 'INBOUND_EMAIL_PROCESSED',
             organizationId: tenantId,
             actor: { id: 'system-email', name: payload.fromName || fromEmail, role: 'Inbound Email' },
-            entity: { type: 'lead', id: result.createdLeadId, name: payload.fromName || fromEmail },
-            data: { leadId: result.createdLeadId, source: account.default_lead_source },
-            message: `Inbound email auto-created lead from ${fromEmail}`,
-          });
+            entity: entityType && entityId ? { type: entityType, id: entityId } : undefined,
+            data: txPayload,
+            message: `Inbound email processed: ${payload.subject || '(No Subject)'}`,
+          })
+        );
+
+        return { ...txPayload, outboxEvents };
+      });
+
+      if (!result.duplicate && Array.isArray((result as any).outboxEvents)) {
+        for (const ev of (result as any).outboxEvents) {
+          emitCrmEventAfterCommit(ev);
         }
-        publishCrmEvent({
-          type: 'INBOUND_EMAIL_PROCESSED',
-          organizationId: tenantId,
-          actor: { id: 'system-email', name: payload.fromName || fromEmail, role: 'Inbound Email' },
-          entity: result.entityType && result.entityId ? { type: result.entityType, id: result.entityId } : undefined,
-          data: result,
-          message: `Inbound email processed: ${payload.subject || '(No Subject)'}`,
-        });
+        delete (result as any).outboxEvents;
       }
 
       return result;

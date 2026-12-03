@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
+import { CustomerSuccessPanel } from '../../components/customer/CustomerSuccessPanel';
 import {
   HeartPulse,
   Building2,
@@ -286,7 +287,7 @@ export const Customer360WorkspacePage: React.FC = () => {
             >
               {accountsList.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} ({a.tier}) - ${a.annualRevenue.toLocaleString()} ARR
+                  {a.name} ({a.tier}) - ${(a.annualRevenue ?? 0).toLocaleString()} ARR
                 </option>
               ))}
             </select>
@@ -439,10 +440,10 @@ export const Customer360WorkspacePage: React.FC = () => {
           </div>
           <div>
             <div className="text-xl font-black text-slate-900 dark:text-white">
-              ${account.annualRevenue.toLocaleString()}
+              ${(account.annualRevenue ?? 0).toLocaleString()}
             </div>
             <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              TCV: ${account.totalContractValue.toLocaleString()}
+              TCV: ${(account.totalContractValue ?? 0).toLocaleString()}
             </div>
           </div>
           <div className="text-[10px] text-brand-blue dark:text-cyan-400 font-semibold">Active ARR &rarr;</div>
@@ -818,8 +819,8 @@ export const Customer360WorkspacePage: React.FC = () => {
             {/* Business */}
             <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-3">
               <h3 className="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">Business & Commercial</h3>
-              <div><span className="text-slate-400">Contract ARR:</span> <span className="font-bold text-slate-800 dark:text-slate-200">${account.annualRevenue.toLocaleString()}</span></div>
-              <div><span className="text-slate-400">Total Contract Value:</span> <span className="text-slate-800 dark:text-slate-200">${account.totalContractValue.toLocaleString()}</span></div>
+              <div><span className="text-slate-400">Contract ARR:</span> <span className="font-bold text-slate-800 dark:text-slate-200">${(account.annualRevenue ?? 0).toLocaleString()}</span></div>
+              <div><span className="text-slate-400">Total Contract Value:</span> <span className="text-slate-800 dark:text-slate-200">${(account.totalContractValue ?? 0).toLocaleString()}</span></div>
               <div><span className="text-slate-400">Customer Since:</span> <span className="text-slate-800 dark:text-slate-200">{account.customerSince}</span></div>
               <div><span className="text-slate-400">Account Owner:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{account.ownerName}</span></div>
               <div><span className="text-slate-400">Currency:</span> <span className="text-slate-800 dark:text-slate-200">{account.currency}</span></div>
@@ -1347,6 +1348,10 @@ export const Customer360WorkspacePage: React.FC = () => {
 
       {/* Tab 24: Customer Health Matrix */}
       {activeTab === 'health' && (
+        <div className="space-y-6">
+          {!['Customer', 'Customer / Client', 'Customer Account'].includes(String(currentUser?.role || '')) && (
+            <CustomerSuccessPanel customerId={account.id} />
+          )}
         <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-3xl p-6 shadow-sm space-y-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
@@ -1381,10 +1386,15 @@ export const Customer360WorkspacePage: React.FC = () => {
             ))}
           </div>
         </div>
+        </div>
       )}
 
       {/* Tab 26: AI Insights */}
       {activeTab === 'ai-insights' && (
+        <div className="space-y-6">
+          {!['Customer', 'Customer / Client', 'Customer Account'].includes(String(currentUser?.role || '')) && (
+            <CustomerSuccessPanel customerId={account.id} />
+          )}
         <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-3xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
@@ -1426,6 +1436,7 @@ export const Customer360WorkspacePage: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
         </div>
       )}
 

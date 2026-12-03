@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { departmentApi } from '../../services/departmentApi';
-import { crmStorage } from '../../services/crmStorage';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import {
   Briefcase,
@@ -72,28 +71,10 @@ export const DeptCustomersPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await departmentApi.getCustomers(deptName, tenantId);
-      if (res && res.data && res.data.length > 0) {
-        setCustomers(res.data);
-      } else {
-        const localCusts = crmStorage.getCustomers(tenantId, isPlatformAdmin);
-        const mapped: CustomerAccount[] = localCusts.map(c => ({
-          id: c.id,
-          companyName: c.company,
-          industry: 'Enterprise Software & Cloud',
-          tier: (c.customerType === 'ENTERPRISE' ? 'ENTERPRISE' : 'MID_MARKET') as any,
-          arr: c.lifetimeRevenue || 45000,
-          healthScore: c.healthScore || 92,
-          contactPerson: (c as any).primaryContactName || (c as any).contactPerson || c.name || 'Executive Lead',
-          email: c.email,
-          domain: (c as any).website || `${(c.company || c.name || 'company').toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
-          scrapedTechStack: ['AWS Cloud', 'Kubernetes', 'Salesforce CRM', 'PostgreSQL', 'Python AI API'],
-          recentNews: `${c.company} expanded enterprise contract scope by +35% for Q3 AI copilot adoption.`,
-          employeeCount: '500-1,000 Employees'
-        }));
-        setCustomers(mapped);
-      }
+      setCustomers(res?.data && Array.isArray(res.data) ? res.data : []);
     } catch (err: any) {
       console.error(err);
+      setCustomers([]);
     } finally {
       setIsLoading(false);
     }

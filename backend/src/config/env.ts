@@ -13,6 +13,13 @@ export const envSchema = z.object({
     (url) => url.startsWith('postgres://') || url.startsWith('postgresql://'),
     { message: 'DATABASE_URL must be a valid PostgreSQL connection URI (starting with postgresql:// or postgres://)' }
   ),
+  MIGRATION_DATABASE_URL: z
+    .string()
+    .refine(
+      (url) => url.startsWith('postgres://') || url.startsWith('postgresql://'),
+      { message: 'MIGRATION_DATABASE_URL must be a valid PostgreSQL connection URI (starting with postgresql:// or postgres://)' }
+    )
+    .optional(),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters for cryptographic signing integrity'),
   ENCRYPTION_SALT: z.string().min(8, 'ENCRYPTION_SALT must be at least 8 characters for PBKDF2/scrypt key derivation'),
   ENABLE_DEMO_AUTH: z.enum(['true', 'false']).optional().default('false'),
@@ -30,6 +37,10 @@ export const envSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_PHONE_NUMBER: z.string().optional(),
+  WEBHOOK_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, 'WEBHOOK_ENCRYPTION_KEY must be a 64-character hex string (256-bit AES key)')
+    .optional(),
 });
 
 export type ValidatedEnv = z.infer<typeof envSchema>;
@@ -72,6 +83,11 @@ export function validateEnv(rawEnv: Record<string, string | undefined> = process
     if (validated.ENCRYPTION_SALT === 'arsp-crm-encryption-salt-2026') {
       const saltError = '[CRITICAL SECURITY ERROR] Insecure sample ENCRYPTION_SALT detected in production mode. Refusing to start server.';
       console.error(saltError);
+      process.exit(1);
+    }
+    if (!validated.WEBHOOK_ENCRYPTION_KEY) {
+      const whError = '[CRITICAL SECURITY ERROR] WEBHOOK_ENCRYPTION_KEY is required in production mode. Refusing to start server.';
+      console.error(whError);
       process.exit(1);
     }
   }

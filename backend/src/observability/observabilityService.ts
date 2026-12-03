@@ -43,6 +43,19 @@ export interface TelemetryMetrics {
   realtime: {
     activeSseClients: number;
   };
+  outbox: {
+    publishAttemptsTotal: number;
+    persistenceSuccesses: {
+      async: number;
+      tx: number;
+    };
+    persistenceFailures: {
+      async: number;
+      tx: number;
+    };
+    missingTenantTotal: number;
+    invalidTenantTotal: number;
+  };
   memoryUsageMb: {
     rss: number;
     heapTotal: number;
@@ -52,14 +65,76 @@ export interface TelemetryMetrics {
   eventLoopLagMs: number;
 }
 
-const latencySamples: number[] = [];
-const dbLatencySamples: number[] = [];
+/**
+ * Bounded O(1) circular ring buffer for numeric telemetry samples.
+ * Preserves oldest-to-newest ordering on read without exposing internal storage.
+ */
+export class SampleRingBuffer {
+  private readonly buffer: number[];
+  private head = 0;
+  private count = 0;
+
+  constructor(private readonly capacity: number) {
+    if (!Number.isInteger(capacity) || capacity <= 0) {
+      throw new Error('SampleRingBuffer capacity must be a positive integer');
+    }
+    this.buffer = new Array<number>(capacity);
+  }
+
+  push(value: number): void {
+    this.buffer[this.head] = value;
+    this.head = (this.head + 1) % this.capacity;
+    if (this.count < this.capacity) {
+      this.count++;
+    }
+  }
+
+  toArray(): number[] {
+    if (this.count === 0) return [];
+    if (this.count < this.capacity) {
+      return this.buffer.slice(0, this.count);
+    }
+    return this.buffer.slice(this.head, this.capacity).concat(this.buffer.slice(0, this.head));
+  }
+
+  get size(): number {
+    return this.count;
+  }
+
+  get maxCapacity(): number {
+    return this.capacity;
+  }
+
+  clear(): void {
+    this.head = 0;
+    this.count = 0;
+  }
+}
+
 const MAX_SAMPLES = 2000;
+const DEFAULT_SNAPSHOT_TTL_MS = 250;
+
+const latencySamples = new SampleRingBuffer(MAX_SAMPLES);
+const dbLatencySamples = new SampleRingBuffer(MAX_SAMPLES);
 
 let totalRequests = 0;
 let activeConnections = 0;
 let activeSseClients = 0;
 let slowQueriesTotal = 0;
+
+const outboxMetrics = {
+  publishAttemptsTotal: 0,
+  persistenceSuccessesAsync: 0,
+  persistenceSuccessesTx: 0,
+  persistenceFailuresAsync: 0,
+  persistenceFailuresTx: 0,
+  missingTenantTotal: 0,
+  invalidTenantTotal: 0,
+};
+
+let snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
+let cachedSnapshot: TelemetryMetrics | null = null;
+let cachedSnapshotAt = 0;
 
 const statusCounts = {
   '2xx': 0,
@@ -114,9 +189,6 @@ export class ObservabilityService {
       const latencyMs = Number((diff[0] * 1e3 + diff[1] * 1e-6).toFixed(2));
 
       latencySamples.push(latencyMs);
-      if (latencySamples.length > MAX_SAMPLES) {
-        latencySamples.shift();
-      }
 
       const code = res.statusCode;
       if (code >= 200 && code < 300) statusCounts['2xx']++;
@@ -154,9 +226,6 @@ export class ObservabilityService {
    */
   static recordDbQuery(latencyMs: number, querySnippet?: string): void {
     dbLatencySamples.push(latencyMs);
-    if (dbLatencySamples.length > MAX_SAMPLES) {
-      dbLatencySamples.shift();
-    }
 
     if (latencyMs > 100) {
       slowQueriesTotal++;
@@ -174,14 +243,58 @@ export class ObservabilityService {
     activeSseClients = Math.max(0, activeSseClients + delta);
   }
 
-  /**
-   * Calculates percentile latency from collected samples.
-   */
-  private static calculatePercentile(samples: number[], percentile: number): number {
-    if (samples.length === 0) return 0;
-    const sorted = [...samples].sort((a, b) => a - b);
-    const index = Math.ceil((percentile / 100) * sorted.length) - 1;
-    return Number(sorted[Math.max(0, Math.min(index, sorted.length - 1))].toFixed(2));
+  static recordOutboxPublishAttempt(): void {
+    outboxMetrics.publishAttemptsTotal++;
+  }
+
+  static recordOutboxPersistenceSuccess(mode: 'async' | 'tx'): void {
+    if (mode === 'tx') {
+      outboxMetrics.persistenceSuccessesTx++;
+    } else {
+      outboxMetrics.persistenceSuccessesAsync++;
+    }
+  }
+
+  static recordOutboxPersistenceFailure(mode: 'async' | 'tx'): void {
+    if (mode === 'tx') {
+      outboxMetrics.persistenceFailuresTx++;
+    } else {
+      outboxMetrics.persistenceFailuresAsync++;
+    }
+  }
+
+  static recordOutboxMissingTenant(): void {
+    outboxMetrics.missingTenantTotal++;
+  }
+
+  static recordOutboxInvalidTenant(): void {
+    outboxMetrics.invalidTenantTotal++;
+  }
+
+  private static cloneMetrics(m: TelemetryMetrics): TelemetryMetrics {
+    return {
+      uptimeSeconds: m.uptimeSeconds,
+      totalRequests: m.totalRequests,
+      activeConnections: m.activeConnections,
+      statusCodes: { ...m.statusCodes },
+      latencyMs: { ...m.latencyMs },
+      database: {
+        status: m.database.status,
+        slowQueriesTotal: m.database.slowQueriesTotal,
+        pool: { ...m.database.pool },
+        queryLatencyMs: { ...m.database.queryLatencyMs },
+      },
+      realtime: { ...m.realtime },
+      outbox: {
+        publishAttemptsTotal: m.outbox.publishAttemptsTotal,
+        persistenceSuccesses: { ...m.outbox.persistenceSuccesses },
+        persistenceFailures: { ...m.outbox.persistenceFailures },
+        missingTenantTotal: m.outbox.missingTenantTotal,
+        invalidTenantTotal: m.outbox.invalidTenantTotal,
+      },
+      memoryUsageMb: { ...m.memoryUsageMb },
+      eventLoopLagMs: m.eventLoopLagMs,
+    };
   }
 
   static getRecentErrorLogs(limit = 20): HttpErrorLogEntry[] {
@@ -189,27 +302,87 @@ export class ObservabilityService {
   }
 
   /**
-   * Generates real-time telemetry metrics JSON report.
+   * Lightweight process liveness stats without sample-array sorting or DB calls.
+   */
+  static getLiveProcessStats(): {
+    uptimeSeconds: number;
+    memoryRssMb: number;
+    heapUsedMb: number;
+    eventLoopLagMs: number;
+  } {
+    const mem = process.memoryUsage();
+    return {
+      uptimeSeconds: Math.floor(process.uptime()),
+      memoryRssMb: Number((mem.rss / 1024 / 1024).toFixed(1)),
+      heapUsedMb: Number((mem.heapUsed / 1024 / 1024).toFixed(1)),
+      eventLoopLagMs: currentEventLoopLagMs,
+    };
+  }
+
+  static setSnapshotTtlMs(ttlMs: number): void {
+    snapshotTtlMs = Math.max(0, ttlMs);
+    cachedSnapshot = null;
+    cachedSnapshotAt = 0;
+  }
+
+  static resetForTesting(): void {
+    latencySamples.clear();
+    dbLatencySamples.clear();
+    totalRequests = 0;
+    activeConnections = 0;
+    activeSseClients = 0;
+    slowQueriesTotal = 0;
+    statusCounts['2xx'] = 0;
+    statusCounts['3xx'] = 0;
+    statusCounts['4xx'] = 0;
+    statusCounts['5xx'] = 0;
+    outboxMetrics.publishAttemptsTotal = 0;
+    outboxMetrics.persistenceSuccessesAsync = 0;
+    outboxMetrics.persistenceSuccessesTx = 0;
+    outboxMetrics.persistenceFailuresAsync = 0;
+    outboxMetrics.persistenceFailuresTx = 0;
+    outboxMetrics.missingTenantTotal = 0;
+    outboxMetrics.invalidTenantTotal = 0;
+    cachedSnapshot = null;
+    cachedSnapshotAt = 0;
+    snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
+  }
+
+  static summarizeSamples(samples: number[]): { p50: number; p95: number; p99: number; avg: number; min: number; max: number } {
+    const len = samples.length;
+    if (len === 0) return { p50: 0, p95: 0, p99: 0, avg: 0, min: 0, max: 0 };
+    const sorted = [...samples].sort((a, b) => a - b);
+    const pick = (p: number) => {
+      const idx = Math.ceil((p / 100) * len) - 1;
+      return Number(sorted[Math.max(0, Math.min(idx, len - 1))].toFixed(2));
+    };
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += sorted[i];
+    return {
+      p50: pick(50),
+      p95: pick(95),
+      p99: pick(99),
+      avg: Number((sum / len).toFixed(2)),
+      min: sorted[0],
+      max: sorted[len - 1],
+    };
+  }
+
+  /**
+   * Generates real-time telemetry metrics JSON report with a short-lived snapshot cache (250ms).
    */
   static getMetrics(): TelemetryMetrics {
-    const p50 = this.calculatePercentile(latencySamples, 50);
-    const p95 = this.calculatePercentile(latencySamples, 95);
-    const p99 = this.calculatePercentile(latencySamples, 99);
+    const now = Date.now();
+    if (snapshotTtlMs > 0 && cachedSnapshot && (now - cachedSnapshotAt) < snapshotTtlMs) {
+      return this.cloneMetrics(cachedSnapshot);
+    }
 
-    const sum = latencySamples.reduce((a, b) => a + b, 0);
-    const avg = latencySamples.length > 0 ? Number((sum / latencySamples.length).toFixed(2)) : 0;
-    const min = latencySamples.length > 0 ? Math.min(...latencySamples) : 0;
-    const max = latencySamples.length > 0 ? Math.max(...latencySamples) : 0;
-
-    const dbP50 = this.calculatePercentile(dbLatencySamples, 50);
-    const dbP95 = this.calculatePercentile(dbLatencySamples, 95);
-    const dbP99 = this.calculatePercentile(dbLatencySamples, 99);
-    const dbSum = dbLatencySamples.reduce((a, b) => a + b, 0);
-    const dbAvg = dbLatencySamples.length > 0 ? Number((dbSum / dbLatencySamples.length).toFixed(2)) : 0;
+    const { p50, p95, p99, avg, min, max } = this.summarizeSamples(latencySamples.toArray());
+    const { p50: dbP50, p95: dbP95, p99: dbP99, avg: dbAvg } = this.summarizeSamples(dbLatencySamples.toArray());
 
     const mem = process.memoryUsage();
 
-    return {
+    const snapshot: TelemetryMetrics = {
       uptimeSeconds: Math.floor(process.uptime()),
       totalRequests,
       activeConnections,
@@ -240,6 +413,19 @@ export class ObservabilityService {
       realtime: {
         activeSseClients,
       },
+      outbox: {
+        publishAttemptsTotal: outboxMetrics.publishAttemptsTotal,
+        persistenceSuccesses: {
+          async: outboxMetrics.persistenceSuccessesAsync,
+          tx: outboxMetrics.persistenceSuccessesTx,
+        },
+        persistenceFailures: {
+          async: outboxMetrics.persistenceFailuresAsync,
+          tx: outboxMetrics.persistenceFailuresTx,
+        },
+        missingTenantTotal: outboxMetrics.missingTenantTotal,
+        invalidTenantTotal: outboxMetrics.invalidTenantTotal,
+      },
       memoryUsageMb: {
         rss: Number((mem.rss / 1024 / 1024).toFixed(1)),
         heapTotal: Number((mem.heapTotal / 1024 / 1024).toFixed(1)),
@@ -248,6 +434,13 @@ export class ObservabilityService {
       },
       eventLoopLagMs: currentEventLoopLagMs,
     };
+
+    if (snapshotTtlMs > 0) {
+      cachedSnapshot = snapshot;
+      cachedSnapshotAt = now;
+    }
+
+    return this.cloneMetrics(snapshot);
   }
 
   /**
@@ -298,6 +491,28 @@ export class ObservabilityService {
     lines.push('# HELP sse_active_clients Active Server-Sent Events subscribers.');
     lines.push('# TYPE sse_active_clients gauge');
     lines.push(`sse_active_clients ${metrics.realtime.activeSseClients}`);
+
+    lines.push('# HELP crm_outbox_publish_attempts_total Total CRM domain event publish attempts.');
+    lines.push('# TYPE crm_outbox_publish_attempts_total counter');
+    lines.push(`crm_outbox_publish_attempts_total ${metrics.outbox.publishAttemptsTotal}`);
+
+    lines.push('# HELP crm_outbox_persistence_successes_total Total durable outbox persistence successes by mode.');
+    lines.push('# TYPE crm_outbox_persistence_successes_total counter');
+    lines.push(`crm_outbox_persistence_successes_total{mode="async"} ${metrics.outbox.persistenceSuccesses.async}`);
+    lines.push(`crm_outbox_persistence_successes_total{mode="tx"} ${metrics.outbox.persistenceSuccesses.tx}`);
+
+    lines.push('# HELP crm_outbox_persistence_failures_total Total durable outbox persistence failures by mode.');
+    lines.push('# TYPE crm_outbox_persistence_failures_total counter');
+    lines.push(`crm_outbox_persistence_failures_total{mode="async"} ${metrics.outbox.persistenceFailures.async}`);
+    lines.push(`crm_outbox_persistence_failures_total{mode="tx"} ${metrics.outbox.persistenceFailures.tx}`);
+
+    lines.push('# HELP crm_outbox_missing_tenant_total Total events rejected or skipped due to missing tenant identity.');
+    lines.push('# TYPE crm_outbox_missing_tenant_total counter');
+    lines.push(`crm_outbox_missing_tenant_total ${metrics.outbox.missingTenantTotal}`);
+
+    lines.push('# HELP crm_outbox_invalid_tenant_total Total events rejected or skipped due to invalid tenant identity.');
+    lines.push('# TYPE crm_outbox_invalid_tenant_total counter');
+    lines.push(`crm_outbox_invalid_tenant_total ${metrics.outbox.invalidTenantTotal}`);
 
     lines.push('# HELP process_resident_memory_bytes Resident set memory size in bytes.');
     lines.push('# TYPE process_resident_memory_bytes gauge');

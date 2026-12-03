@@ -1,5 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole } from '../security/authorizationPolicy.js';
 
 export class LeadLifecycleService {
@@ -172,17 +172,19 @@ export class LeadLifecycleService {
         ]
       );
 
-      return { primaryLeadId, mergedLeadIds: dupIds, mergeHistoryId: histRes.rows[0].id };
+      const mergePayload = { primaryLeadId, mergedLeadIds: dupIds, mergeHistoryId: histRes.rows[0].id };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'LEAD_MERGED',
+        organizationId: user.tenantId,
+        data: mergePayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { mergePayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'LEAD_MERGED',
-      organizationId: user.tenantId,
-      data: result,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.mergePayload;
   }
 
   /**
@@ -346,16 +348,18 @@ export class LeadLifecycleService {
         ]
       );
 
-      return { leadId, customerId, contactId, dealId, preservedCounts };
+      const convertPayload = { leadId, customerId, contactId, dealId, preservedCounts };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'LEAD_CONVERTED',
+        organizationId: user.tenantId,
+        data: convertPayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { convertPayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'LEAD_CONVERTED',
-      organizationId: user.tenantId,
-      data: result,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.convertPayload;
   }
 }

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -15,6 +15,10 @@ function sha256(content: string): string {
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
+function normalizeMigrationName(name: string): string {
+  return name.replace(/\.up\.sql$/, '');
+}
+
 async function ensureMigrationsTable(pool: pg.Pool): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -26,59 +30,68 @@ async function ensureMigrationsTable(pool: pg.Pool): Promise<void> {
   `);
 }
 
-function listUpMigrations(): { version: string; name: string; filePath: string }[] {
-  if (!fs.existsSync(MIGRATIONS_DIR)) return [];
+export function listUpMigrations(migrationsDir: string = MIGRATIONS_DIR): { version: string; name: string; filePath: string }[] {
+  if (!fs.existsSync(migrationsDir)) return [];
   const files = fs
-    .readdirSync(MIGRATIONS_DIR)
+    .readdirSync(migrationsDir)
     .filter((f) => f.endsWith('.up.sql'))
     .sort();
 
   const seenVersions = new Set<string>();
   return files.map((f) => {
     const rawPrefix = f.split('_')[0];
-    const name = f.replace(/\.up\.sql$/, '');
+    const name = normalizeMigrationName(f);
     // Disambiguate duplicate numeric prefixes (e.g., 013_email_otp_challenges vs 013_event_outbox)
     // while preserving the first prefix for backward compatibility with existing schema_migrations rows.
     const version = seenVersions.has(rawPrefix) ? name : rawPrefix;
     seenVersions.add(rawPrefix);
-    return { version, name, filePath: path.join(MIGRATIONS_DIR, f) };
+    return { version, name, filePath: path.join(migrationsDir, f) };
   });
 }
 
-export async function runMigrationsUp(pool: pg.Pool): Promise<{ applied: string[]; skipped: string[] }> {
+export async function runMigrationsUp(
+  pool: pg.Pool,
+  migrationsDir: string = MIGRATIONS_DIR
+): Promise<{ applied: string[]; skipped: string[] }> {
   await ensureMigrationsTable(pool);
-  const existing = await pool.query<{ version: string; checksum: string }>(
-    'SELECT version, checksum FROM schema_migrations ORDER BY version'
+  const existing = await pool.query<{ version: string; name: string; checksum: string }>(
+    'SELECT version, name, checksum FROM schema_migrations ORDER BY applied_at, version'
   );
-  const appliedMap = new Map(existing.rows.map((r) => [r.version, r.checksum]));
+  const appliedByName = new Map(existing.rows.map((r) => [normalizeMigrationName(r.name), r]));
+  const usedVersions = new Set(existing.rows.map((r) => r.version));
 
-  const migrations = listUpMigrations();
+  const migrations = listUpMigrations(migrationsDir);
   const applied: string[] = [];
   const skipped: string[] = [];
 
   for (const mig of migrations) {
     const sql = fs.readFileSync(mig.filePath, 'utf8');
-    const checksum = sha256(sql);
-    const prevChecksum = appliedMap.get(mig.version);
-    if (prevChecksum) {
-      if (prevChecksum !== checksum) {
+    const rawChecksum = sha256(sql);
+    const lfChecksum = sha256(sql.replace(/\r\n/g, '\n'));
+
+    const prevRecord = appliedByName.get(mig.name);
+    if (prevRecord) {
+      if (prevRecord.checksum !== rawChecksum && prevRecord.checksum !== lfChecksum) {
         throw new Error(
-          `Migration checksum mismatch for ${mig.name} (expected ${prevChecksum}, got ${checksum}). Refusing to proceed.`
+          `Migration checksum mismatch for ${mig.name} (expected ${prevRecord.checksum}, got ${rawChecksum}). Refusing to proceed.`
         );
       }
       skipped.push(mig.name);
       continue;
     }
 
+    const versionToStore = usedVersions.has(mig.version) ? mig.name : mig.version;
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(sql);
       await client.query(
         'INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3)',
-        [mig.version, mig.name, checksum]
+        [versionToStore, mig.name, lfChecksum]
       );
       await client.query('COMMIT');
+      usedVersions.add(versionToStore);
+      appliedByName.set(mig.name, { version: versionToStore, name: mig.name, checksum: lfChecksum });
       applied.push(mig.name);
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -91,15 +104,19 @@ export async function runMigrationsUp(pool: pg.Pool): Promise<{ applied: string[
   return { applied, skipped };
 }
 
-export async function runMigrationDown(pool: pg.Pool): Promise<string | null> {
+export async function runMigrationDown(
+  pool: pg.Pool,
+  migrationsDir: string = MIGRATIONS_DIR
+): Promise<string | null> {
   await ensureMigrationsTable(pool);
   const latest = await pool.query<{ version: string; name: string }>(
-    'SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1'
+    'SELECT version, name FROM schema_migrations ORDER BY applied_at DESC, version DESC LIMIT 1'
   );
   if (latest.rows.length === 0) return null;
 
   const { version, name } = latest.rows[0];
-  const downPath = path.join(MIGRATIONS_DIR, `${name}.down.sql`);
+  const baseName = normalizeMigrationName(name);
+  const downPath = path.join(migrationsDir, `${baseName}.down.sql`);
   if (!fs.existsSync(downPath)) {
     throw new Error(`Down migration file not found: ${downPath}`);
   }
@@ -111,7 +128,7 @@ export async function runMigrationDown(pool: pg.Pool): Promise<string | null> {
     await client.query(sql);
     await client.query('DELETE FROM schema_migrations WHERE version = $1', [version]);
     await client.query('COMMIT');
-    return name;
+    return baseName;
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
@@ -120,30 +137,76 @@ export async function runMigrationDown(pool: pg.Pool): Promise<string | null> {
   }
 }
 
-export async function getMigrationStatus(pool: pg.Pool) {
+export async function getMigrationStatus(pool: pg.Pool, migrationsDir: string = MIGRATIONS_DIR) {
   await ensureMigrationsTable(pool);
   const applied = await pool.query<{ version: string; name: string; applied_at: string }>(
-    'SELECT version, name, applied_at FROM schema_migrations ORDER BY version'
+    'SELECT version, name, applied_at FROM schema_migrations ORDER BY applied_at, version'
   );
-  const appliedSet = new Set(applied.rows.map((r) => r.version));
-  const all = listUpMigrations();
-  return all.map((m) => ({
-    version: m.version,
-    name: m.name,
-    status: appliedSet.has(m.version) ? 'applied' : 'pending',
-    appliedAt: applied.rows.find((r) => r.version === m.version)?.applied_at || null,
-  }));
+  const appliedByName = new Map(applied.rows.map((r) => [normalizeMigrationName(r.name), r]));
+  const all = listUpMigrations(migrationsDir);
+  return all.map((m) => {
+    const rec = appliedByName.get(m.name);
+    return {
+      version: rec?.version || m.version,
+      name: m.name,
+      status: rec ? 'applied' : 'pending',
+      appliedAt: rec?.applied_at || null,
+    };
+  });
+}
+
+export const DEFAULT_MIGRATION_ENV_FILE = path.resolve(__dirname, '../../.env.migration.local');
+
+/**
+ * Loads MIGRATION_DATABASE_URL exclusively from a migration-only env file (e.g., backend/.env.migration.local).
+ * Never invoked by the API runtime process, and never overrides DATABASE_URL.
+ */
+export function loadMigrationOnlyEnv(
+  envFilePath: string = DEFAULT_MIGRATION_ENV_FILE,
+  targetEnv: Record<string, string | undefined> = process.env
+): boolean {
+  if (!fs.existsSync(envFilePath)) return false;
+  const parsed = dotenv.parse(fs.readFileSync(envFilePath, 'utf8'));
+  if (parsed.MIGRATION_DATABASE_URL && !targetEnv.MIGRATION_DATABASE_URL) {
+    targetEnv.MIGRATION_DATABASE_URL = parsed.MIGRATION_DATABASE_URL;
+    return true;
+  }
+  return false;
+}
+
+export function resolveMigrationConnection(rawEnv: Record<string, string | undefined> = process.env): {
+  connectionString: string;
+  source: 'MIGRATION_DATABASE_URL' | 'DATABASE_URL';
+} {
+  const migrationUrl = rawEnv.MIGRATION_DATABASE_URL?.trim();
+  const runtimeUrl = rawEnv.DATABASE_URL?.trim();
+  const source: 'MIGRATION_DATABASE_URL' | 'DATABASE_URL' = migrationUrl ? 'MIGRATION_DATABASE_URL' : 'DATABASE_URL';
+  const connectionString = migrationUrl || runtimeUrl || '';
+
+  if (!connectionString) {
+    throw new Error(`Migration connection failed: ${source} is missing.`);
+  }
+  if (!connectionString.startsWith('postgres://') && !connectionString.startsWith('postgresql://')) {
+    throw new Error(`Migration connection failed: ${source} must start with postgres:// or postgresql://.`);
+  }
+  return { connectionString, source };
 }
 
 // CLI entry point
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
 if (isDirect) {
+  dotenv.config();
+  loadMigrationOnlyEnv();
   const cmd = process.argv[2] || 'up';
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error('CRITICAL: DATABASE_URL is required to run migrations.');
+  let resolved: { connectionString: string; source: 'MIGRATION_DATABASE_URL' | 'DATABASE_URL' };
+  try {
+    resolved = resolveMigrationConnection(process.env);
+  } catch (err: any) {
+    console.error(`CRITICAL: ${err.message}`);
     process.exit(1);
   }
+  const { connectionString, source } = resolved;
+  console.log(`[MIGRATOR] Using connection source: ${source}`);
   const isLocalDb = connectionString.includes('@localhost') || connectionString.includes('@127.0.0.1');
   const dbSslEnv = process.env.DB_SSL;
   const sslConfig =

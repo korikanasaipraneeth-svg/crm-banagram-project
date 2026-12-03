@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
-import { crmStorage } from '../../services/crmStorage';
 import {
   UserCheck,
   Search,
@@ -133,7 +132,6 @@ export const OrgCustomerDashboardPage: React.FC = () => {
 
     try {
       await orgAdminApi.updateCustomerStatus(customerId, nextStatus as any, tenantId);
-      crmStorage.updateCustomerStatus(customerId, nextStatus);
       showToast(`Customer status updated to ${nextStatus}.`);
       setCustomers(prev => {
         const next = prev.map(c => c.id === customerId ? { ...c, status: nextStatus } : c);
@@ -189,7 +187,6 @@ export const OrgCustomerDashboardPage: React.FC = () => {
   const handleBulkActivate = async () => {
     for (const item of selectedItems) {
       await orgAdminApi.updateCustomerStatus(item.id, 'Active', tenantId);
-      crmStorage.updateCustomerStatus(item.id, 'Active');
     }
     setCustomers(prev => {
       const next = prev.map(c => selectedIds.has(c.id) ? { ...c, status: 'Active' } : c);
@@ -212,7 +209,6 @@ export const OrgCustomerDashboardPage: React.FC = () => {
 
     for (const item of selectedItems) {
       await orgAdminApi.updateCustomerStatus(item.id, 'Hold', tenantId);
-      crmStorage.updateCustomerStatus(item.id, 'Hold');
     }
     setCustomers(prev => {
       const next = prev.map(c => selectedIds.has(c.id) ? { ...c, status: 'Hold' } : c);

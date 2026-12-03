@@ -660,7 +660,7 @@ export class CustomFieldService {
     entityType: EntityType,
     entityId: string,
     valuesByKey: Record<string, any>,
-    options: { isCreate?: boolean } = {}
+    options: { isCreate?: boolean; client?: PoolClient } = {}
   ): Promise<Record<string, any>> {
     requireDbOnline('customFields.upsertRecordCustomFields');
     assertValidEntityType(entityType);
@@ -668,7 +668,7 @@ export class CustomFieldService {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'customFields must be a key-value object.' };
     }
 
-    return withTenantTx(user.tenantId, async (client) => {
+    const executeInTx = async (client: PoolClient): Promise<Record<string, any>> => {
       const accessMap = await this.resolveRoleAccessMap(client, user.tenantId, entityType, user.role);
       const defsRes = await client.query(
         `SELECT * FROM custom_field_definitions
@@ -781,7 +781,12 @@ export class CustomFieldService {
         out[def.fieldKey] = r ? extractTypedRawValue(def, r) : (def.defaultValue ?? null);
       }
       return out;
-    });
+    };
+
+    if (options.client) {
+      return executeInTx(options.client);
+    }
+    return withTenantTx(user.tenantId, executeInTx);
   }
 
   static async getFormLayout(user: SecurityUserContext, entityType: string) {

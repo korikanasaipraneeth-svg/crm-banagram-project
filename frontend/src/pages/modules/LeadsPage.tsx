@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { crmStorage } from '../../services/crmStorage';
 import { authApi } from '../../services/authApi';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import { Lead, LeadSource, LeadStatus } from '../../types/crm';
@@ -42,7 +41,8 @@ import {
   MessageSquare,
   GitMerge,
   X,
-  AlertCircle
+  AlertCircle,
+  Upload
 } from 'lucide-react';
 
 export const LeadsPage: React.FC = () => {
@@ -53,6 +53,8 @@ export const LeadsPage: React.FC = () => {
   const [sourceFilter, setSourceFilter] = useState<string>('ALL');
   const [ownerFilter, setOwnerFilter] = useState<string>('ALL');
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isSubmittingLead, setIsSubmittingLead] = useState(false);
   const [deterministicScoreLead, setDeterministicScoreLead] = useState<Lead | null>(null);
 
   // Table Column Definitions
@@ -81,6 +83,13 @@ export const LeadsPage: React.FC = () => {
   const [scoreModalLead, setScoreModalLead] = useState<Lead | null>(null);
   const [createLeadModalOpen, setCreateLeadModalOpen] = useState(false);
   const [createCustomFields, setCreateCustomFields] = useState<Record<string, any>>({});
+  const [createDuplicateWarnings, setCreateDuplicateWarnings] = useState<any[]>([]);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importCsvText, setImportCsvText] = useState('');
+  const [importPreview, setImportPreview] = useState<any | null>(null);
+  const [importSkipDuplicates, setImportSkipDuplicates] = useState(true);
+  const [importLoading, setImportLoading] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const [detailCustomFields, setDetailCustomFields] = useState<Record<string, any>>({});
   const [savedViewRows, setSavedViewRows] = useState<any[] | null>(null);
 
@@ -121,20 +130,20 @@ export const LeadsPage: React.FC = () => {
 
   const fetchLeads = async () => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const res = await fetch('/api/v1/leads', {
         headers: authApi.getAuthHeaders()
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.data)) {
-          setLeads(data.data);
-        }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && Array.isArray(data.data)) {
+        setLeads(data.data);
       } else {
-        console.warn(`[LeadsPage] Backend returned status ${res.status}`);
+        setFetchError(data.error || `Failed to load leads (HTTP ${res.status})`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load leads', err);
+      setFetchError(err?.message || 'Unable to reach backend leads service.');
     } finally {
       setIsLoading(false);
     }
@@ -150,45 +159,116 @@ export const LeadsPage: React.FC = () => {
     fetchLeads();
   }, [tenantId, isPlatformAdmin]);
 
+  // Real-time fuzzy duplicate detection inside Create Lead modal
+  useEffect(() => {
+    if (!createLeadModalOpen) {
+      setCreateDuplicateWarnings([]);
+      return;
+    }
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    const company = formData.company.trim();
+    if (!email && !phone && company.length < 3) {
+      setCreateDuplicateWarnings([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      leadLifecycleApi
+        .findDuplicates({
+          email: email || undefined,
+          phone: phone || undefined,
+          company: company.length >= 3 ? company : undefined,
+        })
+        .then((res) => {
+          setCreateDuplicateWarnings(Array.isArray(res?.data) ? res.data.slice(0, 3) : []);
+        })
+        .catch(() => {
+          setCreateDuplicateWarnings([]);
+        });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [createLeadModalOpen, formData.email, formData.phone, formData.company]);
+
+  const handlePreviewCsvImport = async () => {
+    if (!importCsvText.trim() || importLoading) return;
+    setImportLoading(true);
+    setImportError(null);
+    try {
+      const res = await leadLifecycleApi.previewCsvImport(importCsvText);
+      setImportPreview(res.data);
+    } catch (err: any) {
+      setImportError(err?.message || 'Failed to preview CSV.');
+      setImportPreview(null);
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
+  const handleExecuteCsvImport = async () => {
+    if (!importCsvText.trim() || importLoading) return;
+    setImportLoading(true);
+    setImportError(null);
+    try {
+      const res = await leadLifecycleApi.executeCsvImport(importCsvText, importSkipDuplicates);
+      appToast.success(`Imported ${res.data.importedCount} lead(s) (${res.data.skippedDuplicatesCount} duplicate(s) skipped).`);
+      setImportModalOpen(false);
+      setImportCsvText('');
+      setImportPreview(null);
+      await fetchLeads();
+    } catch (err: any) {
+      setImportError(err?.message || 'Failed to import CSV.');
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.firstName || !formData.email || !formData.company) return;
+    if (!formData.firstName || !formData.email || !formData.company || isSubmittingLead) return;
 
-    const created = crmStorage.createLead({
-      tenantId,
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      email: formData.email,
-      phone: formData.phone,
-      company: formData.company,
-      title: formData.title,
-      source: formData.source,
-      status: 'VALIDATED',
-      assignedToId: currentUser?.id,
-      assignedToName: currentUser?.name,
-      assignedRole: currentUser?.role,
-      notes: formData.notes,
-    });
+    setIsSubmittingLead(true);
+    try {
+      const res = await fetch('/api/v1/leads', {
+        method: 'POST',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          phone: formData.phone,
+          company: formData.company,
+          title: formData.title,
+          source: formData.source,
+          status: 'New',
+          notes: formData.notes,
+          ...(Object.keys(createCustomFields).length > 0 ? { customFields: createCustomFields } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        appToast.error(data.error || 'Failed to create lead.');
+        return;
+      }
 
-    if (created?.id && Object.keys(createCustomFields).length > 0) {
-      setTimeout(() => {
-        customFieldsApi.saveRecordValues('lead', created.id, createCustomFields, true).catch(() => {});
-      }, 300);
+      appToast.success('Lead created successfully.');
+      await fetchLeads();
+      setCreateLeadModalOpen(false);
+      setCreateCustomFields({});
+      setFormData({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        company: '',
+        title: '',
+        source: 'Website',
+        notes: '',
+      });
+    } catch (err: any) {
+      appToast.error(err?.message || 'Network error while creating lead.');
+    } finally {
+      setIsSubmittingLead(false);
     }
-
-    refreshLeads();
-    setCreateLeadModalOpen(false);
-    setCreateCustomFields({});
-    setFormData({
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-      company: '',
-      title: '',
-      source: 'Website',
-      notes: '',
-    });
   };
 
   const openConvertModal = (lead: Lead) => {
@@ -302,21 +382,55 @@ export const LeadsPage: React.FC = () => {
     currentPage * pageSize
   );
 
-  const handleBulkQualify = () => {
-    selectedItems.forEach(item => {
-      crmStorage.updateLead(item.id, { status: 'QUALIFIED' });
-    });
-    refreshLeads();
-    clearSelection();
+  const handleBulkQualify = async () => {
+    try {
+      const results = await Promise.all(
+        selectedItems.map(async (item) => {
+          const res = await fetch(`/api/v1/leads/${encodeURIComponent(item.id)}`, {
+            method: 'PATCH',
+            headers: authApi.getAuthHeaders(),
+            body: JSON.stringify({ status: 'Qualified' }),
+          });
+          return res.ok;
+        })
+      );
+      const okCount = results.filter(Boolean).length;
+      if (okCount > 0) {
+        appToast.success(`Marked ${okCount} lead(s) as Qualified.`);
+      }
+      if (okCount < selectedItems.length) {
+        appToast.error(`Failed to update ${selectedItems.length - okCount} lead(s).`);
+      }
+      await fetchLeads();
+      clearSelection();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Failed to qualify selected leads.');
+    }
   };
 
-  const handleBulkConvert = () => {
+  const handleBulkConvert = async () => {
     if (!currentUser) return;
-    selectedItems.forEach(item => {
-      crmStorage.convertLeadToCustomer(item.id, currentUser);
-    });
-    refreshLeads();
-    clearSelection();
+    try {
+      const results = await Promise.allSettled(
+        selectedItems.map((item) =>
+          leadLifecycleApi.convertTransactional(item.id, {
+            createOpportunity: true,
+            opportunityTitle: `${item.company || item.firstName || 'Lead'} — Opportunity`,
+          })
+        )
+      );
+      const okCount = results.filter((r) => r.status === 'fulfilled').length;
+      if (okCount > 0) {
+        appToast.success(`Converted ${okCount} lead(s) to customers.`);
+      }
+      if (okCount < selectedItems.length) {
+        appToast.error(`${selectedItems.length - okCount} lead conversion(s) failed.`);
+      }
+      await fetchLeads();
+      clearSelection();
+    } catch (err: any) {
+      appToast.error(err?.message || 'Failed to convert selected leads.');
+    }
   };
 
   const handleBulkExport = () => {
@@ -449,6 +563,18 @@ export const LeadsPage: React.FC = () => {
             rows={leadExportRows}
           />
           <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setImportModalOpen(true);
+              setImportError(null);
+              setImportPreview(null);
+            }}
+            icon={<Upload className="w-4 h-4" />}
+          >
+            Import CSV
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             onClick={() => setCreateLeadModalOpen(true)}
@@ -458,6 +584,18 @@ export const LeadsPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {fetchError && (
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{fetchError}</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={fetchLeads}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Standardized FilterBar with Column Management Slot */}
       <SavedViewsToolbar
@@ -716,6 +854,101 @@ export const LeadsPage: React.FC = () => {
         />
       </div>
 
+      {/* Bulk CSV Lead Import Modal */}
+      {importModalOpen && (
+        <div role="dialog" aria-modal="true" aria-labelledby="csv-import-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl text-xs space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 id="csv-import-title" className="text-base font-bold font-heading text-slate-900 dark:text-white">
+                Bulk CSV Lead Import
+              </h3>
+              <button type="button" onClick={() => setImportModalOpen(false)} aria-label="Close CSV import modal">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                Upload .csv file (max 500 rows, 2 MB) or paste CSV below
+              </label>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setImportCsvText(String(reader.result || ''));
+                    setImportPreview(null);
+                  };
+                  reader.readAsText(file);
+                }}
+                className="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-blue/10 file:text-brand-blue file:font-semibold"
+              />
+              <textarea
+                rows={6}
+                value={importCsvText}
+                onChange={(e) => {
+                  setImportCsvText(e.target.value);
+                  setImportPreview(null);
+                }}
+                placeholder="firstName,lastName,company,email,phone,source&#10;Jane,Doe,Acme Corp,jane@acme.com,+15551234567,Website"
+                className="w-full p-3 rounded-xl border border-slate-300 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle font-mono text-[11px] text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
+              />
+            </div>
+
+            {importError && (
+              <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 p-3 text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{importError}</span>
+              </div>
+            )}
+
+            {importPreview && (
+              <div className="space-y-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle p-3.5">
+                <div className="flex flex-wrap gap-3 font-semibold">
+                  <span className="text-slate-700 dark:text-slate-200">Total: {importPreview.totalRows}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">Valid: {importPreview.validRows.length}</span>
+                  <span className="text-amber-600 dark:text-amber-400">Duplicates: {importPreview.duplicateRows.length}</span>
+                  <span className="text-rose-600 dark:text-rose-400">Invalid: {importPreview.invalidRows.length}</span>
+                </div>
+                {importPreview.invalidRows.length > 0 && (
+                  <div className="text-[11px] text-rose-600 dark:text-rose-400 max-h-24 overflow-y-auto space-y-0.5">
+                    {importPreview.invalidRows.slice(0, 5).map((r: any) => (
+                      <div key={r.rowNumber}>Row {r.rowNumber}: {r.errors.join(', ')}</div>
+                    ))}
+                  </div>
+                )}
+                <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={importSkipDuplicates}
+                    onChange={(e) => setImportSkipDuplicates(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  <span>Skip duplicate emails automatically</span>
+                </label>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" size="sm" type="button" onClick={() => setImportModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="secondary" size="sm" type="button" onClick={handlePreviewCsvImport} disabled={!importCsvText.trim() || importLoading}>
+                {importLoading ? 'Checking...' : 'Dry-Run Preview'}
+              </Button>
+              {importPreview && importPreview.validRows.length > 0 && (
+                <Button variant="primary" size="sm" type="button" onClick={handleExecuteCsvImport} disabled={importLoading}>
+                  {importLoading ? 'Importing...' : `Import ${importPreview.validRows.length} Lead(s)`}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Create Lead Modal */}
       {createLeadModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -723,6 +956,22 @@ export const LeadsPage: React.FC = () => {
             <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
               Capture & Validate New Lead
             </h3>
+
+            {createDuplicateWarnings.length > 0 && (
+              <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3 text-amber-900 dark:text-amber-200 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-[11px]">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Potential Duplicate Lead(s) Detected</span>
+                </div>
+                <ul className="space-y-0.5 text-[11px] pl-5 list-disc">
+                  {createDuplicateWarnings.map((dup) => (
+                    <li key={dup.id}>
+                      <strong>{dup.name || dup.company}</strong> ({dup.email}) — <span className="uppercase">{dup.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <form onSubmit={handleCreateLead} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">

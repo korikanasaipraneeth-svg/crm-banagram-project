@@ -198,12 +198,14 @@ export async function instrumentedQuery(text: string, params?: any[]): Promise<p
   }
 }
 
+let inFlightDbCheck: Promise<DbStatusReport> | null = null;
+
 /**
- * Deep database readiness check with latency measurement and pool gauges (O3).
+ * Deep database readiness check with latency measurement, in-flight coalescing, and bounded healthy-only cache (O3).
  */
-export const getDbStatus = async (forceFresh = false): Promise<DbStatusReport> => {
+export const getDbStatus = async (forceFresh = false, maxAgeMs = 10000): Promise<DbStatusReport> => {
   const now = Date.now();
-  if (!forceFresh && (now - lastCheckTime < 10000)) {
+  if (!forceFresh && maxAgeMs > 0 && lastCheckResult.connected && (now - lastCheckTime < maxAgeMs)) {
     return {
       ...lastCheckResult,
       pool: {
@@ -213,42 +215,53 @@ export const getDbStatus = async (forceFresh = false): Promise<DbStatusReport> =
       },
     };
   }
-  lastCheckTime = now;
 
-  const start = performance.now();
-  try {
-    const res = await pool.query('SELECT NOW() as current_time');
-    const latencyMs = Number((performance.now() - start).toFixed(2));
-    isDatabaseConnected = true;
-
-    const healthStatus: 'healthy' | 'degraded' = latencyMs > 250 ? 'degraded' : 'healthy';
-
-    lastCheckResult = {
-      connected: true,
-      message: `Connected (server time: ${res.rows[0].current_time}, latency: ${latencyMs}ms)`,
-      latencyMs,
-      status: healthStatus,
-      pool: {
-        totalCount: pool.totalCount,
-        idleCount: pool.idleCount,
-        waitingCount: pool.waitingCount,
-      },
-    };
-    return lastCheckResult;
-  } catch (err: any) {
-    const latencyMs = Number((performance.now() - start).toFixed(2));
-    isDatabaseConnected = false;
-    lastCheckResult = {
-      connected: false,
-      message: `Offline (Database host unreachable or query failed: ${err.message})`,
-      latencyMs,
-      status: 'unhealthy',
-      pool: {
-        totalCount: pool.totalCount,
-        idleCount: pool.idleCount,
-        waitingCount: pool.waitingCount,
-      },
-    };
-    return lastCheckResult;
+  if (inFlightDbCheck) {
+    return inFlightDbCheck;
   }
+
+  inFlightDbCheck = (async () => {
+    const start = performance.now();
+    try {
+      const res = await pool.query('SELECT NOW() as current_time');
+      const latencyMs = Number((performance.now() - start).toFixed(2));
+      isDatabaseConnected = true;
+      lastCheckTime = Date.now();
+
+      const healthStatus: 'healthy' | 'degraded' = latencyMs > 250 ? 'degraded' : 'healthy';
+
+      lastCheckResult = {
+        connected: true,
+        message: `Connected (server time: ${res.rows[0].current_time}, latency: ${latencyMs}ms)`,
+        latencyMs,
+        status: healthStatus,
+        pool: {
+          totalCount: pool.totalCount,
+          idleCount: pool.idleCount,
+          waitingCount: pool.waitingCount,
+        },
+      };
+      return lastCheckResult;
+    } catch (err: any) {
+      const latencyMs = Number((performance.now() - start).toFixed(2));
+      isDatabaseConnected = false;
+      lastCheckTime = 0; // Never cache an unhealthy result as fresh
+      lastCheckResult = {
+        connected: false,
+        message: `Offline (Database host unreachable or query failed: ${err.message})`,
+        latencyMs,
+        status: 'unhealthy',
+        pool: {
+          totalCount: pool.totalCount,
+          idleCount: pool.idleCount,
+          waitingCount: pool.waitingCount,
+        },
+      };
+      return lastCheckResult;
+    } finally {
+      inFlightDbCheck = null;
+    }
+  })();
+
+  return inFlightDbCheck;
 };

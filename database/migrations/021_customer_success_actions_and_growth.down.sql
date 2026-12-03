@@ -1,0 +1,10 @@
+-- Rollback Migration 021
+
+DROP POLICY IF EXISTS tenant_isolation_customer_success_action_audit ON customer_success_action_audit;
+DROP TABLE IF EXISTS customer_success_action_audit;
+
+DROP POLICY IF EXISTS tenant_isolation_customer_growth_opportunities ON customer_growth_opportunities;
+DROP TABLE IF EXISTS customer_growth_opportunities;
+
+DROP POLICY IF EXISTS tenant_isolation_customer_retention_recommendations ON customer_retention_recommendations;
+DROP TABLE IF EXISTS customer_retention_recommendations;

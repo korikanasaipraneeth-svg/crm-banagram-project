@@ -4,9 +4,10 @@
  */
 
 import { crmDataCore, CoreCustomer, CoreLead } from '../core/crmDataCore.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEvent, publishCrmEventInTx, emitCrmEventAfterCommit, CrmDomainEvent } from '../core/crmEventBus.js';
 import { SecurityUserContext, ROLE_HIERARCHY, UserRole } from '../security/authorizationPolicy.js';
-import { pool } from '../db/client.js';
+import { pool, isDbOnline, withTenantTransaction } from '../db/client.js';
+import { mapFromDb } from '../db/genericCrud.js';
 
 export interface DataHealthMetric {
   entityId: string;
@@ -277,7 +278,15 @@ export class DataQualityService {
       throw { status: 404, message: 'Source or target customer record not found for merge operation.' };
     }
 
-    // Cross-tenant protection
+    // Cross-tenant protection: never allow merging records from two different tenants (even for PLATFORM_ADMIN)
+    if (source.organizationId && target.organizationId && source.organizationId !== target.organizationId) {
+      throw {
+        status: 403,
+        code: 'CROSS_TENANT_VIOLATION',
+        message: 'Forbidden: Cross-tenant customer record merge prohibited.',
+      };
+    }
+
     if (actor.role !== UserRole.PLATFORM_ADMIN) {
       if (source.organizationId !== actor.tenantId || target.organizationId !== actor.tenantId) {
         throw {
@@ -286,6 +295,15 @@ export class DataQualityService {
           message: 'Forbidden: Cross-tenant customer record merge prohibited.',
         };
       }
+    }
+
+    const mergeTenantId = target.organizationId || source.organizationId || actor.tenantId;
+    if (!mergeTenantId) {
+      throw {
+        status: 403,
+        code: 'TENANT_IDENTITY_REQUIRED',
+        message: 'Forbidden: Valid tenant context is required for customer record merge.',
+      };
     }
 
     const combinedUpdates: any = {
@@ -379,7 +397,15 @@ export class DataQualityService {
       throw { status: 404, message: 'Source or target customer record not found for merge operation.' };
     }
 
-    // Cross-tenant protection
+    // Cross-tenant protection: never allow merging records from two different tenants (even for PLATFORM_ADMIN)
+    if (source.organizationId && target.organizationId && source.organizationId !== target.organizationId) {
+      throw {
+        status: 403,
+        code: 'CROSS_TENANT_VIOLATION',
+        message: 'Forbidden: Cross-tenant customer record merge prohibited.',
+      };
+    }
+
     if (actor.role !== UserRole.PLATFORM_ADMIN) {
       if (source.organizationId !== actor.tenantId || target.organizationId !== actor.tenantId) {
         throw {
@@ -390,60 +416,125 @@ export class DataQualityService {
       }
     }
 
+    const mergeTenantId = target.organizationId || source.organizationId || actor.tenantId;
+    if (!mergeTenantId) {
+      throw {
+        status: 403,
+        code: 'TENANT_IDENTITY_REQUIRED',
+        message: 'Forbidden: Valid tenant context is required for customer record merge.',
+      };
+    }
+
     // 1. Combine fields (target takes non-empty source fields if target was empty)
+    const mergedNotes = `${(target as any).notes || ''}\n[Merged Record Notes from ${source.name} (${source.id})]: ${(source as any).notes || ''}`.trim();
     const combinedUpdates: any = {
       phone: target.phone || source.phone,
       email: target.email || source.email,
       website: target.website || source.website,
       industry: target.industry || source.industry,
       annualRevenue: Math.max(target.annualRevenue || 0, source.annualRevenue || 0),
-      notes: `${(target as any).notes || ''}\n[Merged Record Notes from ${source.name} (${source.id})]: ${(source as any).notes || ''}`.trim(),
+      notes: mergedNotes,
     };
 
-    await crmDataCore.updateCustomer(target.id, combinedUpdates, { id: actor.id, name: actor.name, role: actor.role });
-
-    // 2. Re-link deals
+    const sourceInactiveNote = `[Merged into ${target.id} on ${new Date().toISOString()} by ${actor.name}]`;
     const deals = await crmDataCore.getDeals();
-    let reLinkedCount = 0;
-    for (const deal of deals) {
-      if (deal.customer === source.name || (deal as any).customerId === source.id) {
+    const matchingDeals = deals.filter(
+      (deal) => deal.customer === source.name || (deal as any).customerId === source.id
+    );
+    let reLinkedCount = matchingDeals.length;
+
+    const mergeEventData = {
+      sourceId,
+      targetId,
+      sourceName: source.name,
+      targetName: target.name,
+      reLinkedDeals: reLinkedCount,
+    };
+
+    let updatedTarget: any = target;
+
+    if (isDbOnline()) {
+      const txResult = await withTenantTransaction(mergeTenantId, async (client) => {
+        const targetUpd = await client.query(
+          `UPDATE customers
+           SET phone = $1, email = $2, website = $3, industry = $4, annual_revenue = $5, notes = $6, updated_at = NOW()
+           WHERE id = $7 AND (organization_id = $8 OR tenant_id = $8)
+           RETURNING *`,
+          [
+            combinedUpdates.phone || null,
+            combinedUpdates.email || null,
+            combinedUpdates.website || null,
+            combinedUpdates.industry || null,
+            combinedUpdates.annualRevenue || 0,
+            combinedUpdates.notes,
+            target.id,
+            mergeTenantId,
+          ]
+        );
+
+        const dealUpd = await client.query(
+          `UPDATE deals
+           SET customer_id = $1, customer_name = $2, updated_at = NOW()
+           WHERE (customer_id = $3 OR customer_name = $4) AND (organization_id = $5 OR tenant_id = $5)`,
+          [target.id, target.name, source.id, source.name, mergeTenantId]
+        );
+        if ((dealUpd.rowCount || 0) > reLinkedCount) {
+          reLinkedCount = dealUpd.rowCount || 0;
+          mergeEventData.reLinkedDeals = reLinkedCount;
+        }
+
+        await client.query(
+          `UPDATE customers SET status = 'Inactive', notes = $1, updated_at = NOW()
+           WHERE id = $2 AND (organization_id = $3 OR tenant_id = $3)`,
+          [sourceInactiveNote, source.id, mergeTenantId]
+        );
+
+        await client.query(
+          `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+           VALUES ($1, $2, $3, $4, $5, 'CUSTOMER_MERGE', 'CUSTOMER', $6, 'SUCCESS', $7, NOW())`,
+          [
+            `audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+            mergeTenantId,
+            actor.id,
+            actor.name,
+            actor.role,
+            target.id,
+            `Merged source customer ${source.name} (${source.id}) into ${target.name} (${target.id}). Re-linked ${reLinkedCount} deals.`,
+          ]
+        );
+
+        const outboxEvent = await publishCrmEventInTx(client, {
+          type: 'DATA_QUALITY_MERGED',
+          organizationId: mergeTenantId,
+          actor: { id: actor.id, name: actor.name, role: actor.role },
+          data: mergeEventData,
+        });
+
+        return {
+          outboxEvent,
+          mergedRow: targetUpd.rows[0] ? mapFromDb(targetUpd.rows[0]) : target,
+        };
+      });
+
+      updatedTarget = txResult.mergedRow;
+      emitCrmEventAfterCommit(txResult.outboxEvent);
+    } else {
+      await crmDataCore.updateCustomer(target.id, combinedUpdates, { id: actor.id, name: actor.name, role: actor.role });
+      for (const deal of matchingDeals) {
         await crmDataCore.updateDeal(deal.id, { customer: target.name }, { id: actor.id, name: actor.name, role: actor.role });
-        reLinkedCount++;
       }
+      await crmDataCore.updateCustomer(source.id, { status: 'Inactive', notes: sourceInactiveNote } as any, { id: actor.id, name: actor.name, role: actor.role });
+
+      publishCrmEvent({
+        type: 'DATA_QUALITY_MERGED',
+        organizationId: mergeTenantId,
+        actor: { id: actor.id, name: actor.name, role: actor.role },
+        data: mergeEventData,
+      });
+
+      updatedTarget = (await crmDataCore.getCustomerById(targetId)) || target;
     }
 
-    const { pool } = await import('../db/client.js');
-    if (pool) {
-      await pool.query('UPDATE deals SET customer_id = $1, customer_name = $2 WHERE customer_id = $3 OR customer_name = $4', [target.id, target.name, source.id, source.name]);
-    }
-
-    // 3. Mark source as inactive/merged
-    await crmDataCore.updateCustomer(source.id, { status: 'Inactive', notes: `[Merged into ${target.id} on ${new Date().toISOString()} by ${actor.name}]` } as any, { id: actor.id, name: actor.name, role: actor.role });
-
-    // 4. PostgreSQL Immutable Audit Logging (AI7)
-    if (pool) {
-      await pool.query(
-        `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
-         VALUES ($1, $2, $3, $4, $5, 'CUSTOMER_MERGE', 'CUSTOMER', $6, 'SUCCESS', $7, NOW())`,
-        [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, actor.tenantId, actor.id, actor.name, actor.role, target.id, `Merged source customer ${source.name} (${source.id}) into ${target.name} (${target.id}). Re-linked ${reLinkedCount} deals.`]
-      ).catch(err => console.error('[DATA QUALITY AUDIT ERROR]', err.message));
-    }
-
-    // 5. Publish domain event
-    publishCrmEvent({
-      type: 'DATA_QUALITY_MERGED',
-      organizationId: actor.tenantId,
-      actor: { id: actor.id, name: actor.name, role: actor.role },
-      data: {
-        sourceId,
-        targetId,
-        sourceName: source.name,
-        targetName: target.name,
-        reLinkedDeals: reLinkedCount,
-      },
-    });
-
-    const updatedTarget = (await crmDataCore.getCustomerById(targetId)) || target;
     return {
       success: true,
       mergedRecord: updatedTarget,

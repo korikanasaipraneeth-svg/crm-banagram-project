@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { regionalApi } from '../../services/regionalApi';
-import { crmStorage } from '../../services/crmStorage';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import {
   Briefcase,

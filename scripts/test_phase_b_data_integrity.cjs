@@ -84,6 +84,10 @@ async function runTests() {
   const liamToken = liamLogin.body?.token;
   assert(liamToken, 'Acme Sales Exec authenticated with valid token');
 
+  const teamLeadLogin = await post('/api/v1/auth/login', { email: 'team.lead@acme.com', password: 'Password123!' });
+  const teamLeadToken = teamLeadLogin.body?.token;
+  assert(teamLeadToken, 'Acme Team Lead authenticated with valid token');
+
   // -------------------------------------------------------------------------
   // M1: Hardcoded KPI & Revenue Fallbacks
   // -------------------------------------------------------------------------
@@ -131,13 +135,29 @@ async function runTests() {
   const foundLead = (getLeadsRes.body?.data || []).find(l => l.id === createdLeadId || l.company === testLeadCompany);
   assert(foundLead !== undefined, 'Created lead is retrieved from sales leads collection');
 
-  // Assign lead
-  const assignRes = await post(`/api/v1/sales/leads/${createdLeadId}/assign`, {
+  // Assign lead: Sales Executive is blocked by PBAC (403); authorized Team Lead succeeds (200) and persists owner
+  const unauthAssignRes = await post(`/api/v1/sales/leads/${createdLeadId}/assign`, {
     assigneeName: 'Liam Cooper',
     assigneeId: 'u-liam'
   }, { Authorization: `Bearer ${liamToken}` });
-  assert(assignRes.status === 200, 'POST /api/v1/sales/leads/:id/assign succeeds');
+  assert(unauthAssignRes.status === 403, `Sales Exec blocked from POST /api/v1/sales/leads/:id/assign with 403 (actual: ${unauthAssignRes.status})`);
+
+  const crossTenantAssignRes = await post(`/api/v1/sales/leads/${createdLeadId}/assign`, {
+    assigneeName: 'Liam Cooper',
+    assigneeId: 'u-liam'
+  }, { Authorization: `Bearer ${teamLeadToken}`, 'x-tenant-id': 'tenant-isolated-empty' });
+  assert(crossTenantAssignRes.status === 403 || crossTenantAssignRes.status === 404, `Cross-tenant lead assignment denied (actual: ${crossTenantAssignRes.status})`);
+
+  const assignRes = await post(`/api/v1/sales/leads/${createdLeadId}/assign`, {
+    assigneeName: 'Liam Cooper',
+    assigneeId: 'u-liam'
+  }, { Authorization: `Bearer ${teamLeadToken}` });
+  assert(assignRes.status === 200, 'Authorized Team Lead POST /api/v1/sales/leads/:id/assign succeeds');
   assert(assignRes.body?.data?.owner === 'Liam Cooper', 'Assigned lead reflects updated owner');
+
+  const verifyLeadsRes = await get('/api/v1/sales/leads', { Authorization: `Bearer ${teamLeadToken}` });
+  const persistedLead = (verifyLeadsRes.body?.data || []).find(l => l.id === createdLeadId);
+  assert(persistedLead?.owner === 'Liam Cooper', 'Assigned lead owner persists in subsequent GET /api/v1/sales/leads');
 
   // -------------------------------------------------------------------------
   // M3: Platform Telemetry & Authoritative Data
