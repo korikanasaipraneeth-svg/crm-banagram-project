@@ -4,7 +4,7 @@ import fs from 'fs';
 import zlib from 'node:zlib';
 import cors from 'cors';
 import helmet from 'helmet';
-import { getDbStatus, pool, isDbOnline, setDbQueryListener } from './db/client.js';
+import { getDbStatus, pool, isDbOnline, setDbQueryListener, withTenantTransaction } from './db/client.js';
 import { logger } from './logging/logger.js';
 import { ALERT_RULES } from './observability/alerts.js';
 import { env, validateEnv } from './config/env.js';
@@ -72,7 +72,7 @@ import { GroundedRagEngine } from './ai/ragEngine.js';
 import { ApprovalCenter } from './workflow/approvalCenter.js';
 import { DataQualityService } from './quality/dataQualityService.js';
 import { ObservabilityService } from './observability/observabilityService.js';
-import { crmEventBus, getEventsSince, publishCrmEvent } from './core/crmEventBus.js';
+import { crmEventBus, getEventsSince, publishCrmEvent, publishCrmEventInTx, emitCrmEventAfterCommit } from './core/crmEventBus.js';
 import { checkIdempotency } from './security/idempotency.js';
 import { isValidEmail, isValidPhone, sanitizeString, ValidationError } from './security/validation.js';
 import { parsePaginationAndSort, buildPaginationEnvelope, validatePaginationQuery } from './core/pagination.js';
@@ -904,41 +904,54 @@ app.post(['/api/v1/leads', '/api/leads'], checkIdempotency, async (req: Request,
       (phone ? 5 : 0)
     );
 
-    const result = await pool.query(
-      `INSERT INTO leads (
-        id, organization_id, tenant_id, company, contact_person, name, 
-        email, phone, source, status, assigned_to, owner_id, notes, score
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
-      [
-        id, orgId, orgId, company, contactPerson, name, 
-        email, phone, source, status, assignedTo, ownerId, notes, score
-      ]
-    );
+    const { created, outboxEvent } = await withTenantTransaction(orgId, async (client) => {
+      const result = await client.query(
+        `INSERT INTO leads (
+          id, organization_id, tenant_id, company, contact_person, name,
+          email, phone, source, status, assigned_to, owner_id, notes, score
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+        [
+          id, orgId, orgId, company, contactPerson, name,
+          email, phone, source, status, assignedTo, ownerId, notes, score
+        ]
+      );
 
-    const row = result.rows[0];
-    const created = {
-      id: row.id,
-      organizationId: row.organization_id,
-      company: row.company,
-      name: row.name,
-      firstName: row.contact_person.split(' ')[0],
-      lastName: row.contact_person.split(' ').slice(1).join(' '),
-      email: row.email,
-      phone: row.phone,
-      source: row.source,
-      status: row.status,
-      aiScore: row.score,
-      assignedToId: row.assigned_to,
-      assignedToName: row.assigned_to,
-      createdAt: row.created_at
-    };
+      const row = result.rows[0];
+      const createdLead: Record<string, any> = {
+        id: row.id,
+        organizationId: row.organization_id,
+        company: row.company,
+        name: row.name,
+        firstName: row.contact_person.split(' ')[0],
+        lastName: row.contact_person.split(' ').slice(1).join(' '),
+        email: row.email,
+        phone: row.phone,
+        source: row.source,
+        status: row.status,
+        aiScore: row.score,
+        assignedToId: row.assigned_to,
+        assignedToName: row.assigned_to,
+        createdAt: row.created_at
+      };
 
-    if (req.body.customFields !== undefined) {
-      const savedCf = await CustomFieldService.upsertRecordCustomFields(user, 'lead', row.id, req.body.customFields, { isCreate: true });
-      (created as any).customFields = savedCf;
-    }
+      if (req.body.customFields !== undefined) {
+        const savedCf = await CustomFieldService.upsertRecordCustomFields(user, 'lead', row.id, req.body.customFields, {
+          isCreate: true,
+          client,
+        });
+        createdLead.customFields = savedCf;
+      }
 
-    publishCrmEvent('LEAD_CREATED', created, orgId);
+      const ev = await publishCrmEventInTx(client, {
+        type: 'LEAD_CREATED',
+        organizationId: orgId,
+        data: createdLead,
+      });
+
+      return { created: createdLead, outboxEvent: ev };
+    });
+
+    emitCrmEventAfterCommit(outboxEvent);
     res.status(201).json({ success: true, data: created });
   } catch (err: any) {
     console.error('Lead insertion error:', err);
@@ -1096,7 +1109,22 @@ app.post(['/api/v1/leads/:id/convert', '/api/leads/:id/convert'], async (req: Re
       `UPDATE leads SET status = 'Converted', updated_at = NOW() WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)`,
       [leadId, tenantId]
     );
+    const convertedOutboxEvent = await publishCrmEventInTx(client, {
+      type: 'LEAD_CONVERTED',
+      organizationId: tenantId,
+      data: {
+        leadId,
+        customerId,
+        customerName: accountName,
+        dealId,
+        dealTitle,
+        value: dealValue,
+        userId: user.id,
+        organizationId: tenantId,
+      },
+    });
     await client.query('COMMIT');
+    emitCrmEventAfterCommit(convertedOutboxEvent);
   } catch (dbErr: any) {
     await client.query('ROLLBACK');
     console.error('[ConvertLead] Database transaction failed:', dbErr);
@@ -1106,17 +1134,6 @@ app.post(['/api/v1/leads/:id/convert', '/api/leads/:id/convert'], async (req: Re
   }
 
   await crmDataCore.updateLead(leadId, { status: 'Converted' }, { id: user.id, name: user.name, role: user.role }).catch(() => {});
-
-  publishCrmEvent('LEAD_CONVERTED', {
-    leadId,
-    customerId,
-    customerName: accountName,
-    dealId,
-    dealTitle,
-    value: dealValue,
-    userId: user.id,
-    organizationId: tenantId,
-  }, tenantId);
 
   res.json({
     success: true,
@@ -1547,36 +1564,53 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
              ON CONFLICT (id) DO NOTHING`,
             [invoiceId, user.tenantId, custId, orderId, dealVal, 'Issued', dueDate, user.id]
           );
+
+          const dealWonEvent = await publishCrmEventInTx(client, {
+            type: 'DEAL_WON',
+            organizationId: updatedDeal.organization_id || user.tenantId,
+            data: {
+              dealId: updatedDeal.id,
+              title: updatedDeal.title,
+              value: dealVal,
+              customerId: custId,
+              customerName: updatedDeal.customer_name || updatedDeal.customer,
+              organizationId: updatedDeal.organization_id || user.tenantId,
+              orderId,
+              invoiceId,
+            },
+          });
+
+          const orderCreatedEvent = await publishCrmEventInTx(client, {
+            type: 'ORDER_CREATED',
+            organizationId: user.tenantId,
+            data: {
+              id: orderId,
+              dealId: updatedDeal.id,
+              customerId: custId,
+              totalAmount: dealVal,
+              status: 'Fulfilled',
+              organizationId: user.tenantId,
+            },
+          });
+
+          const invoiceCreatedEvent = await publishCrmEventInTx(client, {
+            type: 'INVOICE_CREATED',
+            organizationId: user.tenantId,
+            data: {
+              id: invoiceId,
+              orderId,
+              customerId: custId,
+              amount: dealVal,
+              status: 'Issued',
+              organizationId: user.tenantId,
+            },
+          });
+
           await client.query('COMMIT');
 
-          publishCrmEvent('DEAL_WON', {
-            dealId: updatedDeal.id,
-            title: updatedDeal.title,
-            value: dealVal,
-            customerId: custId,
-            customerName: updatedDeal.customer_name || updatedDeal.customer,
-            organizationId: updatedDeal.organization_id || user.tenantId,
-            orderId,
-            invoiceId,
-          }, user.tenantId);
-
-          publishCrmEvent('ORDER_CREATED', {
-            id: orderId,
-            dealId: updatedDeal.id,
-            customerId: custId,
-            totalAmount: dealVal,
-            status: 'Fulfilled',
-            organizationId: user.tenantId,
-          }, user.tenantId);
-
-          publishCrmEvent('INVOICE_CREATED', {
-            id: invoiceId,
-            orderId,
-            customerId: custId,
-            amount: dealVal,
-            status: 'Issued',
-            organizationId: user.tenantId,
-          }, user.tenantId);
+          emitCrmEventAfterCommit(dealWonEvent);
+          emitCrmEventAfterCommit(orderCreatedEvent);
+          emitCrmEventAfterCommit(invoiceCreatedEvent);
         } catch (txErr: any) {
           await client.query('ROLLBACK');
           console.error('[Deals] Transaction rollback on order/invoice cascade:', txErr);
@@ -2113,6 +2147,13 @@ app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Requ
       await client.query('ROLLBACK');
       return res.status(403).json({ success: false, error: 'Forbidden: Invoice does not belong to authorized tenant' });
     }
+    const effectiveTenantId = invTenant || user.tenantId;
+    if (effectiveTenantId && effectiveTenantId !== user.tenantId) {
+      await client.query(
+        `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+        [effectiveTenantId]
+      );
+    }
 
     // Customer IDOR Protection: Customers may only pay invoices issued to their account (H-02)
     const isCustomer = user.role === UserRole.CUSTOMER || user.role === 'Customer' || user.role === 'Customer / Client' || !!user.customerId;
@@ -2189,7 +2230,22 @@ app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Requ
       `UPDATE invoices SET status = 'Paid', updated_at = NOW() WHERE id = $1`,
       [invoiceId]
     );
+
+    const invoicePaidEvent = await publishCrmEventInTx(client, {
+      type: 'INVOICE_PAID',
+      organizationId: effectiveTenantId,
+      data: {
+        invoiceId,
+        orderId: invRow.order_id,
+        customerId: invRow.customer_id,
+        amount: payAmount,
+        paymentId,
+        organizationId: effectiveTenantId,
+      },
+    });
+
     await client.query('COMMIT');
+    emitCrmEventAfterCommit(invoicePaidEvent);
 
     const invoiceData = {
       ...invRow,
@@ -2211,15 +2267,6 @@ app.post(['/api/v1/invoices/:id/pay', '/api/invoices/:id/pay'], async (req: Requ
       idempotencyKey: idempotencyKey || null,
       createdAt: new Date().toISOString(),
     };
-
-    publishCrmEvent('INVOICE_PAID', {
-      invoiceId,
-      orderId: invRow.order_id,
-      customerId: invRow.customer_id,
-      amount: payAmount,
-      paymentId,
-      organizationId: user.tenantId,
-    }, user.tenantId);
 
     res.json({
       success: true,

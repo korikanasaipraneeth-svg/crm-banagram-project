@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 export type LeadPriority = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -295,7 +295,7 @@ export class LeadScoringService {
         [user.tenantId, leadId, previousScore, newScore, priority, JSON.stringify(breakdown), user.id, user.name]
       );
 
-      return {
+      const scorePayload = {
         leadId,
         leadName: lead.name,
         previousScore,
@@ -304,18 +304,20 @@ export class LeadScoringService {
         thresholds: { high: cfg.high_threshold, medium: cfg.medium_threshold, max: cfg.max_score },
         breakdown,
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'LEAD_SCORE_UPDATED',
+        organizationId: user.tenantId,
+        actor: { id: user.id, name: user.name, role: user.role },
+        entity: { type: 'lead', id: leadId, name: lead.name },
+        data: scorePayload,
+        message: `Lead ${lead.name} scored ${newScore} (${priority})`,
+      });
+      return { scorePayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'LEAD_SCORE_UPDATED',
-      organizationId: user.tenantId,
-      actor: { id: user.id, name: user.name, role: user.role },
-      entity: { type: 'lead', id: leadId, name: result.leadName },
-      data: result,
-      message: `Lead ${result.leadName} scored ${result.score} (${result.priority})`,
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.scorePayload;
   }
 
   static async overrideLeadScore(
@@ -363,19 +365,21 @@ export class LeadScoringService {
         ]
       );
 
-      return { leadId, leadName: lead.name, previousScore: Number(lead.score || 0), score: newScore, priority, overrideReason: reason.trim() };
+      const overridePayload = { leadId, leadName: lead.name, previousScore: Number(lead.score || 0), score: newScore, priority, overrideReason: reason.trim() };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'LEAD_SCORE_UPDATED',
+        organizationId: user.tenantId,
+        actor: { id: user.id, name: user.name, role: user.role },
+        entity: { type: 'lead', id: leadId, name: lead.name },
+        data: overridePayload,
+        message: `Lead ${lead.name} score manually overridden to ${newScore} (${priority})`,
+      });
+      return { overridePayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'LEAD_SCORE_UPDATED',
-      organizationId: user.tenantId,
-      actor: { id: user.id, name: user.name, role: user.role },
-      entity: { type: 'lead', id: leadId, name: result.leadName },
-      data: result,
-      message: `Lead ${result.leadName} score manually overridden to ${result.score} (${result.priority})`,
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.overridePayload;
   }
 
   static async getLeadScoreDetail(user: SecurityUserContext, leadId: string) {

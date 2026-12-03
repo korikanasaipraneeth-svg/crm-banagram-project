@@ -1,5 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 const DEFAULT_STAGES = [
@@ -355,7 +355,7 @@ export class PipelineService {
 
       const row = updDeal.rows[0];
       const expectedRevenue = Number(row.value || 0);
-      return {
+      const stagePayload = {
         id: row.id,
         title: row.title,
         stage: row.stage,
@@ -365,15 +365,17 @@ export class PipelineService {
         weightedRevenue: Number(((expectedRevenue * effectiveProb) / 100).toFixed(2)),
         version: Number(newMeta.rows[0].version),
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'DEAL_STAGE_UPDATED',
+        organizationId: user.tenantId,
+        data: stagePayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { stagePayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'DEAL_STAGE_UPDATED',
-      organizationId: user.tenantId,
-      data: updated,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(updated.outboxEvent);
 
-    return updated;
+    return updated.stagePayload;
   }
 }

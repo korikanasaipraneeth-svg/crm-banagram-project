@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 function assertManagerOrLead(user: SecurityUserContext) {
@@ -544,7 +544,7 @@ export class SalesTeamService {
         ]
       );
 
-      return {
+      const assignPayload = {
         leadId,
         leadName: lead.name,
         teamId: resolvedTeamId,
@@ -555,18 +555,20 @@ export class SalesTeamService {
         assignmentMethod: histRes.rows[0].assignment_method,
         historyId: histRes.rows[0].id,
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'LEAD_ASSIGNED',
+        organizationId: user.tenantId,
+        actor: { id: user.id, name: user.name, role: user.role },
+        entity: { type: 'lead', id: leadId, name: lead.name },
+        data: assignPayload,
+        message: `Lead ${lead.name} assigned to ${chosenUserName} (${histRes.rows[0].assignment_method})`,
+      });
+      return { assignPayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'LEAD_ASSIGNED',
-      organizationId: user.tenantId,
-      actor: { id: user.id, name: user.name, role: user.role },
-      entity: { type: 'lead', id: leadId, name: result.leadName },
-      data: result,
-      message: `Lead ${result.leadName} assigned to ${result.newOwnerName} (${result.assignmentMethod})`,
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.assignPayload;
   }
 
   static async getLeadAssignmentHistory(user: SecurityUserContext, leadId: string) {

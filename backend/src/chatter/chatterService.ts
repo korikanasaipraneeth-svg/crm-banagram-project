@@ -1,5 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 import { chatterStorage, getMaxAttachmentBytes, validateMagicBytes } from '../storage/storageProvider.js';
 import { ParsedMultipartFile } from '../storage/multipartParser.js';
@@ -267,7 +267,7 @@ export class ChatterService {
         [user.tenantId, entityType, input.entityId, user.id, user.name, user.email || null]
       );
 
-      return {
+      const createdPayload = {
         id: msg.id,
         organizationId: msg.tenant_id,
         entityType: msg.entity_type,
@@ -285,16 +285,18 @@ export class ChatterService {
         createdAt: msg.created_at,
         attachments: savedAttachments,
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'CHATTER_MESSAGE_CREATED',
+        organizationId: user.tenantId,
+        data: createdPayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { createdPayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'CHATTER_MESSAGE_CREATED',
-      organizationId: user.tenantId,
-      data: created,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(created.outboxEvent);
 
-    return created;
+    return created.createdPayload;
   }
 
   static async editMessage(user: SecurityUserContext, messageId: string, newBody: string) {
@@ -327,7 +329,7 @@ export class ChatterService {
         [newBody.trim(), JSON.stringify(history), messageId]
       );
       const r = res.rows[0];
-      return {
+      const updatedPayload = {
         id: r.id,
         organizationId: r.tenant_id,
         entityType: r.entity_type,
@@ -336,16 +338,18 @@ export class ChatterService {
         editHistory: r.edit_history,
         editedAt: r.edited_at,
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'CHATTER_MESSAGE_EDITED',
+        organizationId: user.tenantId,
+        data: updatedPayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { updatedPayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'CHATTER_MESSAGE_EDITED',
-      organizationId: user.tenantId,
-      data: updated,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(updated.outboxEvent);
 
-    return updated;
+    return updated.updatedPayload;
   }
 
   static async getFollowers(user: SecurityUserContext, entityType: ChatterEntityType, entityId: string) {

@@ -1,5 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 export interface QuotationLineItemInput {
@@ -240,7 +240,7 @@ export class QuotationService {
       );
 
       const q = qRes.rows[0];
-      return {
+      const createdPayload = {
         id: q.id,
         tenantId: q.tenant_id,
         quoteNumber: q.quote_number,
@@ -263,16 +263,18 @@ export class QuotationService {
         items: savedItems,
         createdAt: q.created_at,
       };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'QUOTATION_CREATED',
+        organizationId: user.tenantId,
+        data: createdPayload,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { createdPayload, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'QUOTATION_CREATED',
-      organizationId: user.tenantId,
-      data: created,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(created.outboxEvent);
 
-    return created;
+    return created.createdPayload;
   }
 
   static async updateQuotation(
@@ -333,17 +335,19 @@ export class QuotationService {
         [id, user.tenantId, user.id, user.name, JSON.stringify(patch)]
       );
 
-      return res.rows[0];
+      const updatedRow = res.rows[0];
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'QUOTATION_UPDATED',
+        organizationId: user.tenantId,
+        data: updatedRow,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { updatedRow, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'QUOTATION_UPDATED',
-      organizationId: user.tenantId,
-      data: updated,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(updated.outboxEvent);
 
-    return updated;
+    return updated.updatedRow;
   }
 
   static async deleteQuotation(user: SecurityUserContext, id: string) {

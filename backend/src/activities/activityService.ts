@@ -1,5 +1,5 @@
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { publishCrmEvent } from '../core/crmEventBus.js';
+import { publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 export type ActivityCategory = 'call' | 'email' | 'meeting' | 'demo' | 'follow_up' | 'task' | 'reminder' | 'custom';
@@ -123,17 +123,20 @@ export class ActivityService {
         ]
       );
 
-      return mapActivity(res.rows[0]);
+      const mapped = mapActivity(res.rows[0]);
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'ACTIVITY_CREATED',
+        organizationId: user.tenantId,
+        data: mapped,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+
+      return { created: mapped, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'ACTIVITY_CREATED',
-      organizationId: user.tenantId,
-      data: created,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(created.outboxEvent);
 
-    return created;
+    return created.created;
   }
 
   static async listActivities(
@@ -278,17 +281,20 @@ export class ActivityService {
         }
       }
 
-      return { completed, nextActivity };
+      const txData = { completed, nextActivity };
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'ACTIVITY_COMPLETED',
+        organizationId: user.tenantId,
+        data: txData,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+
+      return { txData, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'ACTIVITY_COMPLETED',
-      organizationId: user.tenantId,
-      data: result,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(result.outboxEvent);
 
-    return result;
+    return result.txData;
   }
 
   static async rescheduleActivity(user: SecurityUserContext, activityId: string, dueDate: string, notes?: string) {
@@ -309,17 +315,19 @@ export class ActivityService {
       if (res.rows.length === 0) {
         throw { status: 404, message: 'Planned activity not found.' };
       }
-      return mapActivity(res.rows[0]);
+      const mapped = mapActivity(res.rows[0]);
+      const outboxEvent = await publishCrmEventInTx(client, {
+        type: 'ACTIVITY_RESCHEDULED',
+        organizationId: user.tenantId,
+        data: mapped,
+        actor: { id: user.id, name: user.name, role: user.role },
+      });
+      return { updated: mapped, outboxEvent };
     });
 
-    publishCrmEvent({
-      type: 'ACTIVITY_RESCHEDULED',
-      organizationId: user.tenantId,
-      data: updated,
-      actor: { id: user.id, name: user.name, role: user.role },
-    });
+    emitCrmEventAfterCommit(updated.outboxEvent);
 
-    return updated;
+    return updated.updated;
   }
 
   static async createActivityPlan(

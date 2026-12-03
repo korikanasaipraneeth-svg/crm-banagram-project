@@ -43,6 +43,19 @@ export interface TelemetryMetrics {
   realtime: {
     activeSseClients: number;
   };
+  outbox: {
+    publishAttemptsTotal: number;
+    persistenceSuccesses: {
+      async: number;
+      tx: number;
+    };
+    persistenceFailures: {
+      async: number;
+      tx: number;
+    };
+    missingTenantTotal: number;
+    invalidTenantTotal: number;
+  };
   memoryUsageMb: {
     rss: number;
     heapTotal: number;
@@ -108,6 +121,16 @@ let totalRequests = 0;
 let activeConnections = 0;
 let activeSseClients = 0;
 let slowQueriesTotal = 0;
+
+const outboxMetrics = {
+  publishAttemptsTotal: 0,
+  persistenceSuccessesAsync: 0,
+  persistenceSuccessesTx: 0,
+  persistenceFailuresAsync: 0,
+  persistenceFailuresTx: 0,
+  missingTenantTotal: 0,
+  invalidTenantTotal: 0,
+};
 
 let snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
 let cachedSnapshot: TelemetryMetrics | null = null;
@@ -220,6 +243,34 @@ export class ObservabilityService {
     activeSseClients = Math.max(0, activeSseClients + delta);
   }
 
+  static recordOutboxPublishAttempt(): void {
+    outboxMetrics.publishAttemptsTotal++;
+  }
+
+  static recordOutboxPersistenceSuccess(mode: 'async' | 'tx'): void {
+    if (mode === 'tx') {
+      outboxMetrics.persistenceSuccessesTx++;
+    } else {
+      outboxMetrics.persistenceSuccessesAsync++;
+    }
+  }
+
+  static recordOutboxPersistenceFailure(mode: 'async' | 'tx'): void {
+    if (mode === 'tx') {
+      outboxMetrics.persistenceFailuresTx++;
+    } else {
+      outboxMetrics.persistenceFailuresAsync++;
+    }
+  }
+
+  static recordOutboxMissingTenant(): void {
+    outboxMetrics.missingTenantTotal++;
+  }
+
+  static recordOutboxInvalidTenant(): void {
+    outboxMetrics.invalidTenantTotal++;
+  }
+
   private static cloneMetrics(m: TelemetryMetrics): TelemetryMetrics {
     return {
       uptimeSeconds: m.uptimeSeconds,
@@ -234,6 +285,13 @@ export class ObservabilityService {
         queryLatencyMs: { ...m.database.queryLatencyMs },
       },
       realtime: { ...m.realtime },
+      outbox: {
+        publishAttemptsTotal: m.outbox.publishAttemptsTotal,
+        persistenceSuccesses: { ...m.outbox.persistenceSuccesses },
+        persistenceFailures: { ...m.outbox.persistenceFailures },
+        missingTenantTotal: m.outbox.missingTenantTotal,
+        invalidTenantTotal: m.outbox.invalidTenantTotal,
+      },
       memoryUsageMb: { ...m.memoryUsageMb },
       eventLoopLagMs: m.eventLoopLagMs,
     };
@@ -278,6 +336,13 @@ export class ObservabilityService {
     statusCounts['3xx'] = 0;
     statusCounts['4xx'] = 0;
     statusCounts['5xx'] = 0;
+    outboxMetrics.publishAttemptsTotal = 0;
+    outboxMetrics.persistenceSuccessesAsync = 0;
+    outboxMetrics.persistenceSuccessesTx = 0;
+    outboxMetrics.persistenceFailuresAsync = 0;
+    outboxMetrics.persistenceFailuresTx = 0;
+    outboxMetrics.missingTenantTotal = 0;
+    outboxMetrics.invalidTenantTotal = 0;
     cachedSnapshot = null;
     cachedSnapshotAt = 0;
     snapshotTtlMs = DEFAULT_SNAPSHOT_TTL_MS;
@@ -348,6 +413,19 @@ export class ObservabilityService {
       realtime: {
         activeSseClients,
       },
+      outbox: {
+        publishAttemptsTotal: outboxMetrics.publishAttemptsTotal,
+        persistenceSuccesses: {
+          async: outboxMetrics.persistenceSuccessesAsync,
+          tx: outboxMetrics.persistenceSuccessesTx,
+        },
+        persistenceFailures: {
+          async: outboxMetrics.persistenceFailuresAsync,
+          tx: outboxMetrics.persistenceFailuresTx,
+        },
+        missingTenantTotal: outboxMetrics.missingTenantTotal,
+        invalidTenantTotal: outboxMetrics.invalidTenantTotal,
+      },
       memoryUsageMb: {
         rss: Number((mem.rss / 1024 / 1024).toFixed(1)),
         heapTotal: Number((mem.heapTotal / 1024 / 1024).toFixed(1)),
@@ -413,6 +491,28 @@ export class ObservabilityService {
     lines.push('# HELP sse_active_clients Active Server-Sent Events subscribers.');
     lines.push('# TYPE sse_active_clients gauge');
     lines.push(`sse_active_clients ${metrics.realtime.activeSseClients}`);
+
+    lines.push('# HELP crm_outbox_publish_attempts_total Total CRM domain event publish attempts.');
+    lines.push('# TYPE crm_outbox_publish_attempts_total counter');
+    lines.push(`crm_outbox_publish_attempts_total ${metrics.outbox.publishAttemptsTotal}`);
+
+    lines.push('# HELP crm_outbox_persistence_successes_total Total durable outbox persistence successes by mode.');
+    lines.push('# TYPE crm_outbox_persistence_successes_total counter');
+    lines.push(`crm_outbox_persistence_successes_total{mode="async"} ${metrics.outbox.persistenceSuccesses.async}`);
+    lines.push(`crm_outbox_persistence_successes_total{mode="tx"} ${metrics.outbox.persistenceSuccesses.tx}`);
+
+    lines.push('# HELP crm_outbox_persistence_failures_total Total durable outbox persistence failures by mode.');
+    lines.push('# TYPE crm_outbox_persistence_failures_total counter');
+    lines.push(`crm_outbox_persistence_failures_total{mode="async"} ${metrics.outbox.persistenceFailures.async}`);
+    lines.push(`crm_outbox_persistence_failures_total{mode="tx"} ${metrics.outbox.persistenceFailures.tx}`);
+
+    lines.push('# HELP crm_outbox_missing_tenant_total Total events rejected or skipped due to missing tenant identity.');
+    lines.push('# TYPE crm_outbox_missing_tenant_total counter');
+    lines.push(`crm_outbox_missing_tenant_total ${metrics.outbox.missingTenantTotal}`);
+
+    lines.push('# HELP crm_outbox_invalid_tenant_total Total events rejected or skipped due to invalid tenant identity.');
+    lines.push('# TYPE crm_outbox_invalid_tenant_total counter');
+    lines.push(`crm_outbox_invalid_tenant_total ${metrics.outbox.invalidTenantTotal}`);
 
     lines.push('# HELP process_resident_memory_bytes Resident set memory size in bytes.');
     lines.push('# TYPE process_resident_memory_bytes gauge');

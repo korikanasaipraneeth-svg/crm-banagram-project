@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { pool, withTransaction, requireDbOnline } from '../db/client.js';
-import { crmEventBus, CrmDomainEvent, publishCrmEvent } from '../core/crmEventBus.js';
+import { crmEventBus, CrmDomainEvent, publishCrmEventInTx, emitCrmEventAfterCommit } from '../core/crmEventBus.js';
 import { SecurityUserContext, UserRole, ROLE_HIERARCHY } from '../security/authorizationPolicy.js';
 
 export const ALLOWED_TRIGGERS = new Set([
@@ -439,18 +439,20 @@ export class AutomationService {
           );
         }
 
-        return { duplicate: false, actionsExecuted };
-      });
-
-      if (!executed.duplicate) {
-        publishCrmEvent({
+        const outboxEvent = await publishCrmEventInTx(client, {
           type: 'NOTIFICATION',
           organizationId: tenantId,
           actor: { id: 'system-automation', name: 'Automation Engine', role: 'System' },
           entity: ctx.entityType && ctx.entityId ? { type: ctx.entityType, id: ctx.entityId } : undefined,
-          data: { ruleId: rule.id, ruleName: rule.name, actionsExecuted: executed.actionsExecuted, __automationDepth: ctx.depth + 1, __originRuleId: rule.id },
-          message: `Automation '${rule.name}' executed (${executed.actionsExecuted.length} action(s))`,
+          data: { ruleId: rule.id, ruleName: rule.name, actionsExecuted, __automationDepth: ctx.depth + 1, __originRuleId: rule.id },
+          message: `Automation '${rule.name}' executed (${actionsExecuted.length} action(s))`,
         });
+
+        return { duplicate: false, actionsExecuted, outboxEvent };
+      });
+
+      if (!executed.duplicate && executed.outboxEvent) {
+        emitCrmEventAfterCommit(executed.outboxEvent);
       }
 
       return { status: executed.duplicate ? 'DUPLICATE_SKIPPED' : 'SUCCESS', actionsExecuted: executed.actionsExecuted };
