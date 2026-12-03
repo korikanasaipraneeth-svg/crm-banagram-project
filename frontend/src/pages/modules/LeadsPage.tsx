@@ -25,6 +25,7 @@ import { leadLifecycleApi } from '../../services/phase2Api';
 import { DynamicCustomFieldsSection } from '../../components/customFields/DynamicCustomFieldsSection';
 import { SavedViewsToolbar } from '../../components/customFields/SavedViewsToolbar';
 import { LeadIntelligencePanel } from '../../components/leads/LeadIntelligencePanel';
+import { PredictiveScoreCard } from '../../components/leads/PredictiveScoreCard';
 import { customFieldsApi } from '../../services/phase3eApi';
 import {
   Target,
@@ -1413,6 +1414,7 @@ export const LeadsPage: React.FC = () => {
               onChange={setDetailCustomFields}
               showSaveButton
             />
+            <PredictiveScoreCard leadId={detailLead.id} />
             <LeadIntelligencePanel leadId={detailLead.id} />
             <ActivityPanel entityType="lead" entityId={detailLead.id} title="Lead Activities" />
             <RecordChatter entityType="lead" entityId={detailLead.id} title="Lead Chatter" />

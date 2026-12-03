@@ -299,4 +299,27 @@ export const leadScoringApi = {
     });
     return handleApiResponse(res);
   },
+  async getPredictive(leadId: string): Promise<{
+    data: {
+      leadId: string;
+      probability: number;
+      confidence: 'High' | 'Medium' | 'Low';
+      sampleSize: number;
+      totalWon: number;
+      totalLost: number;
+      factors: Array<{
+        variable: string;
+        value: string;
+        wonCount: number;
+        lostCount: number;
+        winRatePct: number;
+        impact: 'positive' | 'negative' | 'neutral';
+      }>;
+    };
+  }> {
+    const res = await fetch(`/api/v1/lead-scoring/leads/${encodeURIComponent(leadId)}/predictive`, {
+      headers: getHeaders(),
+    });
+    return handleApiResponse(res);
+  },
 };
