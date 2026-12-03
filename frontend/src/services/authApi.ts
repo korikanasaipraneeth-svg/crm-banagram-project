@@ -8,6 +8,7 @@ export interface AuthUser {
   role: string;
   department?: string;
   region?: string;
+  customerId?: string;
   status: string;
   createdAt: string;
   lastLoginAt?: string;

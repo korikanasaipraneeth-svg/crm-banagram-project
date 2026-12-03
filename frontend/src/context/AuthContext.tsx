@@ -84,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         regionName: stored.region || 'North America',
         avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
         status: 'ACTIVE',
+        customerId: stored.customerId,
       };
     }
     return null;
@@ -128,7 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             teamName: matchDemo?.teamName,
             avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
             status: 'ACTIVE',
-            customerId: matchDemo?.customerId,
+            customerId: verified.customerId || matchDemo?.customerId,
           });
         } else {
           // Token is invalid/expired
@@ -203,7 +204,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       teamName: matchDemo?.teamName,
       avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
       status: 'ACTIVE',
-      customerId: matchDemo?.customerId,
+      customerId: apiUser.customerId || matchDemo?.customerId,
     };
   };
 
@@ -295,7 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           teamName: matchDemo?.teamName,
           avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
           status: 'ACTIVE',
-          customerId: matchDemo?.customerId,
+          customerId: resp.user.customerId || matchDemo?.customerId,
         };
         setCurrentUser(userObj);
         return { success: true, accountExists: true };
@@ -344,7 +345,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           teamName: matchDemo?.teamName,
           avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
           status: 'ACTIVE',
-          customerId: matchDemo?.customerId,
+          customerId: resp.user.customerId || matchDemo?.customerId,
         };
         setCurrentUser(userObj);
         return { success: true, accountExists: true };
