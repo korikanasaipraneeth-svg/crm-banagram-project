@@ -25,15 +25,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://tenanthrx-crm-backend.onrender.com/api/:path*"
+      "destination": "https://crm-banagram-backend.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://tenanthrx-crm-backend.onrender.com/health"
+      "destination": "https://crm-banagram-backend.onrender.com/health"
     },
     {
       "source": "/health/:path*",
-      "destination": "https://tenanthrx-crm-backend.onrender.com/health/:path*"
+      "destination": "https://crm-banagram-backend.onrender.com/health/:path*"
     },
     {
       "source": "/(.*)",
