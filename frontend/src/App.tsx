@@ -201,6 +201,10 @@ const AboutPage = React.lazy(() => import('./pages/public/AboutPage').then(m => 
 const CareersPage = React.lazy(() => import('./pages/public/CareersPage').then(m => ({ default: m.CareersPage })));
 const PrivacyPage = React.lazy(() => import('./pages/public/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const SupportDeskPage = React.lazy(() => import('./pages/public/SupportDeskPage').then(m => ({ default: m.SupportDeskPage })));
+const HITLGovernancePage = React.lazy(() => import('./pages/public/HITLGovernancePage').then(m => ({ default: m.HITLGovernancePage })));
+const ImmutableAuditLogsPage = React.lazy(() => import('./pages/public/ImmutableAuditLogsPage').then(m => ({ default: m.ImmutableAuditLogsPage })));
+const MultiTenantACLPage = React.lazy(() => import('./pages/public/MultiTenantACLPage').then(m => ({ default: m.MultiTenantACLPage })));
+const DataPrivacyPage = React.lazy(() => import('./pages/public/DataPrivacyPage').then(m => ({ default: m.DataPrivacyPage })));
 
 
 import { AccessRestricted } from './components/common/AccessRestricted';
@@ -394,6 +398,10 @@ export const App: React.FC = () => {
       <Route path="/careers" element={<CareersPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/support-desk" element={<SupportDeskPage />} />
+      <Route path="/security/hitl-governance" element={<HITLGovernancePage />} />
+      <Route path="/security/audit-logs" element={<ImmutableAuditLogsPage />} />
+      <Route path="/security/multi-tenant-acl" element={<MultiTenantACLPage />} />
+      <Route path="/security/data-privacy" element={<DataPrivacyPage />} />
 
 
       {/* Enterprise Authentication Routes */}

@@ -1624,10 +1624,10 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Enterprise Security</div>
-              <div className="hover:text-brand-blue cursor-pointer">HITL Governance</div>
-              <div className="hover:text-brand-blue cursor-pointer">Immutable Audit Logs</div>
-              <div className="hover:text-brand-blue cursor-pointer">Multi-Tenant ACL</div>
-              <div className="hover:text-brand-blue cursor-pointer">Data Privacy</div>
+              <Link to="/security/hitl-governance" className="hover:text-brand-blue block transition-colors">HITL Governance</Link>
+              <Link to="/security/audit-logs" className="hover:text-brand-blue block transition-colors">Immutable Audit Logs</Link>
+              <Link to="/security/multi-tenant-acl" className="hover:text-brand-blue block transition-colors">Multi-Tenant ACL</Link>
+              <Link to="/security/data-privacy" className="hover:text-brand-blue block transition-colors">Data Privacy</Link>
             </div>
             <div className="space-y-2.5">
               <div className="font-bold text-slate-900 dark:text-white text-xs">Company</div>
