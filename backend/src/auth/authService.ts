@@ -288,15 +288,34 @@ async function resolveOrLinkCustomerAccount(user: UserRecord): Promise<string | 
     await client.query('BEGIN');
     await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [orgId]);
 
-    const userRow = await client.query<{ customer_id: string | null }>(
-      'SELECT customer_id FROM users WHERE id = $1 LIMIT 1',
-      [user.id]
-    );
-    const existingLink = userRow.rows[0]?.customer_id;
-    if (existingLink) {
-      await client.query('COMMIT');
-      user.customerId = existingLink;
-      return existingLink;
+    let hasCustomerIdCol = true;
+    await client.query('SAVEPOINT ensure_customer_id_col');
+    try {
+      await client.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS customer_id VARCHAR(64)');
+      await client.query('RELEASE SAVEPOINT ensure_customer_id_col');
+    } catch {
+      await client.query('ROLLBACK TO SAVEPOINT ensure_customer_id_col');
+      // Check if column already exists even if ALTER TABLE was denied
+      const colCheck = await client.query<{ exists: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM information_schema.columns
+           WHERE table_name = 'users' AND column_name = 'customer_id'
+         ) AS exists`
+      );
+      hasCustomerIdCol = Boolean(colCheck.rows[0]?.exists);
+    }
+
+    if (hasCustomerIdCol) {
+      const userRow = await client.query<{ customer_id: string | null }>(
+        'SELECT customer_id FROM users WHERE id = $1 LIMIT 1',
+        [user.id]
+      );
+      const existingLink = userRow.rows[0]?.customer_id;
+      if (existingLink) {
+        await client.query('COMMIT');
+        user.customerId = existingLink;
+        return existingLink;
+      }
     }
 
     const custMatch = await client.query<{ id: string }>(
@@ -318,7 +337,9 @@ async function resolveOrLinkCustomerAccount(user: UserRecord): Promise<string | 
       );
     }
 
-    await client.query('UPDATE users SET customer_id = $1 WHERE id = $2', [customerId, user.id]);
+    if (hasCustomerIdCol) {
+      await client.query('UPDATE users SET customer_id = $1 WHERE id = $2', [customerId, user.id]);
+    }
     await client.query('COMMIT');
     user.customerId = customerId;
     return customerId;
