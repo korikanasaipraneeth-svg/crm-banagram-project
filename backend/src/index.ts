@@ -174,8 +174,13 @@ app.use((req: Request, res: Response, next) => {
 
 // Explicit CORS Allowlist & Protection (A1, M-04)
 const isProdEnv = process.env.NODE_ENV === 'production';
+const normalizeOrigin = (value: string) => value.trim().replace(/\/+$/, '');
 const defaultAllowedOrigins = isProdEnv
-  ? []
+  ? [
+      'https://hrx-techsolution-crm.vercel.app',
+      'https://crm-banagram-project-ra9d.vercel.app',
+      'https://crm-banagram-project.vercel.app',
+    ]
   : [
       'http://localhost:5173',
       'http://localhost:3000',
@@ -185,11 +190,25 @@ const defaultAllowedOrigins = isProdEnv
       'http://127.0.0.1:5000',
     ];
 
-const envAllowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
-  : [];
+const envAllowedOrigins = [
+  process.env.ALLOWED_ORIGINS,
+  process.env.CORS_ORIGIN,
+  process.env.FRONTEND_URL,
+]
+  .filter(Boolean)
+  .flatMap((val) => String(val).split(','))
+  .map(normalizeOrigin)
+  .filter(Boolean);
 
 const allowedOrigins = new Set([...defaultAllowedOrigins, ...envAllowedOrigins]);
+const projectVercelOriginRegex = /^https:\/\/(hrx-techsolution-crm|crm-banagram-project)(-[a-z0-9-]+)?\.vercel\.app$/i;
+
+const isTrustedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+  if (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') return true;
+  const normalized = normalizeOrigin(origin);
+  return allowedOrigins.has(normalized) || projectVercelOriginRegex.test(normalized);
+};
 
 app.use(
   cors({
@@ -197,12 +216,7 @@ app.use(
       // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
 
-      // Permissive CORS is strictly forbidden in production mode (M-04)
-      if (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') {
-        return callback(null, true);
-      }
-
-      if (allowedOrigins.has(origin)) {
+      if (isTrustedOrigin(origin)) {
         return callback(null, true);
       }
 
@@ -240,18 +254,15 @@ const STATE_MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 app.use((req: Request, res: Response, next) => {
   if (STATE_MUTATING_METHODS.has(req.method)) {
     const origin = req.headers['origin'];
-    if (origin) {
-      const isAllowed = (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') || allowedOrigins.has(origin);
-      if (!isAllowed) {
-        return res.status(403).json({
-          success: false,
-          code: 'CSRF_BLOCKED',
-          error: 'Forbidden: Cross-site request forgery protection blocked this request.',
-          message: 'Cross-origin state mutation is prohibited from untrusted origin.',
-          requestId: req.headers['x-request-id'] || 'csrf-blocked',
-          timestamp: new Date().toISOString(),
-        });
-      }
+    if (origin && !isTrustedOrigin(origin)) {
+      return res.status(403).json({
+        success: false,
+        code: 'CSRF_BLOCKED',
+        error: 'Forbidden: Cross-site request forgery protection blocked this request.',
+        message: 'Cross-origin state mutation is prohibited from untrusted origin.',
+        requestId: req.headers['x-request-id'] || 'csrf-blocked',
+        timestamp: new Date().toISOString(),
+      });
     }
   }
   next();
