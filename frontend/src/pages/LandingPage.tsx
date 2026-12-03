@@ -1588,10 +1588,14 @@ export const LandingPage: React.FC = () => {
           {/* Social Row */}
           <div className="flex items-center gap-4 text-sm font-semibold text-slate-700 dark:text-slate-300">
             <span>Follow HRX Tech Solutions:</span>
-            <span className="cursor-pointer hover:text-brand-blue">𝕏</span>
-            <span className="cursor-pointer hover:text-brand-blue">LinkedIn</span>
-            <span className="cursor-pointer hover:text-brand-blue">YouTube</span>
-            <span className="cursor-pointer hover:text-brand-blue">GitHub</span>
+            <a
+              href="https://www.linkedin.com/company/hrxtechsolutions/home/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-brand-blue transition-colors"
+            >
+              LinkedIn
+            </a>
           </div>
 
           {/* 5 Categorized Columns */}
