@@ -112,23 +112,23 @@ export const ExecutiveCalendarPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-10">
+        <div className="flex flex-wrap items-center gap-2.5 relative z-10">
           <Button
-            variant="primary"
+            variant="neutral"
             size="sm"
             onClick={handleOpenScheduleModal}
             icon={<Plus className="w-4 h-4" />}
-            className="bg-white text-brand-navy hover:bg-slate-100 shadow-lg"
+            className="!bg-white !text-slate-900 hover:!bg-slate-100 !border-transparent shadow-lg font-semibold"
           >
             Schedule Event
           </Button>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
             variant="neutral"
             size="sm"
             onClick={loadCalendar}
             icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-            className="bg-brand-navy/40 border-brand-navy/50 text-white hover:bg-brand-navy/60 backdrop-blur-sm"
+            className="!bg-white/15 hover:!bg-white/25 !text-white !border-white/30 backdrop-blur-sm font-semibold"
           >
             Refresh
           </Button>

@@ -15,6 +15,7 @@ export interface ExportButtonsProps {
   disabled?: boolean;
   className?: string;
   compact?: boolean;
+  onDark?: boolean;
 }
 
 export const ExportButtons: React.FC<ExportButtonsProps> = ({
@@ -30,6 +31,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
   disabled = false,
   className = '',
   compact = false,
+  onDark = false,
 }) => {
   const handleExportCsv = async () => {
     if (onExportCsv) {
@@ -109,7 +111,11 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
           onClick={handleExportCsv}
           disabled={isDisabled}
           title="Download Raw CSV"
-          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 active:scale-95 dark:bg-surface-dark-subtle dark:hover:bg-surface-dark-elevated text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 border transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            onDark
+              ? 'bg-white/95 hover:bg-white text-slate-800 border-white/40 shadow-sm'
+              : 'bg-slate-100 hover:bg-slate-200 dark:bg-surface-dark-subtle dark:hover:bg-surface-dark-elevated text-slate-700 dark:text-slate-300 border-slate-200 dark:border-border-dark'
+          }`}
         >
           <Download className="w-4 h-4" />
           <span>CSV</span>
@@ -120,7 +126,11 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         onClick={handleExportExcel}
         disabled={isDisabled}
         title="Download Excel / CSV Sheet"
-        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 active:scale-95 border border-emerald-500/20 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 border transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+          onDark
+            ? 'bg-emerald-50 hover:bg-white text-emerald-700 border-emerald-200/80 shadow-sm'
+            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/20'
+        }`}
       >
         <FileSpreadsheet className="w-4 h-4" />
         <span>Export Excel</span>
@@ -130,7 +140,11 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         onClick={handleExportPdf}
         disabled={isDisabled}
         title="Download / Print PDF Report"
-        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 border border-rose-500/20 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 border transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+          onDark
+            ? 'bg-rose-50 hover:bg-white text-rose-700 border-rose-200/80 shadow-sm'
+            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border-rose-500/20'
+        }`}
       >
         <FileText className="w-4 h-4" />
         <span>Export PDF</span>
