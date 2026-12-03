@@ -234,10 +234,13 @@ export async function initAuthSchema() {
         department VARCHAR(128),
         region VARCHAR(128),
         status VARCHAR(32) DEFAULT 'Active',
+        customer_id VARCHAR(64),
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         last_login_at TIMESTAMP WITH TIME ZONE,
         profile_picture TEXT
       );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS customer_id VARCHAR(64);
 
       CREATE TABLE IF NOT EXISTS sessions (
         id VARCHAR(64) PRIMARY KEY,
@@ -262,6 +265,69 @@ export async function initAuthSchema() {
     schemaInitialized = true;
   } catch (err) {
     console.error('[AUTH SCHEMA] Failed to initialize:', err);
+  }
+}
+
+function isCustomerRoleName(role?: string): boolean {
+  const normalized = String(role || '').trim().toLowerCase();
+  return normalized === 'customer' || normalized === 'customer / client' || normalized === 'customer account';
+}
+
+async function resolveOrLinkCustomerAccount(user: UserRecord): Promise<string | undefined> {
+  if (!isCustomerRoleName(user.role)) return user.customerId;
+  if (user.customerId) return user.customerId;
+  if (user.email.toLowerCase() === 'rachel.green@vertextech.com') {
+    user.customerId = 'cust-acme-1';
+    return user.customerId;
+  }
+  if (!isDbOnline()) return undefined;
+
+  const orgId = user.organizationId || 'tenant-acme';
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [orgId]);
+
+    const userRow = await client.query<{ customer_id: string | null }>(
+      'SELECT customer_id FROM users WHERE id = $1 LIMIT 1',
+      [user.id]
+    );
+    const existingLink = userRow.rows[0]?.customer_id;
+    if (existingLink) {
+      await client.query('COMMIT');
+      user.customerId = existingLink;
+      return existingLink;
+    }
+
+    const custMatch = await client.query<{ id: string }>(
+      `SELECT id FROM customers
+       WHERE LOWER(email) = $1 AND COALESCE(tenant_id, organization_id) = $2
+       ORDER BY created_at ASC LIMIT 1`,
+      [user.email.toLowerCase(), orgId]
+    );
+
+    let customerId = custMatch.rows[0]?.id;
+    if (!customerId) {
+      customerId = `cust-${crypto.randomUUID()}`;
+      const accountName = user.name?.trim() || user.email.split('@')[0] || 'Customer Account';
+      await client.query(
+        `INSERT INTO customers (id, tenant_id, organization_id, name, email, company, status, owner_id)
+         VALUES ($1, $2, $2, $3, $4, $5, 'Active', $6)
+         ON CONFLICT (id) DO NOTHING`,
+        [customerId, orgId, accountName, user.email.toLowerCase(), `${accountName} Account`, user.id]
+      );
+    }
+
+    await client.query('UPDATE users SET customer_id = $1 WHERE id = $2', [customerId, user.id]);
+    await client.query('COMMIT');
+    user.customerId = customerId;
+    return customerId;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.warn('[AUTH] Failed to auto-link customer account:', err);
+    return undefined;
+  } finally {
+    client.release();
   }
 }
 
@@ -497,6 +563,7 @@ export class AuthService {
             role: row.role,
             department: row.department,
             region: row.region,
+            customerId: row.customer_id || undefined,
             status: row.status || 'Active',
             createdAt: row.created_at,
             lastLoginAt: row.last_login_at,
@@ -580,13 +647,14 @@ export class AuthService {
       } catch (_) {}
     }
 
+    const resolvedCustomerId = await resolveOrLinkCustomerAccount(user);
     const token = generateToken({
       sub: user.id,
       email: user.email,
       name: user.name,
       role: user.role,
       tenantId: user.organizationId,
-      customerId: user.customerId || (user.email === 'rachel.green@vertextech.com' ? 'cust-acme-1' : undefined),
+      customerId: resolvedCustomerId,
     });
 
     if (isDbOnline()) {
@@ -1007,6 +1075,7 @@ export class AuthService {
         department: updatedDbUser.department,
         region: updatedDbUser.region,
         status: updatedDbUser.status,
+        customerId: updatedDbUser.customer_id || undefined,
         profilePicture: updatedDbUser.profile_picture,
       });
     }
@@ -1085,6 +1154,7 @@ export class AuthService {
             role: row.role,
             department: row.department,
             region: row.region,
+            customerId: row.customer_id || undefined,
             status: row.status || 'Active',
             createdAt: row.created_at,
             lastLoginAt: row.last_login_at,
@@ -1101,6 +1171,8 @@ export class AuthService {
     if (!user) {
       throw { status: 404, message: 'User account not found.' };
     }
+
+    await resolveOrLinkCustomerAccount(user);
 
     return {
       success: true,
@@ -1235,6 +1307,7 @@ export class AuthService {
             role: row.role,
             department: row.department,
             region: row.region,
+            customerId: row.customer_id || undefined,
             status: row.status || 'Active',
             createdAt: row.created_at,
             lastLoginAt: row.last_login_at,
@@ -1286,12 +1359,14 @@ export class AuthService {
       } catch (_) {}
     }
 
+    const resolvedCustomerId = await resolveOrLinkCustomerAccount(user);
     const token = generateToken({
       sub: user.id,
       email: user.email,
       name: user.name,
       role: user.role,
       tenantId: user.organizationId,
+      customerId: resolvedCustomerId,
     });
 
     // Store active session token hash in DB and enforce concurrent session limit
