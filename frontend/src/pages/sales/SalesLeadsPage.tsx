@@ -54,7 +54,12 @@ export const SalesLeadsPage: React.FC = () => {
     try {
       setLoading(true);
       const res = await salesApi.getLeads();
-      setLeads(res.data || []);
+      const rows = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray((res as any)?.data?.leads)
+          ? (res as any).data.leads
+          : [];
+      setLeads(rows);
     } catch (err) {
       console.error(err);
     } finally {
@@ -179,10 +184,11 @@ export const SalesLeadsPage: React.FC = () => {
     showToast('Exported leads to PDF');
   };
 
-  const filteredLeads = leads.filter((l) => {
-    const leadName = l.name || l.title || l.company || '';
-    const leadCompany = l.company || '';
-    const leadContact = l.contactPerson || l.contact || '';
+  const filteredLeads = (Array.isArray(leads) ? leads : []).filter((l) => {
+    if (!l || typeof l !== 'object') return false;
+    const leadName = String(l.name || l.title || l.company || '');
+    const leadCompany = String(l.company || '');
+    const leadContact = String(l.contactPerson || l.contact || '');
     const matchesSearch =
       leadName.toLowerCase().includes(search.toLowerCase()) ||
       leadCompany.toLowerCase().includes(search.toLowerCase()) ||
