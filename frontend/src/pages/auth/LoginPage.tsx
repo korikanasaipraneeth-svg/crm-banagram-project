@@ -78,7 +78,7 @@ export const LoginPage: React.FC = () => {
 
   // Extract redirect url and reset token from query params if any
   const queryParams = new URLSearchParams(location.search);
-  const redirectTarget = queryParams.get('redirect') || '/app/dashboard';
+  const redirectTarget = queryParams.get('redirect') || '/app/apps';
 
   useEffect(() => {
     const tokenParam = queryParams.get('token') || queryParams.get('resetToken');

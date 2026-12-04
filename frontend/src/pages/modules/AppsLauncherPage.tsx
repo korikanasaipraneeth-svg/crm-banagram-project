@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isCustomerRole } from '../../utils/roleUtils';
 import { authApi } from '../../services/authApi';
 import { appToast } from '../../context/ToastContext';
 import {
@@ -221,6 +222,10 @@ export const AppsLauncherPage: React.FC = () => {
   const [busyApp, setBusyApp] = useState<string | null>(null);
 
   const isAdmin = ['Platform Admin', 'Organization Admin'].includes(currentUser?.role || '');
+
+  if (isCustomerRole(currentUser?.role)) {
+    return <Navigate to="/app/dashboard" replace />;
+  }
 
   useEffect(() => {
     fetch('/api/v1/apps', { headers: authApi.getAuthHeaders() })
