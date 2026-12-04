@@ -326,26 +326,27 @@ export const LiveTrajectoryChart: React.FC<LiveTrajectoryChartProps> = ({
           {hoveredIdx !== null && coords[hoveredIdx] && (
             <g pointerEvents="none">
               <rect
-                x={Math.min(svgWidth - 140, Math.max(10, coords[hoveredIdx].x - 65))}
+                x={Math.min(svgWidth - 190, Math.max(10, coords[hoveredIdx].x - 90))}
                 y={Math.max(10, coords[hoveredIdx].y - 50)}
-                width={130}
-                height={40}
+                width={180}
+                height={42}
                 rx={8}
-                className="fill-slate-900 text-white drop-shadow-xl"
+                strokeWidth={1}
+                className="fill-white dark:fill-slate-900 stroke-slate-200 dark:stroke-slate-700 drop-shadow-xl"
               />
               <text
-                x={Math.min(svgWidth - 140, Math.max(10, coords[hoveredIdx].x - 65)) + 65}
+                x={Math.min(svgWidth - 190, Math.max(10, coords[hoveredIdx].x - 90)) + 90}
                 y={Math.max(10, coords[hoveredIdx].y - 50) + 16}
                 textAnchor="middle"
-                className="fill-slate-400 text-[10px] font-mono uppercase"
+                className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono uppercase"
               >
                 {coords[hoveredIdx].label}
               </text>
               <text
-                x={Math.min(svgWidth - 140, Math.max(10, coords[hoveredIdx].x - 65)) + 65}
+                x={Math.min(svgWidth - 190, Math.max(10, coords[hoveredIdx].x - 90)) + 90}
                 y={Math.max(10, coords[hoveredIdx].y - 50) + 32}
                 textAnchor="middle"
-                className="fill-white text-xs font-bold font-mono"
+                className="fill-slate-900 dark:fill-white text-xs font-bold font-mono"
               >
                 {activeConfig.unit}
                 {coords[hoveredIdx].value.toLocaleString()} {activeConfig.label}
