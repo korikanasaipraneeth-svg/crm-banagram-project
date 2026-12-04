@@ -386,8 +386,9 @@ export const SalesExecutiveDashboard: React.FC = () => {
   const handleViewCustomer360 = async (customerId: string) => {
     try {
       setC360Loading(true);
-      const c360 = await executiveApi.getCustomer360(customerId);
-      setSelectedCustomer360(c360);
+      const c360: any = await executiveApi.getCustomer360(customerId);
+      const unwrapped = c360?.data && (c360.data.customer || c360.data.deals) ? c360.data : c360;
+      setSelectedCustomer360(unwrapped);
     } catch (err: any) {
       appToast.error(`Could not load Customer 360: ${err.message}`);
     } finally {
@@ -1450,9 +1451,9 @@ export const SalesExecutiveDashboard: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-border-dark">
               <div>
                 <h3 className="text-lg font-bold font-heading text-slate-900 dark:text-white">
-                  {selectedCustomer360.customer.companyName} &bull; 360° Profile
+                  {selectedCustomer360.customer?.companyName || (selectedCustomer360.customer as any)?.name || 'Customer'} &bull; 360° Profile
                 </h3>
-                <p className="text-xs text-slate-500">{selectedCustomer360.customer.contactPerson} &bull; {selectedCustomer360.customer.email}</p>
+                <p className="text-xs text-slate-500">{selectedCustomer360.customer?.contactPerson || '—'} &bull; {selectedCustomer360.customer?.email || '—'}</p>
               </div>
               <button
                 onClick={() => setSelectedCustomer360(null)}
@@ -1466,19 +1467,19 @@ export const SalesExecutiveDashboard: React.FC = () => {
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-100 dark:border-border-dark">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">ARR Value</div>
                 <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                  ${selectedCustomer360.customer.arr.toLocaleString()}
+                  ${Number(selectedCustomer360.customer?.arr ?? (selectedCustomer360.customer as any)?.annualRevenue ?? 0).toLocaleString()}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-100 dark:border-border-dark">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">Active Deals</div>
                 <div className="text-base font-bold text-brand-blue">
-                  {selectedCustomer360.deals.length} Deals
+                  {(selectedCustomer360.deals || []).length} Deals
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-100 dark:border-border-dark">
                 <div className="text-[10px] uppercase text-slate-400 font-bold">Account Tier</div>
                 <div className="text-base font-bold text-purple-600">
-                  {selectedCustomer360.customer.tier}
+                  {selectedCustomer360.customer?.tier || 'Standard'}
                 </div>
               </div>
             </div>
