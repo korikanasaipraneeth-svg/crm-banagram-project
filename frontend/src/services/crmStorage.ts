@@ -2836,7 +2836,7 @@ class CRMStorageService {
 
 export interface GlobalSearchResult {
   id: string;
-  type: 'LEAD' | 'CUSTOMER' | 'DEAL' | 'TICKET' | 'TASK' | 'EMPLOYEE';
+  type: 'LEAD' | 'CUSTOMER' | 'DEAL' | 'TICKET' | 'TASK' | 'EMPLOYEE' | 'NAVIGATION';
   typeLabel: string;
   title: string;
   subtitle: string;

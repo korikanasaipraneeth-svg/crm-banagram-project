@@ -76,32 +76,48 @@ searchRouter.get('/', async (req: Request, res: Response) => {
   const isCustomer = isCustomerRole(effectiveRole);
   const customerId = user.customerId;
 
-  // Determine dynamic target URLs per role
+  // Determine dynamic target URLs per role (strictly matching existing registered routes)
   const leadRoute =
-    effectiveRole === 'Sales Executive' ? '/app/executive/leads' :
+    effectiveRole === 'Sales Executive' || effectiveRole === 'Business Development Executive' || effectiveRole === 'BDE' ? '/app/executive/leads' :
     effectiveRole === 'Sales Manager' ? '/app/sales/leads' :
     effectiveRole === 'Team Lead' ? '/app/team/leads' :
+    effectiveRole === 'Department Head' || effectiveRole === 'Department Manager' ? '/app/department/leads-sales' :
+    effectiveRole === 'Regional Manager' ? '/app/regional/sales-customers' :
     effectiveRole === 'Organization Admin' ? '/app/org/leads-sales' : '/app/leads';
 
-  const customerRoute = '/app/customers';
-
   const dealRoute =
-    effectiveRole === 'Sales Executive' ? '/app/executive/deals' :
-    effectiveRole === 'Sales Manager' ? '/app/sales/deals' : '/app/pipeline';
+    effectiveRole === 'Sales Executive' || effectiveRole === 'Business Development Executive' || effectiveRole === 'BDE' ? '/app/executive/deals' :
+    effectiveRole === 'Sales Manager' ? '/app/sales/deals' :
+    effectiveRole === 'Team Lead' ? '/app/team/leads' :
+    effectiveRole === 'Department Head' || effectiveRole === 'Department Manager' ? '/app/department/leads-sales' :
+    effectiveRole === 'Regional Manager' ? '/app/regional/sales-customers' :
+    effectiveRole === 'Organization Admin' ? '/app/org/leads-sales' : '/app/pipeline';
 
   const ticketRoute =
+    isCustomer ? '/app/dashboard?tab=tickets' :
     effectiveRole === 'Team Lead' ? '/app/team/tickets' :
-    effectiveRole === 'Sales Executive' ? '/app/executive/tickets' :
+    effectiveRole === 'Sales Executive' || effectiveRole === 'Business Development Executive' || effectiveRole === 'BDE' ? '/app/executive/tickets' :
+    effectiveRole === 'Sales Manager' ? '/app/sales/escalations' :
+    effectiveRole === 'Department Head' || effectiveRole === 'Department Manager' ? '/app/department/support' :
+    effectiveRole === 'Regional Manager' ? '/app/regional/tickets-support' :
+    effectiveRole === 'Platform Admin' ? '/app/platform/tickets' :
     effectiveRole === 'Organization Admin' ? '/app/org/support' : '/app/support';
 
   const taskRoute =
-    effectiveRole === 'Sales Executive' ? '/app/executive/tasks' :
+    isCustomer ? '/app/dashboard?tab=activities' :
+    effectiveRole === 'Sales Executive' || effectiveRole === 'Business Development Executive' || effectiveRole === 'BDE' ? '/app/executive/tasks' :
     effectiveRole === 'Team Lead' ? '/app/team/tasks' :
-    effectiveRole === 'Organization Admin' ? '/app/org/tasks-workflows' : '/app/executive/tasks';
+    effectiveRole === 'Sales Manager' ? '/app/sales/followups' :
+    effectiveRole === 'Department Head' || effectiveRole === 'Department Manager' ? '/app/department/tasks' :
+    effectiveRole === 'Regional Manager' ? '/app/regional/operations' :
+    effectiveRole === 'Organization Admin' ? '/app/org/tasks-workflows' : '/app/projects';
 
   const userRoute =
     effectiveRole === 'Department Manager' || effectiveRole === 'Department Head' ? '/app/department/employees' :
     effectiveRole === 'Regional Manager' ? '/app/regional/workforce' :
+    effectiveRole === 'Sales Manager' ? '/app/sales/teams' :
+    effectiveRole === 'Team Lead' ? '/app/team/work-assignment' :
+    effectiveRole === 'Platform Admin' ? '/app/organizations' :
     '/app/org/workforce';
 
   const searchPattern = `%${q}%`;
@@ -115,7 +131,7 @@ searchRouter.get('/', async (req: Request, res: Response) => {
         ? `SELECT id, company, name, contact_person, email, phone, status, score, created_at 
            FROM leads 
            WHERE (organization_id = $1 OR tenant_id = $1)
-             AND (company ILIKE $2 OR name ILIKE $2 OR contact_person ILIKE $2 OR email ILIKE $2 OR phone ILIKE $2 OR status ILIKE $2)
+             AND (id ILIKE $2 OR company ILIKE $2 OR name ILIKE $2 OR contact_person ILIKE $2 OR email ILIKE $2 OR phone ILIKE $2 OR status ILIKE $2)
            ORDER BY created_at DESC 
            LIMIT $3`
         : `SELECT id, company, name, contact_person, email, phone, status, score, created_at 
@@ -178,7 +194,7 @@ searchRouter.get('/', async (req: Request, res: Response) => {
           ? `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
              FROM customers 
              WHERE (organization_id = $1 OR tenant_id = $1)
-               AND (name ILIKE $2 OR company ILIKE $2 OR email ILIKE $2 OR industry ILIKE $2 OR status ILIKE $2)
+               AND (id ILIKE $2 OR name ILIKE $2 OR company ILIKE $2 OR email ILIKE $2 OR phone ILIKE $2 OR industry ILIKE $2 OR status ILIKE $2)
              ORDER BY created_at DESC 
              LIMIT $3`
           : `SELECT id, name, company, email, phone, status, industry, arr, health_score, created_at 
@@ -223,7 +239,7 @@ searchRouter.get('/', async (req: Request, res: Response) => {
         ? `SELECT id, deal_number, title, customer_name, value, stage, status, risk_score, win_probability, created_at 
            FROM deals 
            WHERE (organization_id = $1 OR tenant_id = $1)
-             AND (title ILIKE $2 OR customer_name ILIKE $2 OR deal_number ILIKE $2 OR stage ILIKE $2)
+             AND (id ILIKE $2 OR title ILIKE $2 OR customer_name ILIKE $2 OR deal_number ILIKE $2 OR stage ILIKE $2)
            ORDER BY created_at DESC 
            LIMIT $3`
         : `SELECT id, deal_number, title, customer_name, value, stage, status, risk_score, win_probability, created_at 
@@ -332,7 +348,7 @@ searchRouter.get('/', async (req: Request, res: Response) => {
         ? `SELECT id, title, description, priority, status, assignee_name, due_date, related_entity, created_at 
            FROM tasks 
            WHERE (organization_id = $1 OR tenant_id = $1)
-             AND (title ILIKE $2 OR description ILIKE $2 OR assignee_name ILIKE $2 OR priority ILIKE $2 OR status ILIKE $2)
+             AND (id ILIKE $2 OR title ILIKE $2 OR description ILIKE $2 OR assignee_name ILIKE $2 OR related_entity ILIKE $2 OR priority ILIKE $2 OR status ILIKE $2)
            ORDER BY created_at DESC 
            LIMIT $3`
         : `SELECT id, title, description, priority, status, assignee_name, due_date, related_entity, created_at 
@@ -373,7 +389,7 @@ searchRouter.get('/', async (req: Request, res: Response) => {
         ? `SELECT id, name, email, role, department, region, status, created_at 
            FROM users 
            WHERE (organization_id = $1 OR tenant_id = $1)
-             AND (name ILIKE $2 OR email ILIKE $2 OR role ILIKE $2 OR department ILIKE $2)
+             AND (id ILIKE $2 OR name ILIKE $2 OR email ILIKE $2 OR role ILIKE $2 OR department ILIKE $2 OR region ILIKE $2)
            ORDER BY name ASC 
            LIMIT $3`
         : `SELECT id, name, email, role, department, region, status, created_at 

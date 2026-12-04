@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { searchApi, SearchApiResponse } from '../../services/searchApi';
+import { searchDashboardNavigation } from '../../services/navigationSearch';
+import { isCustomerRole } from '../../utils/roleUtils';
 import { useRecentSearches, RecentSearchItem } from '../../hooks/useRecentSearches';
 import { crmStorage, GlobalSearchResult } from '../../services/crmStorage';
 import {
@@ -20,7 +22,9 @@ import {
   Loader2,
   FileCheck,
   ExternalLink,
-  Trash2
+  Trash2,
+  Compass,
+  AlertCircle
 } from 'lucide-react';
 
 interface CompactGlobalSearchProps {
@@ -42,6 +46,8 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [searchResponse, setSearchResponse] = useState<SearchApiResponse | null>(null);
+  const [allCounts, setAllCounts] = useState<Record<string, number> | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [nlExplanation, setNlExplanation] = useState<string | null>(null);
 
   const { recentSearches, addSearch, removeSearch, clearAllSearches } = useRecentSearches();
@@ -152,13 +158,17 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
       const trimmed = q.trim();
       if (!trimmed) {
         setSearchResponse(null);
+        setAllCounts(null);
+        setSearchError(null);
         setNlExplanation(null);
         setIsLoading(false);
         return;
       }
 
       setIsLoading(true);
+      setSearchError(null);
       try {
+        const navMatches = category === 'ALL' ? searchDashboardNavigation(trimmed, currentUser?.role) : [];
         const resp = await searchApi.search(
           trimmed,
           category,
@@ -167,7 +177,25 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
           currentUser?.role,
           isPlatformAdmin
         );
-        setSearchResponse(resp);
+
+        const mergedResults = category === 'ALL' ? [...navMatches, ...(resp.results || [])] : (resp.results || []);
+        const mergedCounts = {
+          ...(resp.counts || {}),
+          ALL:
+            category === 'ALL'
+              ? (resp.counts?.ALL ?? (resp.results || []).length) + navMatches.length
+              : allCounts?.ALL ?? (resp.counts?.ALL ?? 0),
+        };
+        if (category === 'ALL') {
+          setAllCounts(mergedCounts);
+        }
+
+        setSearchResponse({
+          ...resp,
+          totalCount: mergedResults.length,
+          counts: mergedCounts,
+          results: mergedResults,
+        });
         setSelectedIndex(-1);
 
         // Check if query triggers natural language understanding
@@ -185,12 +213,24 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
       } catch (err: any) {
         if (err.name !== 'AbortError') {
           console.error('[CompactGlobalSearch] Search failed:', err);
+          const navMatches = category === 'ALL' ? searchDashboardNavigation(trimmed, currentUser?.role) : [];
+          if (navMatches.length > 0) {
+            setSearchResponse({
+              success: true,
+              query: trimmed,
+              totalCount: navMatches.length,
+              counts: { ALL: navMatches.length },
+              results: navMatches,
+            });
+          } else {
+            setSearchError('Search service temporarily unavailable. Please try again.');
+          }
         }
       } finally {
         setIsLoading(false);
       }
     },
-    [tenantId, currentUser?.role, isPlatformAdmin]
+    [tenantId, currentUser?.role, isPlatformAdmin, allCounts?.ALL]
   );
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -274,11 +314,13 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
   if (!isOpen) return null;
 
   const results = searchResponse?.results || [];
-  const counts = searchResponse?.counts || {};
+  const counts = (selectedCategory === 'ALL' ? searchResponse?.counts : allCounts || searchResponse?.counts) || {};
   const hasQuery = query.trim().length > 0;
 
   const getEntityIcon = (type: GlobalSearchResult['type']) => {
     switch (type) {
+      case 'NAVIGATION':
+        return <Compass className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />;
       case 'LEAD':
         return <UserCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />;
       case 'CUSTOMER':
@@ -298,6 +340,8 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
 
   const getEntityBadgeStyle = (type: GlobalSearchResult['type']) => {
     switch (type) {
+      case 'NAVIGATION':
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/40';
       case 'LEAD':
         return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/40';
       case 'CUSTOMER':
@@ -394,7 +438,7 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
               { id: 'TASK', label: 'Tasks', count: counts.TASK || 0 },
               { id: 'EMPLOYEE', label: 'Employees', count: counts.EMPLOYEE || 0 },
             ]
-              .filter(tab => tab.id === 'ALL' || (currentUser?.role === 'Customer' ? (tab.id === 'CUSTOMER' || tab.id === 'TICKET') : true))
+              .filter(tab => tab.id === 'ALL' || (isCustomerRole(currentUser?.role) ? (tab.id === 'CUSTOMER' || tab.id === 'TICKET') : true))
               .map(tab => (
                 <button
                   key={tab.id}
@@ -500,6 +544,12 @@ export const CompactGlobalSearch: React.FC<CompactGlobalSearchProps> = ({
           {/* 2. STATE B: Query entered -> Matching Results */}
           {hasQuery && (
             <div>
+              {searchError && (
+                <div className="mx-3 mb-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{searchError}</span>
+                </div>
+              )}
               {results.length === 0 && !isLoading ? (
                 <div className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                   <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
