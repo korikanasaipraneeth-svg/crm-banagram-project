@@ -962,7 +962,7 @@ export class ExecutiveService {
     const res = await pool.query(
       `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, owner_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [dealId, tenantId, tenantId, customerId, data.customerName || 'Unknown', data.title || 'New Deal', data.value || 0, data.stage || 'Discovery', userId]
+      [dealId, tenantId, tenantId, customerId, data.customerName || data.customer || 'Unknown', data.title || 'New Deal', Number(data.value) || 0, data.stage || 'Discovery', userId]
     );
     return res.rows[0];
   }
