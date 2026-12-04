@@ -32,6 +32,7 @@ export const TeamAIInsightsPage: React.FC = () => {
   const [insights, setInsights] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [executingKey, setExecutingKey] = useState<string | null>(null);
   const [liveSynced, setLiveSynced] = useState(false);
   
   // Chat UI states
@@ -88,6 +89,8 @@ export const TeamAIInsightsPage: React.FC = () => {
   };
 
   const handleAction = async (key: string) => {
+    if (executingKey) return;
+    setExecutingKey(key);
     try {
       if (key === 'rebalance_workload') {
         await teamApi.rebalanceWorkload();
@@ -107,6 +110,8 @@ export const TeamAIInsightsPage: React.FC = () => {
       }
     } catch (err) {
       setActionMsg('Error executing AI action. Please try again.');
+    } finally {
+      setExecutingKey(null);
     }
     setTimeout(() => setActionMsg(null), 4000);
   };
@@ -257,10 +262,12 @@ export const TeamAIInsightsPage: React.FC = () => {
                   variant="primary"
                   size="md"
                   onClick={() => handleAction(item.actionKey)}
+                  loading={executingKey === item.actionKey}
+                  disabled={executingKey === item.actionKey}
                   icon={<Sparkles className="w-4 h-4" />}
                   className="w-full md:w-auto shadow-md hover:shadow-lg transition-shadow"
                 >
-                  {item.actionLabel}
+                  {executingKey === item.actionKey ? 'Executing...' : item.actionLabel}
                 </Button>
               </div>
             </div>
