@@ -354,8 +354,25 @@ export const AppsLauncherPage: React.FC = () => {
                 >
                   <div className="relative">
                     {imagineWithout && REPLACED_TOOLS[app.id] && (
-                      <div className="pointer-events-none absolute -top-3.5 -right-3 z-20 px-2 py-0.5 rounded-full bg-rose-500/95 text-white text-[10px] font-bold tracking-tight shadow-md ring-2 ring-white/80 dark:ring-slate-900/80 whitespace-nowrap animate-in fade-in zoom-in-95 duration-200 -rotate-3">
-                        {REPLACED_TOOLS[app.id]}
+                      <div className="pointer-events-none absolute -top-7 -right-6 z-20 flex flex-col items-end animate-in fade-in zoom-in-95 duration-200">
+                        <span
+                          className="text-[13px] font-bold italic tracking-tight text-[#714B67] dark:text-purple-300 whitespace-nowrap -rotate-3 drop-shadow-sm"
+                          style={{ fontFamily: "'Caveat', 'Segoe Script', cursive, sans-serif" }}
+                        >
+                          {REPLACED_TOOLS[app.id]}
+                        </span>
+                        <svg
+                          className="w-6 h-5 text-[#714B67] dark:text-purple-300 -mt-0.5 mr-2"
+                          viewBox="0 0 28 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M22 3C18 10 12 14 5 18" />
+                          <path d="M9 19l-4.5-1 1.5-4.2" />
+                        </svg>
                       </div>
                     )}
                     <div
