@@ -1,0 +1,118 @@
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  LayoutGrid,
+  Handshake,
+  FileText,
+  FolderKanban,
+  UserCheck,
+} from 'lucide-react';
+
+interface AppMenuGroup {
+  id: string;
+  appName: string;
+  icon: React.ReactNode;
+  prefixes: string[];
+  links: Array<{ label: string; path: string }>;
+}
+
+const APP_MENUS: AppMenuGroup[] = [
+  {
+    id: 'crm',
+    appName: 'CRM',
+    icon: <Handshake className="w-3.5 h-3.5 text-cyan-500" />,
+    prefixes: ['/app/pipeline', '/app/leads', '/app/customers', '/app/customer-accounts', '/app/customer-360', '/app/workflows', '/app/performance'],
+    links: [
+      { label: 'Pipeline', path: '/app/pipeline' },
+      { label: 'Leads', path: '/app/leads' },
+      { label: 'Customers', path: '/app/customers' },
+      { label: 'Automation', path: '/app/workflows' },
+      { label: 'Reporting', path: '/app/performance' },
+    ],
+  },
+  {
+    id: 'sales',
+    appName: 'Sales & Accounting',
+    icon: <FileText className="w-3.5 h-3.5 text-orange-500" />,
+    prefixes: ['/app/quotations', '/app/products', '/app/orders', '/app/inventory'],
+    links: [
+      { label: 'Quotations', path: '/app/quotations' },
+      { label: 'Products', path: '/app/products' },
+      { label: 'Orders & Invoices', path: '/app/orders' },
+      { label: 'Inventory', path: '/app/inventory' },
+    ],
+  },
+  {
+    id: 'operations',
+    appName: 'Operations',
+    icon: <FolderKanban className="w-3.5 h-3.5 text-sky-500" />,
+    prefixes: ['/app/projects', '/app/calendar', '/app/support', '/app/documents', '/app/communications'],
+    links: [
+      { label: 'Projects', path: '/app/projects' },
+      { label: 'Calendar', path: '/app/calendar' },
+      { label: 'Helpdesk', path: '/app/support' },
+      { label: 'Documents', path: '/app/documents' },
+      { label: 'Discuss', path: '/app/communications' },
+    ],
+  },
+  {
+    id: 'workspace',
+    appName: 'Workspace & HR',
+    icon: <UserCheck className="w-3.5 h-3.5 text-fuchsia-500" />,
+    prefixes: ['/app/employees', '/app/dashboard', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
+    links: [
+      { label: 'Employees', path: '/app/employees' },
+      { label: 'Dashboard', path: '/app/dashboard' },
+      { label: 'AI Studio', path: '/app/ai-command-center' },
+    ],
+  },
+];
+
+export const OdooAppMenuBar: React.FC = () => {
+  const location = useLocation();
+  const activeGroup = APP_MENUS.find((g) =>
+    g.prefixes.some((p) => location.pathname.startsWith(p))
+  );
+
+  if (!activeGroup) return null;
+
+  return (
+    <nav
+      aria-label={`${activeGroup.appName} module navigation`}
+      className="h-10 border-b border-slate-200/80 dark:border-border-dark bg-slate-50/90 dark:bg-[#0B1628]/90 px-3 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto shrink-0 text-xs"
+    >
+      <div className="flex items-center gap-4 min-w-0">
+        <div className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-white shrink-0 pr-3 border-r border-slate-200 dark:border-slate-700">
+          {activeGroup.icon}
+          <span>{activeGroup.appName}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          {activeGroup.links.map((item) => {
+            const isActive = location.pathname.startsWith(item.path);
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`px-2.5 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-300 font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <Link
+        to="/app/apps"
+        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-brand-blue dark:text-slate-400 dark:hover:text-cyan-400 shrink-0"
+      >
+        <LayoutGrid className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">All Apps</span>
+      </Link>
+    </nav>
+  );
+};

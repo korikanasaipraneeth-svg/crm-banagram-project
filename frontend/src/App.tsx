@@ -44,6 +44,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 
 // Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
+const OdooAppMenuBar = lazyWithRetry(() => import('./components/navigation/OdooAppMenuBar').then(m => ({ default: m.OdooAppMenuBar })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 
@@ -56,7 +57,6 @@ const DashboardDispatcher = lazyWithRetry(() => import('./pages/dashboards/Dashb
 const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
 const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
 const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
-const Customer360Page = React.lazy(() => import('./pages/modules/Customer360Page').then(m => ({ default: m.Customer360Page })));
 const PipelinePage = React.lazy(() => import('./pages/modules/PipelinePage').then(m => ({ default: m.PipelinePage })));
 const ProductsPage = React.lazy(() => import('./pages/modules/ProductsPage').then(m => ({ default: m.ProductsPage })));
 const QuotationsProposalsPage = React.lazy(() => import('./pages/modules/QuotationsProposalsPage').then(m => ({ default: m.QuotationsProposalsPage })));
@@ -358,10 +358,11 @@ const AppLayout: React.FC = () => {
 
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <TopNavbar 
-          onOpenNLQuery={() => setIsNLQueryOpen(true)} 
+        <TopNavbar
+          onOpenNLQuery={() => setIsNLQueryOpen(true)}
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
+        {!isOdooHome && <OdooAppMenuBar />}
         <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isOdooHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
           <ErrorBoundary>
             <Outlet />
