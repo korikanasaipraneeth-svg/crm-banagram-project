@@ -4,7 +4,6 @@ import { Button } from './Button';
 import { Badge } from './Badge';
 import { orgAdminApi } from '../../services/orgAdminApi';
 import { departmentApi } from '../../services/departmentApi';
-import { crmStorage } from '../../services/crmStorage';
 import { useAuth } from '../../context/AuthContext';
 
 interface EmployeeCreateModalProps {
@@ -94,27 +93,10 @@ export const EmployeeCreateModal: React.FC<EmployeeCreateModalProps> = ({
       let resultUser: any = null;
 
       if (createdFrom === 'department') {
-        const res = await departmentApi.createEmployee(payload, department, tenantId);
-        resultUser = res.data;
+        await departmentApi.createEmployee(payload, department, tenantId);
       } else {
-        const res = await orgAdminApi.createUser(payload, tenantId);
-        resultUser = res.data;
+        await orgAdminApi.createUser(payload, tenantId);
       }
-
-      // Also store in client-side storage so offline / local session login works
-      crmStorage.saveUser({
-        id: resultUser.id || `usr-${Date.now()}`,
-        name: `${firstName} ${lastName}`.trim(),
-        email: email.trim().toLowerCase(),
-        role: role as any,
-        organizationId: tenantId,
-        organizationName: currentUser?.organizationName || 'Enterprise Organization',
-        department: department,
-        departmentName: department,
-        regionName: region,
-        status: 'ACTIVE',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      });
 
       setCreatedSuccess({
         email: email.trim().toLowerCase(),
