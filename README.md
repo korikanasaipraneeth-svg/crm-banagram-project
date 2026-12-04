@@ -245,6 +245,15 @@ node scripts/scan_application_full_audit.mjs
 
 ---
 
+## 🛠️ Recent Stability & Pipeline Fixes
+
+- **Explainable AI Lead Score Modal (`LeadScoreModal.tsx` & `BDEDashboard.tsx`)**: Added null/undefined guards for `aiFactors`, `aiScore`, `aiConfidence`, and `aiScoreRationale` so inspecting leads without pre-computed AI factors renders cleanly without runtime errors.
+- **Role-Based Route Access (`App.tsx`)**: Added `Business Development Executive` to the `Intelligence & Performance` (`/app/ai-command-center`, `/app/ai-agents`, `/app/rag-knowledge`, `/app/performance`) and `Finance & Proposals` (`/app/quotations`, `/app/orders`) route guards.
+- **Executive Deal Pipeline Sync (`ExecutiveService.ts`)**: Updated `createDeal` to safely persist to PostgreSQL when online, update `memoryExecDeals`, and emit `executiveEventEmitter` updates; made `getPipeline` stage matching case-insensitive.
+- **Customer 360° Profile (`ExecutiveCustomersPage.tsx`)**: Added optional chaining and fallback values for `selected360.customer` fields to prevent rendering crashes.
+
+---
+
 ## 📄 License & Team
 
 Developed and maintained by the **TENANTHRX Enterprise Architecture Team**.  
