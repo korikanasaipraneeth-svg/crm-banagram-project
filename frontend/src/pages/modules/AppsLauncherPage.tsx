@@ -296,7 +296,7 @@ export const AppsLauncherPage: React.FC = () => {
   }, [currentUser?.role, query, manageMode, appState]);
 
   return (
-    <div className="relative min-h-full flex flex-col items-center justify-center py-12 px-4 overflow-hidden bg-gradient-to-br from-slate-50 via-sky-50/80 to-indigo-50/70 dark:from-[#0f172a] dark:via-[#111827] dark:to-[#0c1322] text-slate-900 dark:text-white">
+    <div className="relative min-h-full w-full flex flex-col items-stretch justify-center p-3 sm:p-5 overflow-hidden bg-gradient-to-br from-slate-50 via-sky-50/80 to-indigo-50/70 dark:from-[#0f172a] dark:via-[#111827] dark:to-[#0c1322] text-slate-900 dark:text-white">
       {/* Ambient Optical Wallpaper Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-cyan-400/20 dark:bg-cyan-500/20 blur-[120px]" />
@@ -305,7 +305,7 @@ export const AppsLauncherPage: React.FC = () => {
       </div>
 
       {/* Frosted Glass Container */}
-      <div className="relative z-10 w-full max-w-5xl rounded-3xl border border-white/80 dark:border-white/15 bg-white/65 dark:bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_80px_-16px_rgba(0,0,0,0.6)] p-6 sm:p-10 space-y-10">
+      <div className="relative z-10 w-full max-w-[1400px] mx-auto flex-1 flex flex-col justify-between rounded-3xl border border-white/80 dark:border-white/15 bg-white/65 dark:bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_80px_-16px_rgba(0,0,0,0.6)] p-6 sm:p-10 space-y-8">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
           <div className="relative w-full max-w-md">
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-300/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
