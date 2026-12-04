@@ -261,7 +261,7 @@ export const CustomerAccountListPage: React.FC = () => {
       {/* Bento Metric Cards (110 - 140px) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Accounts */}
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
             <span>Total Customer Accounts</span>
             <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-brand-blue dark:text-cyan-400">
@@ -278,7 +278,7 @@ export const CustomerAccountListPage: React.FC = () => {
         </div>
 
         {/* Total ARR */}
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
             <span>Customer Total ARR</span>
             <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
@@ -297,7 +297,7 @@ export const CustomerAccountListPage: React.FC = () => {
         </div>
 
         {/* Average Health Score */}
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
             <span>Average Health Index</span>
             <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
@@ -320,7 +320,7 @@ export const CustomerAccountListPage: React.FC = () => {
         </div>
 
         {/* Accounts Needing Attention */}
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-sm flex flex-col justify-between h-[125px]">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
             <span>Attention / At Risk</span>
             <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
@@ -340,7 +340,7 @@ export const CustomerAccountListPage: React.FC = () => {
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-4 shadow-sm space-y-3">
+      <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Search bar */}
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
@@ -397,7 +397,7 @@ export const CustomerAccountListPage: React.FC = () => {
 
       {/* Accounts Directory Grid / Table */}
       {isLoading ? (
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-12 text-center">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-12 text-center">
           <div className="w-8 h-8 border-3 border-brand-blue border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-3 font-medium">Loading customer accounts...</p>
         </div>
@@ -410,7 +410,7 @@ export const CustomerAccountListPage: React.FC = () => {
           </Button>
         </div>
       ) : filteredAccounts.length === 0 ? (
-        <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-12 text-center">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-12 text-center">
           <Building2 className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">No customer accounts found</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
@@ -434,7 +434,7 @@ export const CustomerAccountListPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredAccounts.map((account) => {
             const healthColor =
               account.healthStatus === 'HEALTHY'
@@ -447,7 +447,7 @@ export const CustomerAccountListPage: React.FC = () => {
               <div
                 key={account.id}
                 onClick={() => navigate(`/app/customer-accounts/${account.id}`)}
-                className="group cursor-pointer bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark hover:border-brand-blue/50 dark:hover:border-cyan-500/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="group cursor-pointer bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 hover:border-brand-blue/50 dark:hover:border-cyan-500/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
                   {/* Top row: Avatar + Name + Health Badge */}
@@ -525,7 +525,7 @@ export const CustomerAccountListPage: React.FC = () => {
                 <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs">
                   <div className="text-slate-500 dark:text-slate-400">
                     <span className="text-slate-400">Owner:</span>{' '}
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">{account.ownerName}</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{account.ownerName || 'Unassigned'}</span>
                   </div>
 
                   <div className="text-brand-blue dark:text-cyan-400 font-bold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
@@ -542,7 +542,7 @@ export const CustomerAccountListPage: React.FC = () => {
       {/* Create Customer Account Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative my-8">
+          <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative my-8">
             <button
               onClick={() => setIsCreateModalOpen(false)}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
@@ -562,7 +562,7 @@ export const CustomerAccountListPage: React.FC = () => {
             </p>
 
             <form onSubmit={handleCreateAccount} className="space-y-4 mt-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Organization Name *
