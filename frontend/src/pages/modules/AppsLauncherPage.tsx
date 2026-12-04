@@ -22,6 +22,7 @@ import {
   UserCheck,
   PackageCheck,
   ShoppingCart,
+  Clock,
 } from 'lucide-react';
 
 interface AppTile {
@@ -108,6 +109,14 @@ const APP_TILES: AppTile[] = [
     path: '/app/projects',
     gradient: 'from-sky-500 to-indigo-600',
     icon: <FolderKanban className="w-8 h-8 text-white" />,
+  },
+  {
+    id: 'timesheets',
+    name: 'Timesheets',
+    subtitle: 'Hours & Attendance',
+    path: '/app/timesheets',
+    gradient: 'from-cyan-500 to-sky-600',
+    icon: <Clock className="w-8 h-8 text-white" />,
   },
   {
     id: 'helpdesk',

@@ -42,7 +42,8 @@ import {
   CheckCircle2,
   RefreshCw,
   LayoutGrid,
-  FolderKanban
+  FolderKanban,
+  Clock
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -87,6 +88,11 @@ export const RoleSidebar: React.FC = () => {
           name: 'Employees (HR)',
           path: '/app/employees',
           icon: <UserCheck className="w-4 h-4 text-fuchsia-500" />,
+        },
+        {
+          name: 'Timesheets',
+          path: '/app/timesheets',
+          icon: <Clock className="w-4 h-4 text-cyan-500" />,
         },
         {
           name: 'Inventory & Stock',
