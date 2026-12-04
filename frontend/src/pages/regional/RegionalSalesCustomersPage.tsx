@@ -512,15 +512,15 @@ export const RegionalSalesCustomersPage: React.FC = () => {
                       <span className="block text-[11px] text-slate-400 font-normal">{c.domain}</span>
                     </td>
                     <td className="py-3">
-                      <Badge variant="gold" size="sm">{c.tier}</Badge>
+                      <Badge variant="gold" size="sm">{c.tier || 'Standard'}</Badge>
                     </td>
-                    <td className="py-3 text-slate-600 dark:text-slate-300">{c.branch}</td>
+                    <td className="py-3 text-slate-600 dark:text-slate-300">{c.branch || 'Regional'}</td>
                     <td className="py-3 font-bold text-brand-blue dark:text-cyan-400 font-mono">
-                      ${c.arr.toLocaleString()}
+                      ${Number(c.arr ?? c.annualRevenue ?? 0).toLocaleString()}
                     </td>
                     <td className="py-3 text-slate-600 dark:text-slate-300">
-                      {c.contactPerson}
-                      <span className="block text-[10px] text-slate-400">{c.email}</span>
+                      {c.contactPerson || '—'}
+                      <span className="block text-[10px] text-slate-400">{c.email || ''}</span>
                     </td>
                     <td className="py-3 text-right">
                       <button
