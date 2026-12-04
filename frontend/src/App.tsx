@@ -72,6 +72,7 @@ const AuditLogsPage = React.lazy(() => import('./pages/modules/AuditLogsPage').t
 const PerformancePage = React.lazy(() => import('./pages/modules/PerformancePage').then(m => ({ default: m.PerformancePage })));
 const AppsLauncherPage = React.lazy(() => import('./pages/modules/AppsLauncherPage').then(m => ({ default: m.AppsLauncherPage })));
 const ProjectsPage = React.lazy(() => import('./pages/modules/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
+const CalendarPage = React.lazy(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -450,6 +451,7 @@ export const App: React.FC = () => {
           <Route path="products" element={<ProductsPage />} />
           <Route path="support" element={<SupportPage />} />
           <Route path="projects" element={<ProjectsPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>

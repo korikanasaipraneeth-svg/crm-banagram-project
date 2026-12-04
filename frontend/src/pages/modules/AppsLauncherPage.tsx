@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Settings,
   Search,
+  Calendar,
 } from 'lucide-react';
 
 interface AppTile {
@@ -96,6 +97,14 @@ const APP_TILES: AppTile[] = [
     path: '/app/support',
     gradient: 'from-emerald-500 to-teal-600',
     icon: <LifeBuoy className="w-8 h-8 text-white" />,
+  },
+  {
+    id: 'calendar',
+    name: 'Calendar',
+    subtitle: 'Meetings & Schedule',
+    path: '/app/calendar',
+    gradient: 'from-rose-500 to-orange-500',
+    icon: <Calendar className="w-8 h-8 text-white" />,
   },
   {
     id: 'discuss',
