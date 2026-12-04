@@ -338,7 +338,7 @@ export const TeamLeadsOppsPage: React.FC = () => {
                       ${(lead.estimatedValue || 0).toLocaleString()}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleViewLead(lead)}
                           className="p-2 rounded-lg text-slate-400 hover:text-brand-blue hover:bg-brand-blue/10 transition-colors"
@@ -416,7 +416,7 @@ export const TeamLeadsOppsPage: React.FC = () => {
                 </div>
               </div>
               
-              <div className="pt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="pt-2">
                  <Button variant="outline" size="sm" className="w-full" onClick={() => handleViewDeal(deal)}>
                    View Deal Details
                  </Button>
