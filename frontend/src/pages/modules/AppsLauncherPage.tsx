@@ -241,8 +241,11 @@ export const AppsLauncherPage: React.FC = () => {
     employees: 'BambooHR',
     automation: 'Zapier',
     dashboards: 'Tableau',
-    'ai-command-center': 'Custom AI Stack',
+    'ai-command-center': 'Custom AI',
+    'ai-studio': 'Custom AI',
+    ai: 'Custom AI',
     reporting: 'Power BI',
+    reports: 'Power BI',
     settings: 'Okta Admin',
   };
 
@@ -359,24 +362,24 @@ export const AppsLauncherPage: React.FC = () => {
                 >
                   <div className="relative">
                     {imagineWithout && REPLACED_TOOLS[app.id] && (
-                      <div className="pointer-events-none absolute -top-8 -right-5 z-20 flex flex-col items-end animate-in fade-in zoom-in-95 duration-200">
+                      <div className="pointer-events-none absolute -top-10 -right-8 z-20 flex flex-col items-end animate-in fade-in zoom-in-95 duration-200">
                         <span
-                          className="text-[13px] font-bold italic tracking-tight text-[#714B67] dark:text-purple-300 whitespace-nowrap -rotate-3"
+                          className="text-[16px] font-bold italic tracking-tight text-[#714B67] dark:text-purple-300 whitespace-nowrap -rotate-6 leading-none"
                           style={{ fontFamily: "'Caveat', 'Segoe Script', cursive, sans-serif" }}
                         >
                           {REPLACED_TOOLS[app.id]}
                         </span>
                         <svg
-                          className="w-5 h-4 text-[#714B67] dark:text-purple-300 -mt-0.5 mr-3"
-                          viewBox="0 0 28 24"
+                          className="w-9 h-7 text-[#714B67] dark:text-purple-300 -mt-0.5 mr-4"
+                          viewBox="0 0 36 28"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <path d="M5 18C12 14 18 10 22 3" />
-                          <path d="M17.5 3.5L22 3l-.5 4.5" />
+                          <path d="M4 24C12 20 22 14 30 4" />
+                          <path d="M23.5 4.8L30 4l-.8 6.5" />
                         </svg>
                       </div>
                     )}
