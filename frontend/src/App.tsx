@@ -71,6 +71,9 @@ const RAGKnowledgePage = React.lazy(() => import('./pages/modules/RAGKnowledgePa
 const WorkflowsPage = React.lazy(() => import('./pages/modules/WorkflowsPage').then(m => ({ default: m.WorkflowsPage })));
 const AuditLogsPage = React.lazy(() => import('./pages/modules/AuditLogsPage').then(m => ({ default: m.AuditLogsPage })));
 const PerformancePage = React.lazy(() => import('./pages/modules/PerformancePage').then(m => ({ default: m.PerformancePage })));
+const AppsLauncherPage = React.lazy(() => import('./pages/modules/AppsLauncherPage').then(m => ({ default: m.AppsLauncherPage })));
+const ProjectsPage = React.lazy(() => import('./pages/modules/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
+const CalendarPage = React.lazy(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -438,6 +441,7 @@ export const App: React.FC = () => {
         }
       >
         <Route index element={<Navigate to="/app/dashboard" replace />} />
+        <Route path="apps" element={<AppsLauncherPage />} />
         <Route path="dashboard" element={<DashboardDispatcher />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="unauthorized" element={<AccessRestricted />} />
@@ -460,6 +464,8 @@ export const App: React.FC = () => {
           <Route path="pipeline" element={<PipelinePage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="support" element={<SupportPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>

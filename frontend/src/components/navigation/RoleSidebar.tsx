@@ -40,7 +40,9 @@ import {
   Calendar,
   Scale,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  LayoutGrid,
+  FolderKanban
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -62,9 +64,24 @@ export const RoleSidebar: React.FC = () => {
       title: 'Overview',
       items: [
         {
+          name: 'Workspace Apps',
+          path: '/app/apps',
+          icon: <LayoutGrid className="w-4 h-4 text-brand-blue" />,
+        },
+        {
           name: 'Dashboard',
           path: '/app/dashboard',
           icon: <LayoutDashboard className="w-4 h-4" />,
+        },
+        {
+          name: 'Projects & Tasks',
+          path: '/app/projects',
+          icon: <FolderKanban className="w-4 h-4 text-sky-500" />,
+        },
+        {
+          name: 'Calendar',
+          path: '/app/calendar',
+          icon: <Calendar className="w-4 h-4 text-rose-500" />,
         },
         {
           name: 'AI Command Center',

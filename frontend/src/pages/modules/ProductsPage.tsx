@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { orgAdminApi } from '../../services/orgAdminApi';
-import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import {
   Boxes,
@@ -95,19 +94,24 @@ export const ProductsPage: React.FC = () => {
     setIsLoading(true);
     setErrorMsg('');
     try {
-      const localProds = crmStorage.getProducts(tenantId, isPlatformAdmin);
-      const mapped: ProductItem[] = localProds.map(p => ({
+      const res = await fetch('/api/v1/products', { headers: authApi.getAuthHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Failed to load products.');
+      }
+      const rows = Array.isArray(data.data) ? data.data : [];
+      const mapped: ProductItem[] = rows.map((p: any) => ({
         id: p.id,
         name: p.name,
-        category: p.category,
-        sku: p.sku,
-        price: p.price,
-        billingPeriod: p.billingPeriod || 'Monthly',
-        status: p.status,
+        category: p.category || 'SaaS Subscriptions',
+        sku: p.sku || '',
+        price: Number(p.price || 0),
+        billingPeriod: p.billingPeriod || p.billing_period || 'Monthly',
+        status: p.status || 'ACTIVE',
         stock: p.stock || 'Available',
         description: p.description,
-        imageUrl: p.imageUrl || PRESET_IMAGES[0].url,
-        features: p.features || []
+        imageUrl: p.imageUrl || p.image_url || PRESET_IMAGES[0].url,
+        features: Array.isArray(p.features) ? p.features : [],
       }));
       setProducts(mapped);
     } catch (err: any) {
@@ -157,7 +161,7 @@ export const ProductsPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const features = formData.featuresText
@@ -165,9 +169,8 @@ export const ProductsPage: React.FC = () => {
         .map(f => f.trim())
         .filter(Boolean);
 
-      const productPayload: Product = {
-        id: editingProduct ? editingProduct.id : `prod-${Date.now()}`,
-        tenantId,
+      const productPayload = {
+        organizationId: tenantId,
         name: formData.name,
         sku: formData.sku,
         category: formData.category,
@@ -183,7 +186,17 @@ export const ProductsPage: React.FC = () => {
         tax: 18,
       };
 
-      crmStorage.saveProduct(productPayload, tenantId);
+      const url = editingProduct ? `/api/v1/products/${encodeURIComponent(editingProduct.id)}` : '/api/v1/products';
+      const method = editingProduct ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify(productPayload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || data.error || 'Failed to save product.');
+      }
 
       if (editingProduct) {
         showToast(`Product "${formData.name}" successfully updated & launched!`);
@@ -192,7 +205,7 @@ export const ProductsPage: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      loadProducts();
+      await loadProducts();
     } catch (err: any) {
       showToast(`Error: ${err.message}`);
     }

@@ -17,7 +17,8 @@ import {
   Check,
   Command,
   Menu,
-  ArrowLeft
+  ArrowLeft,
+  LayoutGrid
 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCRMRealtime } from '../../services/realtimeClient';
@@ -90,6 +91,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           title="Toggle Navigation Sidebar"
         >
           <Menu className="w-5 h-5" />
+        </button>
+
+        {/* Odoo-style 9-dot App Switcher */}
+        <button
+          type="button"
+          onClick={() => navigate('/app/apps')}
+          className={`p-1.5 sm:p-2 mr-1 rounded-lg transition-colors focus:outline-none shrink-0 ${
+            location.pathname === '/app/apps'
+              ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-400'
+              : 'text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated'
+          }`}
+          aria-label="Open Workspace Apps Launcher"
+          title="Workspace Apps"
+        >
+          <LayoutGrid className="w-5 h-5" />
         </button>
 
         {/* Page-to-Page Back Navigation Button */}

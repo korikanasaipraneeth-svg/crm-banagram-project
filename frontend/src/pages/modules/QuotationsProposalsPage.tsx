@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
 import { realtimeClient } from '../../services/realtimeClient';
 import { quotationsApi } from '../../services/phase2Api';
 import { Quotation } from '../../types/crm';
@@ -21,27 +20,44 @@ import {
   Building2,
   ArrowRight,
   MessageSquare,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 
+interface QuoteLineDraft {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  discountPct: number;
+  taxPct: number;
+}
+
+const emptyLine = (): QuoteLineDraft => ({
+  productId: '',
+  productName: '',
+  quantity: 1,
+  unitPrice: 0,
+  discountPct: 0,
+  taxPct: 18,
+});
+
 export const QuotationsProposalsPage: React.FC = () => {
-  const { tenantId, isPlatformAdmin } = useAuth();
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [proposals, setProposals] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
-  const customers = crmStorage.getCustomers(tenantId, isPlatformAdmin);
-  const products = crmStorage.getProducts(tenantId, isPlatformAdmin);
-  const legacyQuotes = crmStorage.getQuotations(tenantId, isPlatformAdmin);
 
   // New Quote Modal State
   const [newQuoteModal, setNewQuoteModal] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState('');
-  const [quantity, setQuantity] = useState(1);
-  const [discountPct, setDiscountPct] = useState(10);
+  const [quoteLines, setQuoteLines] = useState<QuoteLineDraft[]>([emptyLine()]);
   const [validityDays, setValidityDays] = useState(30);
+  const [quoteTerms, setQuoteTerms] = useState(
+    'Standard enterprise terms: payment net 30 days. Dedicated support engineer included.'
+  );
 
   // Edit Discount Modal State
   const [editDiscountQuote, setEditDiscountQuote] = useState<Quotation | null>(null);
@@ -52,9 +68,16 @@ export const QuotationsProposalsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [qRes, pRes] = await Promise.all([quotationsApi.list(), quotationsApi.listProposals()]);
+      const [qRes, pRes, cRes, prodRes] = await Promise.all([
+        quotationsApi.list(),
+        quotationsApi.listProposals(),
+        fetch('/api/v1/customers', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/v1/products', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
+      ]);
       setQuotations(qRes.data || []);
       setProposals(pRes.data || []);
+      setCustomers(Array.isArray(cRes?.data) ? cRes.data : []);
+      setProducts(Array.isArray(prodRes?.data) ? prodRes.data : []);
     } catch (err: any) {
       setError(err?.message || 'Failed to load quotations from server.');
     } finally {
@@ -121,80 +144,70 @@ export const QuotationsProposalsPage: React.FC = () => {
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     const cust = customers.find(c => c.id === selectedCustomerId);
-    const prod = products.find(p => p.id === selectedProductId);
-    if (!cust || !prod) return;
+    const validLines = quoteLines.filter(l => l.productName.trim() && l.quantity > 0);
+    if (!cust || validLines.length === 0) return;
 
     setError(null);
     try {
       const created = await quotationsApi.create({
         customerId: cust.id,
-        customerName: cust.company,
-        discountPct,
-        taxPct: 18,
+        customerName: cust.company || cust.name,
+        discountPct: validLines[0].discountPct,
+        taxPct: validLines[0].taxPct,
         validityDate: new Date(Date.now() + validityDays * 24 * 3600 * 1000).toISOString().split('T')[0],
         status: 'SENT',
-        terms: 'Standard enterprise terms: payment net 30 days. Dedicated support engineer included.',
-        items: [
-          {
-            productId: prod.id,
-            productName: prod.name,
-            quantity,
-            unitPrice: prod.price,
-            discountPct,
-            taxPct: 18,
-          },
-        ],
+        terms: quoteTerms,
+        items: validLines.map(l => ({
+          productId: l.productId || undefined,
+          productName: l.productName,
+          quantity: Number(l.quantity),
+          unitPrice: Number(l.unitPrice),
+          discountPct: Number(l.discountPct),
+          taxPct: Number(l.taxPct),
+        })),
       });
 
       await quotationsApi.createProposal({
         quotationId: created.data.id,
         customerId: cust.id,
-        customerName: cust.company,
-        proposedSolution: `Enterprise deployment of ${prod.name} with isolated tenant partition.`,
+        customerName: cust.company || cust.name,
+        proposedSolution: `Enterprise deployment of ${validLines.map(l => l.productName).join(', ')} with isolated tenant partition.`,
         deliveryTimeline: '2-4 weeks phased rollout.',
         pricingTotal: created.data.finalAmount,
         status: 'SENT',
       });
 
       await refreshData();
+      setQuoteLines([emptyLine()]);
+      setSelectedCustomerId('');
       setNewQuoteModal(false);
     } catch (err: any) {
       setError(err?.message || 'Failed to create quotation.');
     }
   };
 
-  const handleImportLegacy = async () => {
-    if (legacyQuotes.length === 0 || importing) return;
-    setImporting(true);
+  const handleConfirmOrder = async (quote: Quotation) => {
     setError(null);
     try {
-      const payload = legacyQuotes.map((q) => ({
-        id: q.id,
-        opportunityId: q.opportunityId,
-        customerId: q.customerId,
-        customerName: q.customerName,
-        discountPct: q.subtotal > 0 ? Math.round((q.discountAmount / q.subtotal) * 100) : 0,
-        taxPct: 18,
-        validityDate: q.validityDate,
-        status: q.status,
-        terms: q.terms,
-        items: (q.items || []).map((it) => ({
-          productId: it.productId,
-          productName: it.productName,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          discountPct: it.discount,
-          taxPct: it.tax,
-        })),
-      }));
-      await quotationsApi.importLegacy(payload);
+      await quotationsApi.update(quote.id, { status: 'ACCEPTED' });
       await refreshData();
     } catch (err: any) {
-      setError(err?.message || 'Failed to import legacy quotations.');
-    } finally {
-      setImporting(false);
+      setError(err?.message || 'Failed to confirm quotation.');
     }
   };
+
+  const draftTotals = quoteLines.reduce(
+    (acc, l) => {
+      const raw = (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0);
+      const afterDisc = raw * (1 - (Number(l.discountPct) || 0) / 100);
+      const tax = afterDisc * ((Number(l.taxPct) || 0) / 100);
+      acc.untaxed += afterDisc;
+      acc.tax += tax;
+      acc.total += afterDisc + tax;
+      return acc;
+    },
+    { untaxed: 0, tax: 0, total: 0 }
+  );
 
   return (
     <div className="space-y-6 text-left">
@@ -209,16 +222,6 @@ export const QuotationsProposalsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {legacyQuotes.length > 0 && quotations.length === 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleImportLegacy}
-              disabled={importing}
-            >
-              {importing ? 'Importing...' : `Import Local Quotes (${legacyQuotes.length})`}
-            </Button>
-          )}
           <ExportButtons
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
@@ -315,6 +318,16 @@ export const QuotationsProposalsPage: React.FC = () => {
                   >
                     Chatter &amp; Tasks
                   </Button>
+                  {quote.status !== 'ACCEPTED' && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleConfirmOrder(quote)}
+                      icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                    >
+                      Confirm Order
+                    </Button>
+                  )}
                   <div className="text-right">
                     <span className="text-[11px] text-slate-400 block">Total Final Investment (Incl. Tax):</span>
                     <span className="text-xl font-extrabold font-heading text-brand-blue dark:text-cyan-400">
@@ -350,62 +363,25 @@ export const QuotationsProposalsPage: React.FC = () => {
       {/* New Quotation Modal */}
       {newQuoteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl text-xs space-y-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl text-xs space-y-4">
             <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
-              Create Enterprise Quotation & Proposal
+              Create Enterprise Quotation &amp; Proposal
             </h3>
-            <form onSubmit={handleCreateQuotation} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Select Customer Account *</label>
-                <select
-                  required
-                  value={selectedCustomerId}
-                  onChange={e => setSelectedCustomerId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                >
-                  <option value="">-- Choose Customer --</option>
-                  {(customers || []).map(c => (
-                    <option key={c.id} value={c.id}>{c.company} ({c.name})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Select Product SKU *</label>
-                <select
-                  required
-                  value={selectedProductId}
-                  onChange={e => setSelectedProductId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                >
-                  <option value="">-- Choose Product SKU --</option>
-                  {products.map(p => (
-                    <option key={p.id} value={p.id}>{p.name} — ${p.price.toLocaleString()}/yr</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
+            <form onSubmit={handleCreateQuotation} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Quantity</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={quantity}
-                    onChange={e => setQuantity(parseInt(e.target.value) || 1)}
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Select Customer Account *</label>
+                  <select
+                    required
+                    value={selectedCustomerId}
+                    onChange={e => setSelectedCustomerId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Discount %</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={discountPct}
-                    onChange={e => setDiscountPct(parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                  />
+                  >
+                    <option value="">-- Choose Customer --</option>
+                    {customers.map(c => (
+                      <option key={c.id} value={c.id}>{c.company || c.name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Validity (Days)</label>
@@ -419,12 +395,134 @@ export const QuotationsProposalsPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Order Lines *</span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Plus className="w-3 h-3" />}
+                    onClick={() => setQuoteLines(prev => [...prev, emptyLine()])}
+                  >
+                    Add Line
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {quoteLines.map((line, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-end p-2.5 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50/70 dark:bg-surface-dark-subtle/40">
+                      <div className="col-span-12 sm:col-span-4">
+                        <label className="text-[10px] font-semibold text-slate-500 block mb-1">Product *</label>
+                        <select
+                          required
+                          value={line.productId}
+                          onChange={e => {
+                            const prod = products.find(p => p.id === e.target.value);
+                            setQuoteLines(prev =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? {
+                                      ...item,
+                                      productId: e.target.value,
+                                      productName: prod?.name || '',
+                                      unitPrice: Number(prod?.price || 0),
+                                    }
+                                  : item
+                              )
+                            );
+                          }}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-xs"
+                        >
+                          <option value="">-- Select Product --</option>
+                          {products.map(p => (
+                            <option key={p.id} value={p.id}>{p.name} (${Number(p.price || 0).toLocaleString()})</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="col-span-3 sm:col-span-2">
+                        <label className="text-[10px] font-semibold text-slate-500 block mb-1">Qty</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={line.quantity}
+                          onChange={e => setQuoteLines(prev => prev.map((it, i) => i === idx ? { ...it, quantity: Number(e.target.value) || 1 } : it))}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-xs"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-2">
+                        <label className="text-[10px] font-semibold text-slate-500 block mb-1">Price ($)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={line.unitPrice}
+                          onChange={e => setQuoteLines(prev => prev.map((it, i) => i === idx ? { ...it, unitPrice: Number(e.target.value) || 0 } : it))}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-xs"
+                        />
+                      </div>
+                      <div className="col-span-3 sm:col-span-2">
+                        <label className="text-[10px] font-semibold text-slate-500 block mb-1">Disc %</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={line.discountPct}
+                          onChange={e => setQuoteLines(prev => prev.map((it, i) => i === idx ? { ...it, discountPct: Number(e.target.value) || 0 } : it))}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-xs"
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <label className="text-[10px] font-semibold text-slate-500 block mb-1">Tax %</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="50"
+                          value={line.taxPct}
+                          onChange={e => setQuoteLines(prev => prev.map((it, i) => i === idx ? { ...it, taxPct: Number(e.target.value) || 0 } : it))}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-xs"
+                        />
+                      </div>
+                      <div className="col-span-1 flex justify-end">
+                        {quoteLines.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setQuoteLines(prev => prev.filter((_, i) => i !== idx))}
+                            className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg"
+                            aria-label="Remove line"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 dark:bg-surface-dark-subtle p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span>Untaxed: <strong>${draftTotals.untaxed.toFixed(2)}</strong></span>
+                <span>Taxes: <strong>${draftTotals.tax.toFixed(2)}</strong></span>
+                <span className="text-sm font-extrabold text-brand-blue dark:text-cyan-400">
+                  Total: ${draftTotals.total.toFixed(2)}
+                </span>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Terms &amp; Conditions</label>
+                <textarea
+                  rows={2}
+                  value={quoteTerms}
+                  onChange={e => setQuoteTerms(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white text-xs"
+                />
+              </div>
+
               <div className="pt-2 flex justify-end gap-2">
                 <Button variant="ghost" size="sm" type="button" onClick={() => setNewQuoteModal(false)}>
                   Cancel
                 </Button>
                 <Button variant="primary" size="sm" type="submit">
-                  Generate Quote & Proposal
+                  Generate Quote &amp; Proposal
                 </Button>
               </div>
             </form>
