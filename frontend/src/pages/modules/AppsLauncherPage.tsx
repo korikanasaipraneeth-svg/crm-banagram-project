@@ -20,6 +20,7 @@ import {
   Search,
   Calendar,
   UserCheck,
+  PackageCheck,
 } from 'lucide-react';
 
 interface AppTile {
@@ -73,6 +74,14 @@ const APP_TILES: AppTile[] = [
     path: '/app/products',
     gradient: 'from-amber-500 to-orange-600',
     icon: <Boxes className="w-8 h-8 text-white" />,
+  },
+  {
+    id: 'inventory',
+    name: 'Inventory',
+    subtitle: 'Stock & Warehouses',
+    path: '/app/inventory',
+    gradient: 'from-teal-500 to-cyan-600',
+    icon: <PackageCheck className="w-8 h-8 text-white" />,
   },
   {
     id: 'accounting',
@@ -190,7 +199,7 @@ export const AppsLauncherPage: React.FC = () => {
   }, [currentUser?.role, query]);
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] -m-4 sm:-m-6 flex flex-col items-center justify-center py-10 px-4 bg-gradient-to-br from-[#1b1f32] via-[#171d2f] to-[#111524] text-white">
+    <div className="min-h-full flex flex-col items-center justify-center py-10 px-4 bg-gradient-to-br from-[#1b1f32] via-[#171d2f] to-[#111524] text-white">
       <div className="w-full max-w-4xl space-y-10">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="relative w-full max-w-md">

@@ -89,6 +89,11 @@ export const RoleSidebar: React.FC = () => {
           icon: <UserCheck className="w-4 h-4 text-fuchsia-500" />,
         },
         {
+          name: 'Inventory & Stock',
+          path: '/app/inventory',
+          icon: <Boxes className="w-4 h-4 text-teal-500" />,
+        },
+        {
           name: 'AI Command Center',
           path: '/app/ai-command-center',
           icon: <Cpu className="w-4 h-4 text-brand-purple dark:text-cyan-400" />,
