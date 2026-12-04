@@ -334,9 +334,10 @@ export const TeamOverviewPage: React.FC = () => {
             variant="secondary"
             size="sm"
             onClick={fetchOverview}
-            icon={<RefreshCw className="w-3.5 h-3.5" />}
+            disabled={loading}
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
           >
-            Refresh
+            {loading ? 'Refreshing...' : 'Refresh'}
           </Button>
           <Link to="/app/team/performance">
             <Button variant="premium" size="sm" icon={<TrendingUp className="w-4 h-4" />}>
