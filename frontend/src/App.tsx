@@ -290,7 +290,7 @@ const RoleGuardLayout: React.FC<{
  * Redirects already-authenticated users to /app/dashboard.
  */
 const PublicAuthRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, currentUser } = useAuth();
 
   if (isLoading) {
     return (
@@ -304,7 +304,7 @@ const PublicAuthRoute: React.FC<{ children: React.ReactElement }> = ({ children 
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/app/dashboard" replace />;
+    return <Navigate to={isCustomerRole(currentUser?.role) ? '/app/dashboard' : '/app/apps'} replace />;
   }
 
   return children;
@@ -436,7 +436,7 @@ export const App: React.FC = () => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/app/dashboard" replace />} />
+        <Route index element={<Navigate to="/app/apps" replace />} />
         <Route path="apps" element={<AppsLauncherPage />} />
         <Route path="dashboard" element={<DashboardDispatcher />} />
         <Route path="profile" element={<ProfilePage />} />

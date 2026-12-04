@@ -119,7 +119,7 @@ export const SignupPage: React.FC = () => {
       });
 
       if (res.success) {
-        navigate('/app/dashboard');
+        navigate('/app/apps');
       } else {
         setErrorMsg(res.error || 'Registration failed. Please try again.');
       }
