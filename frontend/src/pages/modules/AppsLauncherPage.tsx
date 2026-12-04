@@ -218,8 +218,33 @@ export const AppsLauncherPage: React.FC = () => {
   const { currentUser } = useAuth();
   const [query, setQuery] = useState('');
   const [manageMode, setManageMode] = useState(false);
+  const [imagineWithout, setImagineWithout] = useState(false);
   const [appState, setAppState] = useState<Record<string, boolean>>({});
   const [busyApp, setBusyApp] = useState<string | null>(null);
+
+  const REPLACED_TOOLS: Record<string, string> = {
+    crm: 'Salesforce',
+    leads: 'Apollo.io',
+    contacts: 'HubSpot',
+    sales: 'Pipedrive',
+    products: 'SAP',
+    inventory: 'NetSuite',
+    purchase: 'Coupa',
+    accounting: 'QuickBooks',
+    project: 'Asana',
+    timesheets: 'Harvest',
+    'time-off': 'Gusto',
+    helpdesk: 'Zendesk',
+    calendar: 'Calendly',
+    discuss: 'Slack',
+    documents: 'DocuSign',
+    employees: 'BambooHR',
+    automation: 'Zapier',
+    dashboards: 'Tableau',
+    'ai-command-center': 'Custom AI Stack',
+    reporting: 'Power BI',
+    settings: 'Okta Admin',
+  };
 
   const isAdmin = ['Platform Admin', 'Organization Admin'].includes(currentUser?.role || '');
 
@@ -271,26 +296,26 @@ export const AppsLauncherPage: React.FC = () => {
   }, [currentUser?.role, query, manageMode, appState]);
 
   return (
-    <div className="relative min-h-full flex flex-col items-center justify-center py-12 px-4 overflow-hidden bg-[#0c1322] text-white">
+    <div className="relative min-h-full flex flex-col items-center justify-center py-12 px-4 overflow-hidden bg-gradient-to-br from-slate-50 via-sky-50/80 to-indigo-50/70 dark:from-[#0f172a] dark:via-[#111827] dark:to-[#0c1322] text-slate-900 dark:text-white">
       {/* Ambient Optical Wallpaper Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-cyan-500/20 blur-[120px]" />
-        <div className="absolute top-1/3 -right-24 w-[480px] h-[480px] rounded-full bg-indigo-500/20 blur-[130px]" />
-        <div className="absolute -bottom-32 left-1/3 w-[560px] h-[560px] rounded-full bg-emerald-500/15 blur-[130px]" />
+        <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-cyan-400/20 dark:bg-cyan-500/20 blur-[120px]" />
+        <div className="absolute top-1/3 -right-24 w-[480px] h-[480px] rounded-full bg-indigo-400/20 dark:bg-indigo-500/20 blur-[130px]" />
+        <div className="absolute -bottom-32 left-1/3 w-[560px] h-[560px] rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-[130px]" />
       </div>
 
       {/* Frosted Glass Container */}
-      <div className="relative z-10 w-full max-w-5xl rounded-3xl border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[0_24px_80px_-16px_rgba(0,0,0,0.6)] p-6 sm:p-10 space-y-10">
+      <div className="relative z-10 w-full max-w-5xl rounded-3xl border border-white/80 dark:border-white/15 bg-white/65 dark:bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_80px_-16px_rgba(0,0,0,0.6)] p-6 sm:p-10 space-y-10">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-slate-300/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-300/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search internal apps (CRM, Sales, Employees, Project...)"
               aria-label="Search workspace apps"
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl text-xs text-white placeholder:text-slate-300/70 shadow-inner focus:outline-none focus:ring-2 focus:ring-cyan-400/50 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-white/20 bg-white/80 dark:bg-white/10 backdrop-blur-xl text-xs text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-300/70 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/40 dark:focus:ring-cyan-400/50 transition-all"
             />
           </div>
           {isAdmin && (
@@ -299,8 +324,8 @@ export const AppsLauncherPage: React.FC = () => {
               onClick={() => setManageMode((m) => !m)}
               className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border backdrop-blur-xl transition-all ${
                 manageMode
-                  ? 'bg-cyan-400/90 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-500/25'
-                  : 'bg-white/10 text-slate-100 border-white/20 hover:bg-white/20'
+                  ? 'bg-brand-blue text-white border-brand-blue shadow-lg shadow-brand-blue/25'
+                  : 'bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-100 border-slate-200/80 dark:border-white/20 hover:bg-white dark:hover:bg-white/20 shadow-sm'
               }`}
             >
               {manageMode ? 'Done Managing' : 'Manage Apps'}
@@ -327,13 +352,20 @@ export const AppsLauncherPage: React.FC = () => {
                     !enabled ? 'opacity-45' : ''
                   }`}
                 >
-                  <div
-                    className={`relative w-[72px] h-[72px] rounded-[22px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_14px_30px_-8px_rgba(0,0,0,0.5)] ring-1 ring-white/25 group-hover:-translate-y-1.5 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-cyan-400 transition-all duration-200 overflow-hidden`}
-                  >
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/15" />
-                    <div className="relative z-10">{app.icon}</div>
+                  <div className="relative">
+                    {imagineWithout && REPLACED_TOOLS[app.id] && (
+                      <div className="pointer-events-none absolute -top-3.5 -right-3 z-20 px-2 py-0.5 rounded-full bg-rose-500/95 text-white text-[10px] font-bold tracking-tight shadow-md ring-2 ring-white/80 dark:ring-slate-900/80 whitespace-nowrap animate-in fade-in zoom-in-95 duration-200 -rotate-3">
+                        {REPLACED_TOOLS[app.id]}
+                      </div>
+                    )}
+                    <div
+                      className={`relative w-[72px] h-[72px] rounded-[22px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_14px_28px_-8px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_30px_-8px_rgba(0,0,0,0.5)] ring-1 ring-white/50 dark:ring-white/25 group-hover:-translate-y-1.5 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-brand-blue transition-all duration-200 overflow-hidden`}
+                    >
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-black/10" />
+                      <div className="relative z-10">{app.icon}</div>
+                    </div>
                   </div>
-                  <div className="text-xs font-medium tracking-wide text-slate-100/95 drop-shadow-sm group-hover:text-cyan-300 transition-colors">
+                  <div className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-100/95 group-hover:text-brand-blue dark:group-hover:text-cyan-300 transition-colors">
                     {app.name}
                   </div>
                 </button>
@@ -360,6 +392,55 @@ export const AppsLauncherPage: React.FC = () => {
             No internal apps match "{query}".
           </div>
         )}
+
+        {/* Imagine without HRX Toggle Footer */}
+        <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => setImagineWithout((v) => !v)}
+            aria-pressed={imagineWithout}
+            className="group inline-flex items-center gap-3 focus:outline-none"
+          >
+            {/* Accent burst lines */}
+            <svg
+              className={`w-5 h-5 transition-all duration-200 ${
+                imagineWithout ? 'text-teal-500 scale-110' : 'text-teal-500/70 group-hover:text-teal-500'
+              }`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              <path d="M12 3v3M5.5 6.5l2.2 2.2M3 13h3" />
+            </svg>
+
+            {/* Pill Switch */}
+            <span
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors duration-200 ${
+                imagineWithout
+                  ? 'bg-purple-700 border-purple-300 dark:border-purple-500'
+                  : 'bg-slate-200/90 dark:bg-white/15 border-slate-300 dark:border-white/25'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
+                  imagineWithout ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-purple-100/80 dark:bg-purple-500/20 text-purple-900 dark:text-purple-200 border border-purple-200/80 dark:border-purple-400/20">
+              Imagine without HRX
+            </span>
+          </button>
+
+          {imagineWithout && (
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-300 animate-in fade-in duration-200">
+              Replacing 20+ fragmented SaaS subscriptions in one unified workspace
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
