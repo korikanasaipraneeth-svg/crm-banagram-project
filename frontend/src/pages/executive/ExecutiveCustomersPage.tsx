@@ -247,9 +247,11 @@ export const ExecutiveCustomersPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-border-dark">
               <div>
                 <h3 className="text-lg font-bold font-heading text-slate-900 dark:text-white">
-                  {selected360.customer.companyName} &bull; 360° Deep Profile
+                  {selected360.customer?.companyName || 'Customer Account'} &bull; 360° Deep Profile
                 </h3>
-                <p className="text-xs text-slate-500">{selected360.customer.contactPerson} &bull; {selected360.customer.email}</p>
+                <p className="text-xs text-slate-500">
+                  {selected360.customer?.contactPerson || 'Primary Contact'} &bull; {selected360.customer?.email || 'No email on file'}
+                </p>
               </div>
               <button onClick={() => setSelected360(null)} className="text-slate-400 hover:text-slate-700">✕</button>
             </div>

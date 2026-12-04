@@ -958,13 +958,49 @@ export class ExecutiveService {
 
   static async createDeal(data: any, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     const dealId = `deal-${Date.now()}`;
-    const customerId = data.customerId && data.customerId.trim() ? data.customerId : null;
-    const res = await pool.query(
-      `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, owner_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [dealId, tenantId, tenantId, customerId, data.customerName || data.customer || 'Unknown', data.title || 'New Deal', Number(data.value) || 0, data.stage || 'Discovery', userId]
-    );
-    return res.rows[0];
+    const customerId = data.customerId && String(data.customerId).trim() ? String(data.customerId).trim() : null;
+    const customerName = data.customerName || data.customer || 'Unknown';
+    const title = data.title || 'New Deal';
+    const value = Number(data.value) || 0;
+    const stage = data.stage || 'Discovery';
+    const status = stage === 'Closed Won' ? 'WON' : stage === 'Closed Lost' ? 'LOST' : 'ACTIVE';
+    const winProbability = data.winProbability !== undefined ? Number(data.winProbability) : 50;
+    const expectedClose = data.expectedClose || new Date(Date.now() + 86400000 * 30).toISOString().split('T')[0];
+
+    let dbRow: any = null;
+    if (isDbOnline()) {
+      try {
+        const res = await pool.query(
+          `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, status, owner_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+          [dealId, tenantId, tenantId, customerId, customerName, title, value, stage, status, userId]
+        );
+        dbRow = res.rows[0];
+      } catch (err) {
+        console.warn('[ExecutiveService] DB createDeal error, falling back to in-memory:', err);
+      }
+    }
+
+    const newDeal = {
+      id: dbRow?.id || dealId,
+      organizationId: tenantId,
+      title: dbRow?.title || title,
+      customer: dbRow?.customer_name || customerName,
+      customerId: dbRow?.customer_id || customerId || undefined,
+      value: Number(dbRow?.value ?? value),
+      stage: (dbRow?.stage || stage) as any,
+      status: (dbRow?.status || status) as any,
+      expectedClose,
+      winProbability,
+      products: ['Enterprise CRM Suite'],
+      ownerId: userId,
+      ownerName: 'Liam Cooper',
+      lastActivity: 'Just now',
+    };
+
+    memoryExecDeals.unshift(newDeal);
+    executiveEventEmitter.emit('update', newDeal);
+    return newDeal;
   }
 
   static async updateDealStage(dealId: string, stage?: string, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme', updatedValue?: number) {
@@ -1470,7 +1506,7 @@ export class ExecutiveService {
   static async getPipeline(userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     let deals = await this.getDeals(userId, tenantId);
     const stages = CANONICAL_DEAL_STAGES.map(stageName => {
-      const stageDeals = deals.filter((d: any) => d.stage === stageName);
+      const stageDeals = deals.filter((d: any) => String(d.stage || '').toLowerCase() === stageName.toLowerCase());
       const opps = stageDeals.map((d: any) => ({
         id: d.id,
         organizationId: tenantId,

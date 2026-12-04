@@ -485,12 +485,12 @@ export const App: React.FC = () => {
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>
 
-        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative']} moduleName="Finance & Proposals" />}>
+        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive']} moduleName="Finance & Proposals" />}>
           <Route path="quotations" element={<QuotationsProposalsPage />} />
           <Route path="orders" element={<OrdersBillingPage />} />
         </Route>
 
-        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead', 'Team Manager', 'Sales Executive', 'Sales Representative']} moduleName="Intelligence & Performance" />}>
+        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead', 'Team Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive']} moduleName="Intelligence & Performance" />}>
           <Route path="ai-command-center" element={<AICommandCenterPage />} />
           <Route path="ai-agents" element={<AIAgentsPage />} />
           <Route path="rag-knowledge" element={<RAGKnowledgePage />} />

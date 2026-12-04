@@ -18,6 +18,14 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
 }) => {
   if (!isOpen || !lead) return null;
 
+  const aiFactors = Array.isArray(lead.aiFactors) ? lead.aiFactors : [];
+  const aiScore = typeof lead.aiScore === 'number' && !Number.isNaN(lead.aiScore) ? lead.aiScore : 0;
+  const aiConfidence =
+    typeof lead.aiConfidence === 'number' && !Number.isNaN(lead.aiConfidence)
+      ? Math.round(lead.aiConfidence * 100)
+      : 0;
+  const fullName = [lead.firstName, lead.lastName].filter(Boolean).join(' ') || 'Unnamed Lead';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="relative w-full max-w-xl rounded-2xl border border-cyan-500/30 bg-[#0B1628] text-white shadow-2xl overflow-hidden">
@@ -49,24 +57,24 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
           <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10">
             <div>
               <div className="text-sm font-bold text-white">
-                {lead.firstName} {lead.lastName}
+                {fullName}
               </div>
               <div className="text-xs text-slate-400">
-                {lead.title} &bull; <strong className="text-slate-300">{lead.company}</strong>
+                {lead.title || 'N/A'} &bull; <strong className="text-slate-300">{lead.company || 'N/A'}</strong>
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
-                Source: <span className="text-cyan-400 font-semibold">{lead.source}</span>
+                Source: <span className="text-cyan-400 font-semibold">{lead.source || 'Direct'}</span>
               </div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-extrabold font-heading text-cyan-400">
-                {lead.aiScore}
+                {aiScore}
               </div>
               <div className="text-[10px] text-slate-400 uppercase font-semibold">
                 Predictive Score / 100
               </div>
               <Badge variant="ai" size="sm" className="mt-1">
-                {Math.round(lead.aiConfidence * 100)}% Confidence
+                {aiConfidence}% Confidence
               </Badge>
             </div>
           </div>
@@ -77,7 +85,7 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
               AI Scoring Rationale
             </span>
             <div className="p-3 rounded-xl bg-black/40 border border-white/5 text-slate-200 italic leading-relaxed">
-              "{lead.aiScoreRationale}"
+              "{lead.aiScoreRationale || 'No AI scoring rationale available for this lead yet.'}"
             </div>
           </div>
 
@@ -87,27 +95,39 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
               Multi-Factor Signal Breakdown
             </span>
             <div className="space-y-2.5">
-              {lead.aiFactors.map((factor, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-white">{factor.name}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-slate-400">Weight: {(factor.weight * 100)}%</span>
-                      <span className="font-bold text-cyan-400">{factor.score}/100</span>
-                    </div>
-                  </div>
-                  {/* Progress bar */}
-                  <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-brand-blue to-cyan-400 rounded-full"
-                      style={{ width: `${factor.score}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    {factor.description}
-                  </p>
+              {aiFactors.length === 0 ? (
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-xs text-center">
+                  No multi-factor signal breakdown available for this lead.
                 </div>
-              ))}
+              ) : (
+                aiFactors.map((factor, idx) => {
+                  const factorScore = typeof factor.score === 'number' && !Number.isNaN(factor.score) ? factor.score : 0;
+                  const factorWeight = typeof factor.weight === 'number' && !Number.isNaN(factor.weight) ? Math.round(factor.weight * 100) : 0;
+                  return (
+                    <div key={idx} className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-white">{factor.name || 'Signal'}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-slate-400">Weight: {factorWeight}%</span>
+                          <span className="font-bold text-cyan-400">{factorScore}/100</span>
+                        </div>
+                      </div>
+                      {/* Progress bar */}
+                      <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-brand-blue to-cyan-400 rounded-full"
+                          style={{ width: `${Math.min(100, Math.max(0, factorScore))}%` }}
+                        />
+                      </div>
+                      {factor.description && (
+                        <p className="text-[11px] text-slate-400">
+                          {factor.description}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

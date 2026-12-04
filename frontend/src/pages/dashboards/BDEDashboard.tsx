@@ -366,7 +366,7 @@ export const BDEDashboard: React.FC = () => {
 
                       <td className="py-3.5">
                         <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                          {lead.source}
+                          {lead.source || 'Direct'}
                         </span>
                       </td>
 
@@ -377,7 +377,7 @@ export const BDEDashboard: React.FC = () => {
                           title="Click to view explainable multi-factor scoring rationale"
                         >
                           <Sparkles className="w-3 h-3 text-cyan-500" />
-                          <span>{lead.aiScore} / 100</span>
+                          <span>{typeof lead.aiScore === 'number' ? lead.aiScore : 0} / 100</span>
                         </button>
                       </td>
 
