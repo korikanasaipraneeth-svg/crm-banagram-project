@@ -333,7 +333,11 @@ export const AppsLauncherPage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6 sm:gap-8">
+        <div
+          className={`grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 transition-all duration-200 ${
+            imagineWithout ? 'gap-x-8 gap-y-12 sm:gap-x-10 sm:gap-y-14 pt-4' : 'gap-6 sm:gap-8'
+          }`}
+        >
           {visibleApps.map((app) => {
             const enabled = isAppEnabled(app.id);
             const locked = app.id === 'crm' || app.id === 'settings';
@@ -354,15 +358,15 @@ export const AppsLauncherPage: React.FC = () => {
                 >
                   <div className="relative">
                     {imagineWithout && REPLACED_TOOLS[app.id] && (
-                      <div className="pointer-events-none absolute -top-7 -right-6 z-20 flex flex-col items-end animate-in fade-in zoom-in-95 duration-200">
+                      <div className="pointer-events-none absolute -top-8 -right-5 z-20 flex flex-col items-end animate-in fade-in zoom-in-95 duration-200">
                         <span
-                          className="text-[13px] font-bold italic tracking-tight text-[#714B67] dark:text-purple-300 whitespace-nowrap -rotate-3 drop-shadow-sm"
+                          className="text-[13px] font-bold italic tracking-tight text-[#714B67] dark:text-purple-300 whitespace-nowrap -rotate-3"
                           style={{ fontFamily: "'Caveat', 'Segoe Script', cursive, sans-serif" }}
                         >
                           {REPLACED_TOOLS[app.id]}
                         </span>
                         <svg
-                          className="w-6 h-5 text-[#714B67] dark:text-purple-300 -mt-0.5 mr-2"
+                          className="w-5 h-4 text-[#714B67] dark:text-purple-300 -mt-0.5 mr-3"
                           viewBox="0 0 28 24"
                           fill="none"
                           stroke="currentColor"
@@ -370,8 +374,8 @@ export const AppsLauncherPage: React.FC = () => {
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <path d="M22 3C18 10 12 14 5 18" />
-                          <path d="M9 19l-4.5-1 1.5-4.2" />
+                          <path d="M5 18C12 14 18 10 22 3" />
+                          <path d="M17.5 3.5L22 3l-.5 4.5" />
                         </svg>
                       </div>
                     )}
