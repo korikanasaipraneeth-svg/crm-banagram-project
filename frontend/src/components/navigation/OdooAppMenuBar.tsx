@@ -60,10 +60,11 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'workspace',
     appName: 'Workspace & HR',
     icon: <UserCheck className="w-3.5 h-3.5 text-fuchsia-500" />,
-    prefixes: ['/app/employees', '/app/timesheets', '/app/dashboard', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
+    prefixes: ['/app/employees', '/app/timesheets', '/app/time-off', '/app/dashboard', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
     links: [
       { label: 'Employees', path: '/app/employees' },
       { label: 'Timesheets', path: '/app/timesheets' },
+      { label: 'Time Off', path: '/app/time-off' },
       { label: 'Dashboard', path: '/app/dashboard' },
       { label: 'AI Studio', path: '/app/ai-command-center' },
     ],
