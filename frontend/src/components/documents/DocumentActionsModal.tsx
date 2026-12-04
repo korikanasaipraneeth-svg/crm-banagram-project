@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   FileText,
@@ -18,6 +18,7 @@ import { FormField } from '../common/FormError';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CRMDocument } from '../../types/crm';
 import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
 
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -36,7 +37,71 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   onRename,
   onDelete,
 }) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [textPreview, setTextPreview] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !doc) {
+      setPreviewUrl(null);
+      setTextPreview(null);
+      setPreviewError(null);
+      return;
+    }
+
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    const loadPreview = async () => {
+      setPreviewLoading(true);
+      setPreviewError(null);
+      setTextPreview(null);
+      try {
+        const token = authApi.getToken();
+        const tenantId = authApi.getTenantId() || 'tenant-acme';
+        const res = await fetch(`/api/v1/documents/${doc.id}/download`, {
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            'x-tenant-id': tenantId,
+          },
+        });
+        if (!res.ok) {
+          throw new Error(`Failed to load document (${res.status})`);
+        }
+        const blob = await res.blob();
+        if (cancelled) return;
+
+        const ext = (doc.fileType || '').toLowerCase();
+        if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || blob.type.startsWith('text/')) {
+          const text = await blob.text();
+          if (!cancelled) setTextPreview(text);
+        } else {
+          objectUrl = URL.createObjectURL(blob);
+          setPreviewUrl(objectUrl);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setPreviewError(err?.message || 'Unable to load document preview.');
+        }
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    };
+
+    loadPreview();
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isOpen, doc?.id]);
+
   if (!isOpen || !doc) return null;
+
+  const ext = (doc.fileType || '').toLowerCase();
+  const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext);
+  const isPdf = ext === 'pdf';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -91,23 +156,53 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
           </div>
         </div>
 
-        {/* Simulated Document Preview Canvas */}
-        <div className="border border-slate-200 dark:border-border-dark rounded-2xl p-8 bg-slate-100/50 dark:bg-surface-dark-subtle flex flex-col items-center justify-center text-center space-y-3 min-h-[180px]">
-          <div className="w-12 h-12 rounded-2xl bg-white dark:bg-surface-dark shadow-sm flex items-center justify-center text-brand-blue border border-slate-200 dark:border-border-dark">
-            <FileText className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="font-bold text-slate-800 dark:text-slate-200 text-sm">
-              {doc.title}.{doc.fileType.toLowerCase()}
+        {/* Live Document Preview Canvas */}
+        <div className="border border-slate-200 dark:border-border-dark rounded-2xl p-4 bg-slate-100/50 dark:bg-surface-dark-subtle flex flex-col items-center justify-center text-center min-h-[240px]">
+          {previewLoading ? (
+            <div className="flex flex-col items-center gap-2 py-8">
+              <div className="w-7 h-7 border-2 border-brand-blue border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs text-slate-500 dark:text-slate-400">Loading secure document preview...</span>
             </div>
-            <p className="text-[11px] text-slate-400 max-w-sm mt-0.5">
-              Encrypted enterprise blob stored under tenant isolation. Integrity checksum verified via SHA-256.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 pt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Anti-virus scanned &bull; Tamper proof</span>
-          </div>
+          ) : previewError ? (
+            <div className="py-6 space-y-2">
+              <p className="text-xs font-semibold text-rose-500">{previewError}</p>
+              <p className="text-[11px] text-slate-400">You can still download a verified copy below.</p>
+            </div>
+          ) : textPreview !== null ? (
+            <pre className="w-full max-h-[380px] overflow-auto text-left text-xs font-mono p-4 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-xl border border-slate-200 dark:border-slate-800 whitespace-pre-wrap break-words">
+              {textPreview}
+            </pre>
+          ) : isImage && previewUrl ? (
+            <img
+              src={previewUrl}
+              alt={doc.title}
+              className="max-h-[400px] w-auto mx-auto rounded-xl object-contain shadow-sm"
+            />
+          ) : isPdf && previewUrl ? (
+            <iframe
+              src={previewUrl}
+              title={doc.title}
+              className="w-full h-[420px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white"
+            />
+          ) : (
+            <div className="py-6 space-y-3 flex flex-col items-center">
+              <div className="w-12 h-12 rounded-2xl bg-white dark:bg-surface-dark shadow-sm flex items-center justify-center text-brand-blue border border-slate-200 dark:border-border-dark">
+                <FileText className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                  {doc.title}.{doc.fileType.toLowerCase()}
+                </div>
+                <p className="text-[11px] text-slate-400 max-w-sm mt-0.5">
+                  Inline preview is not available for .{doc.fileType.toLowerCase()} files. Click Download Verified Copy below to open locally.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                <ShieldCheck className="w-4 h-4" />
+                <span>Anti-virus scanned &bull; Tamper proof</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Bar */}
