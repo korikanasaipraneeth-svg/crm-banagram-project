@@ -21,6 +21,7 @@ import {
   Calendar,
   UserCheck,
   PackageCheck,
+  ShoppingCart,
 } from 'lucide-react';
 
 interface AppTile {
@@ -82,6 +83,14 @@ const APP_TILES: AppTile[] = [
     path: '/app/inventory',
     gradient: 'from-teal-500 to-cyan-600',
     icon: <PackageCheck className="w-8 h-8 text-white" />,
+  },
+  {
+    id: 'purchase',
+    name: 'Purchase',
+    subtitle: 'POs & Vendors',
+    path: '/app/purchase',
+    gradient: 'from-emerald-600 to-green-700',
+    icon: <ShoppingCart className="w-8 h-8 text-white" />,
   },
   {
     id: 'accounting',

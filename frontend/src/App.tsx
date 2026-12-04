@@ -75,6 +75,7 @@ const ProjectsPage = React.lazy(() => import('./pages/modules/ProjectsPage').the
 const CalendarPage = React.lazy(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
 const EmployeesPage = React.lazy(() => import('./pages/modules/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
 const InventoryPage = React.lazy(() => import('./pages/modules/InventoryPage').then(m => ({ default: m.InventoryPage })));
+const PurchasePage = React.lazy(() => import('./pages/modules/PurchasePage').then(m => ({ default: m.PurchasePage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -461,6 +462,7 @@ export const App: React.FC = () => {
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="employees" element={<EmployeesPage />} />
           <Route path="inventory" element={<InventoryPage />} />
+          <Route path="purchase" element={<PurchasePage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>

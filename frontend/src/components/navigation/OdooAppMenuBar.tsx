@@ -34,12 +34,13 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'sales',
     appName: 'Sales & Accounting',
     icon: <FileText className="w-3.5 h-3.5 text-orange-500" />,
-    prefixes: ['/app/quotations', '/app/products', '/app/orders', '/app/inventory'],
+    prefixes: ['/app/quotations', '/app/products', '/app/orders', '/app/inventory', '/app/purchase'],
     links: [
       { label: 'Quotations', path: '/app/quotations' },
       { label: 'Products', path: '/app/products' },
       { label: 'Orders & Invoices', path: '/app/orders' },
       { label: 'Inventory', path: '/app/inventory' },
+      { label: 'Purchase', path: '/app/purchase' },
     ],
   },
   {

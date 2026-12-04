@@ -94,6 +94,11 @@ export const RoleSidebar: React.FC = () => {
           icon: <Boxes className="w-4 h-4 text-teal-500" />,
         },
         {
+          name: 'Purchase & Vendors',
+          path: '/app/purchase',
+          icon: <ShoppingCart className="w-4 h-4 text-emerald-500" />,
+        },
+        {
           name: 'AI Command Center',
           path: '/app/ai-command-center',
           icon: <Cpu className="w-4 h-4 text-brand-purple dark:text-cyan-400" />,
