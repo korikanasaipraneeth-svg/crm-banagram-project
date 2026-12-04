@@ -44,6 +44,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 
 // Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
+const OdooAppMenuBar = lazyWithRetry(() => import('./components/navigation/OdooAppMenuBar').then(m => ({ default: m.OdooAppMenuBar })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 import { EnterpriseFooter } from './components/common/EnterpriseFooter';
@@ -57,7 +58,6 @@ const DashboardDispatcher = lazyWithRetry(() => import('./pages/dashboards/Dashb
 const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
 const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
 const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
-const Customer360Page = React.lazy(() => import('./pages/modules/Customer360Page').then(m => ({ default: m.Customer360Page })));
 const PipelinePage = React.lazy(() => import('./pages/modules/PipelinePage').then(m => ({ default: m.PipelinePage })));
 const ProductsPage = React.lazy(() => import('./pages/modules/ProductsPage').then(m => ({ default: m.ProductsPage })));
 const QuotationsProposalsPage = React.lazy(() => import('./pages/modules/QuotationsProposalsPage').then(m => ({ default: m.QuotationsProposalsPage })));
@@ -74,6 +74,9 @@ const PerformancePage = React.lazy(() => import('./pages/modules/PerformancePage
 const AppsLauncherPage = React.lazy(() => import('./pages/modules/AppsLauncherPage').then(m => ({ default: m.AppsLauncherPage })));
 const ProjectsPage = React.lazy(() => import('./pages/modules/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
 const CalendarPage = React.lazy(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
+const EmployeesPage = React.lazy(() => import('./pages/modules/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
+const InventoryPage = React.lazy(() => import('./pages/modules/InventoryPage').then(m => ({ default: m.InventoryPage })));
+const PurchasePage = React.lazy(() => import('./pages/modules/PurchasePage').then(m => ({ default: m.PurchasePage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -311,6 +314,8 @@ const PublicAuthRoute: React.FC<{ children: React.ReactElement }> = ({ children 
 };
 
 const AppLayout: React.FC = () => {
+  const location = useLocation();
+  const isOdooHome = location.pathname === '/app/apps';
   const [isNLQueryOpen, setIsNLQueryOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
 
@@ -337,37 +342,40 @@ const AppLayout: React.FC = () => {
   return (
     <div className="flex h-screen bg-bg-light dark:bg-bg-dark text-slate-800 dark:text-slate-100 overflow-hidden font-sans relative">
       {/* Mobile Sidebar Overlay */}
-      {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden" 
-          onClick={() => setIsSidebarOpen(false)} 
+      {isSidebarOpen && !isOdooHome && (
+        <div
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Dynamic Role-Based Sidebar */}
-      <div 
-        className={`fixed inset-y-0 left-0 z-40 md:relative transition-all duration-300 ease-in-out flex-shrink-0 overflow-hidden ${
-          isSidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full'
-        }`}
-      >
-        <div className="w-64 h-full">
-          <RoleSidebar />
+      {/* Dynamic Role-Based Sidebar (hidden on Odoo-style App Home) */}
+      {!isOdooHome && (
+        <div
+          className={`fixed inset-y-0 left-0 z-40 md:relative transition-all duration-300 ease-in-out flex-shrink-0 overflow-hidden ${
+            isSidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full'
+          }`}
+        >
+          <div className="w-64 h-full">
+            <RoleSidebar />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <TopNavbar 
-          onOpenNLQuery={() => setIsNLQueryOpen(true)} 
+        <TopNavbar
+          onOpenNLQuery={() => setIsNLQueryOpen(true)}
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 scroll-smooth w-full flex flex-col">
+        {!isOdooHome && <OdooAppMenuBar />}
+        <main className={`flex-1 overflow-y-auto scroll-smooth w-full flex flex-col ${isOdooHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
           <div className="flex-1">
             <ErrorBoundary>
               <Outlet />
             </ErrorBoundary>
           </div>
-          <div className="mt-10 -mx-3.5 sm:-mx-5 lg:-mx-6 -mb-3.5 sm:-mb-5 lg:-mb-6">
+          <div className={isOdooHome ? 'mt-8' : 'mt-10 -mx-3.5 sm:-mx-5 lg:-mx-6 -mb-3.5 sm:-mb-5 lg:-mb-6'}>
             <EnterpriseFooter compact />
           </div>
         </main>
@@ -466,6 +474,9 @@ export const App: React.FC = () => {
           <Route path="support" element={<SupportPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="calendar" element={<CalendarPage />} />
+          <Route path="employees" element={<EmployeesPage />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route path="purchase" element={<PurchasePage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>
