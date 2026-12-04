@@ -283,7 +283,12 @@ export const RegionalAdministrationPage: React.FC = () => {
             </div>
 
             <div className="pt-2">
-              <Button type="submit" variant="premium" size="sm" icon={<Save className="w-4 h-4" />}>
+              <Button
+                type="submit"
+                size="sm"
+                icon={<Save className="w-4 h-4" />}
+                className="!bg-emerald-600 hover:!bg-emerald-700 !text-white shadow-md shadow-emerald-600/25 border-0"
+              >
                 Save Regional Configuration
               </Button>
             </div>
