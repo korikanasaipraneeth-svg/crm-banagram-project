@@ -370,8 +370,9 @@ export const SalesExecutiveDashboard: React.FC = () => {
   const handleConvertLead = async (leadId: string) => {
     try {
       setConvertingLeadId(leadId);
-      const res = await executiveApi.convertLead(leadId);
-      setConversionSuccessMessage(`Successfully converted ${res.lead.company} into active Customer & Opportunity!`);
+      const res: any = await executiveApi.convertLead(leadId);
+      const companyName = res?.lead?.company || res?.data?.lead?.company || res?.customer?.company || res?.data?.customer?.company || 'Lead';
+      setConversionSuccessMessage(`Successfully converted ${companyName} into active Customer & Opportunity!`);
       setTimeout(() => setConversionSuccessMessage(null), 6000);
       await loadData();
     } catch (err: any) {
