@@ -1,5 +1,6 @@
 import React from 'react';
 import { PublicNavbar } from './PublicNavbar';
+import { EnterpriseFooter } from './EnterpriseFooter';
 
 interface PublicPageLayoutProps {
   children: React.ReactNode;
@@ -21,9 +22,7 @@ export const PublicPageLayout: React.FC<PublicPageLayoutProps> = ({
         {children}
       </main>
 
-      <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 HRX Tech Solutions. All rights reserved.
-      </footer>
+      <EnterpriseFooter />
     </div>
   );
 };

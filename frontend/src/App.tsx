@@ -46,6 +46,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
+import { EnterpriseFooter } from './components/common/EnterpriseFooter';
 
 // Pages
 import { LandingPage } from './pages/LandingPage';
@@ -357,10 +358,15 @@ const AppLayout: React.FC = () => {
           onOpenNLQuery={() => setIsNLQueryOpen(true)} 
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 scroll-smooth w-full">
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 scroll-smooth w-full flex flex-col">
+          <div className="flex-1">
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
+          <div className="mt-10 -mx-3.5 sm:-mx-5 lg:-mx-6 -mb-3.5 sm:-mb-5 lg:-mb-6">
+            <EnterpriseFooter />
+          </div>
         </main>
       </div>
 

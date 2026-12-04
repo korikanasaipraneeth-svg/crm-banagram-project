@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Headphones, MessageSquare, BookOpen, Send, CheckCircle2 } from 'lucide-react';
 import { PublicNavbar } from '../../components/common/PublicNavbar';
+import { EnterpriseFooter } from '../../components/common/EnterpriseFooter';
 import { Button } from '../../components/common/Button';
 
 export const SupportDeskPage = () => {
@@ -80,9 +81,7 @@ export const SupportDeskPage = () => {
         </div>
       </main>
 
-      <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 HRX Tech Solutions. All rights reserved.
-      </footer>
+      <EnterpriseFooter />
     </div>
   );
 };

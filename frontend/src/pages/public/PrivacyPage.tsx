@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { PublicNavbar } from '../../components/common/PublicNavbar';
+import { EnterpriseFooter } from '../../components/common/EnterpriseFooter';
 
 export const PrivacyPage = () => {
   return (
@@ -44,9 +45,7 @@ export const PrivacyPage = () => {
         </div>
       </main>
 
-      <footer className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm border-t border-slate-200 dark:border-slate-800">
-        © 2026 HRX Tech Solutions. All rights reserved.
-      </footer>
+      <EnterpriseFooter />
     </div>
   );
 };
