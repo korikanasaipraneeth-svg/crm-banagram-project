@@ -17,14 +17,33 @@ const FOOTER_ROLES = [
 
 interface EnterpriseFooterProps {
   className?: string;
+  compact?: boolean;
 }
 
 /**
  * Shared enterprise footer used across the landing page, public pages,
  * and all authenticated role workspaces (excluded from Login and Signup).
  */
-export const EnterpriseFooter: React.FC<EnterpriseFooterProps> = ({ className = '' }) => {
+export const EnterpriseFooter: React.FC<EnterpriseFooterProps> = ({ className = '', compact = false }) => {
   const [contactModalOpen, setContactModalOpen] = useState(false);
+
+  if (compact) {
+    return (
+      <footer
+        className={`py-5 bg-white/80 dark:bg-[#07111F]/80 backdrop-blur-sm text-slate-500 dark:text-slate-400 text-[11px] border-t border-slate-200/80 dark:border-slate-800 ${className}`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>© 2026 HRX Tech Solutions. All rights reserved.</div>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+            <Link to="/privacy" className="hover:underline">Terms of Service</Link>
+            <Link to="/security/audit-logs" className="hover:underline">Compliance</Link>
+            <Link to="/support-desk" className="hover:underline">System Status</Link>
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <>

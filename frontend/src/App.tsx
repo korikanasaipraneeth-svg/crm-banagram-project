@@ -365,7 +365,7 @@ const AppLayout: React.FC = () => {
             </ErrorBoundary>
           </div>
           <div className="mt-10 -mx-3.5 sm:-mx-5 lg:-mx-6 -mb-3.5 sm:-mb-5 lg:-mb-6">
-            <EnterpriseFooter />
+            <EnterpriseFooter compact />
           </div>
         </main>
       </div>
