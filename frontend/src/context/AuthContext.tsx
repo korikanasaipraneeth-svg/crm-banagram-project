@@ -417,7 +417,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       const resData = await response.json();
       if (resData.success && resData.user) {
-        setCurrentUser(prev => prev ? { ...prev, ...resData.user } : null);
+        setCurrentUser(prev => {
+          const updated = prev ? { ...prev, ...resData.user } : resData.user;
+          try {
+            localStorage.setItem('crm_user', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
         return { success: true };
       }
       return { success: false, error: resData.message };
