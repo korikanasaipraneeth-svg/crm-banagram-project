@@ -93,19 +93,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Odoo-style 9-dot App Switcher */}
+        {/* Highlighted Workspace Apps Switcher */}
         <button
           type="button"
           onClick={() => navigate('/app/apps')}
-          className={`p-1.5 sm:p-2 mr-1 rounded-lg transition-colors focus:outline-none shrink-0 ${
+          className={`px-2.5 py-1.5 mr-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 focus:outline-none active:scale-95 shrink-0 cursor-pointer ${
             location.pathname === '/app/apps'
-              ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-400'
-              : 'text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated'
+              ? 'bg-gradient-to-r from-brand-blue to-blue-600 text-white shadow-md shadow-brand-blue/25 ring-2 ring-brand-blue/20 dark:from-cyan-500 dark:to-blue-500 dark:text-slate-950 dark:ring-cyan-400/30'
+              : 'bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-brand-blue hover:to-blue-600 text-brand-blue hover:text-white border border-blue-200/90 hover:border-transparent shadow-xs hover:shadow-md hover:shadow-brand-blue/20 dark:from-cyan-500/15 dark:to-blue-500/15 dark:hover:from-cyan-500 dark:hover:to-blue-500 dark:text-cyan-300 dark:hover:text-slate-950 dark:border-cyan-500/30'
           }`}
           aria-label="Open Workspace Apps Launcher"
           title="Workspace Apps"
         >
-          <LayoutGrid className="w-5 h-5" />
+          <LayoutGrid className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">Apps</span>
         </button>
 
         {/* Page-to-Page Back Navigation Button */}
