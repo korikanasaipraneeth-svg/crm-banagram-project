@@ -221,6 +221,24 @@ salesRouter.patch('/deals/:id/stage', async (req: Request, res: Response) => {
   }
 });
 
+salesRouter.patch('/deals/:id', async (req: Request, res: Response) => {
+  try {
+    const { tenantId, department, user } = req as any;
+    const data = await SalesService.updateDeal(tenantId, department, req.params.id as string, req.body || {}, user);
+    res.json(data);
+  } catch (err: any) {
+    const status = err.statusCode || 400;
+    res.status(status).json({
+      success: false,
+      code: err.code || 'BAD_REQUEST',
+      message: err.message,
+      error: err.message,
+      requestId: req.headers['x-request-id'] || 'req-sales-deal-update',
+      timestamp: new Date().toISOString()
+    });
+  }
+});
+
 salesRouter.post('/deals/:id/ai-rescue', async (req: Request, res: Response) => {
   try {
     const { tenantId, user } = req as any;

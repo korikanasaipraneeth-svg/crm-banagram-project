@@ -1911,6 +1911,79 @@ export class SalesService {
     return { success: true, data: deal || { id: dealId, stage: normalizedStage, status: normalizedStage === 'Closed Won' ? 'WON' : normalizedStage === 'Closed Lost' ? 'LOST' : 'ACTIVE' } };
   }
 
+  static async updateDeal(
+    tenantId: string,
+    department: string,
+    dealId: string,
+    data: { stage?: string; value?: number; title?: string; customer?: string },
+    actor: any
+  ) {
+    let stageResult: any = null;
+    if (data.stage) {
+      stageResult = await SalesService.updateDealStage(tenantId, department, dealId, data.stage, actor);
+    }
+
+    const updates: string[] = [];
+    const values: any[] = [];
+    let i = 1;
+    if (data.value !== undefined && !Number.isNaN(Number(data.value))) {
+      updates.push(`value = $${i++}`);
+      values.push(Number(data.value));
+    }
+    if (data.title) {
+      updates.push(`title = $${i++}`);
+      values.push(data.title);
+    }
+    if (data.customer) {
+      updates.push(`customer_name = $${i++}`);
+      values.push(data.customer);
+    }
+
+    let updatedRow: any = stageResult?.data || null;
+    if (updates.length > 0 && isDbOnline()) {
+      values.push(dealId);
+      let whereClause = `WHERE id = $${i++}`;
+      if (!actor?.role?.includes('Platform Admin')) {
+        whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
+        values.push(tenantId);
+      }
+      const res = await pool.query(
+        `UPDATE deals SET ${updates.join(', ')}, updated_at = NOW() ${whereClause} RETURNING *`,
+        values
+      );
+      if (res.rows.length > 0) {
+        updatedRow = res.rows[0];
+      }
+    }
+
+    const memDeal = memoryDeals.find(
+      (d) => d.id === dealId && (d.organizationId === tenantId || (d as any).tenantId === tenantId)
+    );
+    if (memDeal) {
+      if (data.value !== undefined && !Number.isNaN(Number(data.value))) memDeal.value = Number(data.value);
+      if (data.title) memDeal.title = data.title;
+      if (data.customer) (memDeal as any).customer = data.customer;
+      updatedRow = memDeal;
+    }
+
+    await crmDataCore.updateDeal(
+      dealId,
+      {
+        ...(data.stage ? { stage: data.stage as any } : {}),
+        ...(data.value !== undefined && !Number.isNaN(Number(data.value)) ? { value: Number(data.value) } : {}),
+        ...(data.title ? { title: data.title } : {}),
+        ...(data.customer ? { customerName: data.customer } : {}),
+      },
+      {
+        id: actor?.id || 'user-sales-mgr',
+        name: actor?.name || 'David Kim',
+        role: actor?.role || 'Sales Manager',
+      }
+    );
+
+    return { success: true, data: updatedRow || { id: dealId, ...data } };
+  }
+
   // 5. Customers & Customer 360
   static async getCustomers(tenantId: string, department: string) {
     const coreCustomers = await crmDataCore.getCustomers({ organizationId: tenantId });
