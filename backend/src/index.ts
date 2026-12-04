@@ -34,6 +34,7 @@ import { forecastingRouter } from './forecasting/forecastingRoutes.js';
 import { automationRouter } from './automation/automationRoutes.js';
 import { purchaseRouter } from './purchase/purchaseRoutes.js';
 import { timesheetRouter } from './hr/timesheetRoutes.js';
+import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
 import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
 import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
@@ -465,6 +466,7 @@ app.use(['/api/v1/forecasting', '/api/forecasting'], authenticateToken, requireT
 app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTenantIsolation, automationRouter);
 app.use(['/api/v1/purchase', '/api/purchase'], authenticateToken, requireTenantIsolation, purchaseRouter);
 app.use(['/api/v1/hr', '/api/hr'], authenticateToken, requireTenantIsolation, timesheetRouter);
+app.use(['/api/v1/apps', '/api/apps'], authenticateToken, requireTenantIsolation, appManagerRouter);
 app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requireTenantIsolation, customFieldRouter);
 app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
 app.use(['/api/v1/ai/lead-intelligence', '/api/ai/lead-intelligence'], authenticateToken, requireTenantIsolation, leadIntelligenceRouter);
