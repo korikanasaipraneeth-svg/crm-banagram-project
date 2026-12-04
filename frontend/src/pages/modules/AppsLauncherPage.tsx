@@ -305,7 +305,8 @@ export const AppsLauncherPage: React.FC = () => {
       </div>
 
       {/* Frosted Glass Container */}
-      <div className="relative z-10 w-full flex-1 flex flex-col justify-between bg-white/55 dark:bg-white/[0.04] backdrop-blur-2xl px-6 sm:px-12 py-8 sm:py-10 space-y-8">
+      <div className="relative z-10 w-full flex-1 flex flex-col justify-between bg-white/55 dark:bg-white/[0.04] backdrop-blur-2xl px-6 sm:px-12 py-8 sm:py-10">
+        <div className="w-full max-w-5xl mx-auto flex-1 flex flex-col justify-between space-y-8">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
           <div className="relative w-full max-w-md">
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-300/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -461,6 +462,7 @@ export const AppsLauncherPage: React.FC = () => {
               Replacing 20+ fragmented SaaS subscriptions in one unified workspace
             </span>
           )}
+        </div>
         </div>
       </div>
     </div>
