@@ -101,7 +101,7 @@ export const DeptTasksPage: React.FC = () => {
                 viewMode === 'KANBAN' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Kanban
+              Card View
             </button>
             <button
               onClick={() => setViewMode('LIST')}

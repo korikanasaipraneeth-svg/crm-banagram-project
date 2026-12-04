@@ -159,7 +159,7 @@ export const PipelinePage: React.FC = () => {
                 viewMode === 'kanban' ? 'bg-brand-blue text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Kanban
+              Card View
             </button>
             <button
               type="button"
