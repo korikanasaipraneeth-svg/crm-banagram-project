@@ -271,28 +271,36 @@ export const AppsLauncherPage: React.FC = () => {
   }, [currentUser?.role, query, manageMode, appState]);
 
   return (
-    <div className="min-h-full flex flex-col items-center justify-center py-10 px-4 bg-gradient-to-br from-[#1b1f32] via-[#171d2f] to-[#111524] text-white">
-      <div className="w-full max-w-4xl space-y-10">
+    <div className="relative min-h-full flex flex-col items-center justify-center py-12 px-4 overflow-hidden bg-[#0c1322] text-white">
+      {/* Ambient Optical Wallpaper Glows */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-cyan-500/20 blur-[120px]" />
+        <div className="absolute top-1/3 -right-24 w-[480px] h-[480px] rounded-full bg-indigo-500/20 blur-[130px]" />
+        <div className="absolute -bottom-32 left-1/3 w-[560px] h-[560px] rounded-full bg-emerald-500/15 blur-[130px]" />
+      </div>
+
+      {/* Frosted Glass Container */}
+      <div className="relative z-10 w-full max-w-5xl rounded-3xl border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[0_24px_80px_-16px_rgba(0,0,0,0.6)] p-6 sm:p-10 space-y-10">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-300/80 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search internal apps (CRM, Sales, Employees, Project...)"
               aria-label="Search workspace apps"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/15 bg-white/10 backdrop-blur-md text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl text-xs text-white placeholder:text-slate-300/70 shadow-inner focus:outline-none focus:ring-2 focus:ring-cyan-400/50 transition-all"
             />
           </div>
           {isAdmin && (
             <button
               type="button"
               onClick={() => setManageMode((m) => !m)}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+              className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border backdrop-blur-xl transition-all ${
                 manageMode
-                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                  : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/15'
+                  ? 'bg-cyan-400/90 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-500/25'
+                  : 'bg-white/10 text-slate-100 border-white/20 hover:bg-white/20'
               }`}
             >
               {manageMode ? 'Done Managing' : 'Manage Apps'}
@@ -320,11 +328,12 @@ export const AppsLauncherPage: React.FC = () => {
                   }`}
                 >
                   <div
-                    className={`w-[72px] h-[72px] rounded-2xl bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-xl shadow-black/40 ring-1 ring-white/15 group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-cyan-400 transition-all duration-150`}
+                    className={`relative w-[72px] h-[72px] rounded-[22px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_14px_30px_-8px_rgba(0,0,0,0.5)] ring-1 ring-white/25 group-hover:-translate-y-1.5 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-cyan-400 transition-all duration-200 overflow-hidden`}
                   >
-                    {app.icon}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-black/15" />
+                    <div className="relative z-10">{app.icon}</div>
                   </div>
-                  <div className="text-xs font-semibold text-slate-100 group-hover:text-cyan-300 transition-colors">
+                  <div className="text-xs font-medium tracking-wide text-slate-100/95 drop-shadow-sm group-hover:text-cyan-300 transition-colors">
                     {app.name}
                   </div>
                 </button>
