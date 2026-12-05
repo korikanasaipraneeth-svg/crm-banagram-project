@@ -147,6 +147,15 @@ export const SmartAppDock: React.FC = () => {
     });
   };
 
+  const handleClearAll = () => {
+    setRecentIds([]);
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+  };
+
   if (!currentUser || recentIds.length === 0) return null;
 
   const recentApps = recentIds
@@ -158,7 +167,7 @@ export const SmartAppDock: React.FC = () => {
   return (
     <nav
       aria-label="Recently Opened Applications"
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] overflow-x-auto no-scrollbar rounded-2xl border border-white/15 bg-slate-950/80 backdrop-blur-2xl shadow-2xl px-2.5 py-2 flex items-center gap-2"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] overflow-x-auto no-scrollbar rounded-2xl border border-white/25 bg-slate-900/45 backdrop-blur-2xl shadow-2xl px-2.5 py-2 flex items-center gap-2"
     >
       {recentApps.map((app) => {
         const isActive = activeApp?.id === app.id;
@@ -198,6 +207,16 @@ export const SmartAppDock: React.FC = () => {
           </div>
         );
       })}
+      <div className="h-5 w-px bg-white/20 mx-0.5 shrink-0" />
+      <button
+        type="button"
+        onClick={handleClearAll}
+        title="Clear all recent apps"
+        aria-label="Clear all recently opened applications"
+        className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-200 hover:text-white hover:bg-rose-500/80 border border-white/15 transition-colors whitespace-nowrap"
+      >
+        Clear All
+      </button>
     </nav>
   );
 };
