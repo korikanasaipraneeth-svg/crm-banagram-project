@@ -222,14 +222,35 @@ export const ExecutiveCustomersPage: React.FC = () => {
 
             <div className="space-y-2">
               <div className="flex gap-2">
-                <Button variant="neutral" size="sm" onClick={() => handleOpenActionModal('task', c)} className="flex-1">Task</Button>
-                <Button variant="neutral" size="sm" onClick={() => handleOpenActionModal('call', c)} className="flex-1">Call</Button>
-                <Button variant="neutral" size="sm" onClick={() => handleOpenActionModal('email', c)} className="flex-1">Email</Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleOpenActionModal('task', c)}
+                  className="flex-1 !bg-indigo-50 !text-indigo-700 !border-indigo-200 hover:!bg-indigo-100 dark:!bg-indigo-950/40 dark:!text-indigo-300 dark:!border-indigo-800/60 font-semibold"
+                >
+                  Task
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleOpenActionModal('call', c)}
+                  className="flex-1 !bg-emerald-50 !text-emerald-700 !border-emerald-200 hover:!bg-emerald-100 dark:!bg-emerald-950/40 dark:!text-emerald-300 dark:!border-emerald-800/60 font-semibold"
+                >
+                  Call
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleOpenActionModal('email', c)}
+                  className="flex-1 !bg-sky-50 !text-sky-700 !border-sky-200 hover:!bg-sky-100 dark:!bg-sky-950/40 dark:!text-sky-300 dark:!border-sky-800/60 font-semibold"
+                >
+                  Email
+                </Button>
               </div>
               <Button
-                variant="neutral"
+                variant="primary"
                 size="sm"
-                className="w-full"
+                className="w-full font-semibold"
                 onClick={() => handleOpen360(c.id)}
               >
                 Inspect 360° Profile &rarr;

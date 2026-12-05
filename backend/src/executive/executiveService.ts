@@ -9,6 +9,7 @@ import { TaskRepository } from '../repository/taskRepository.js';
 import { OrgAdminService } from '../orgadmin/orgAdminService.js';
 import { TeamService } from '../team/teamService.js';
 import { toCsvString } from '../security/exportHelper.js';
+import { EmailService } from '../providers/email/EmailService.js';
 
 // Real-Time Event Emitter for Sales Executive SSE updates
 export const executiveEventEmitter = new EventEmitter();
@@ -1812,19 +1813,40 @@ export class ExecutiveService {
 
   static async forwardCommunication(threadId: string, forwardToEmail: string, notes: string, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
     const thread = memoryExecThreads.find(t => t.id === threadId);
+    const subject = `Fwd: ${thread?.subject || 'CRM Communication Thread'}`;
+    const bodyText = [
+      notes ? `Note: ${notes}` : '',
+      thread?.snippet ? `\nOriginal Thread (${thread.recipient || 'Contact'}):\n${thread.snippet}` : '',
+    ].filter(Boolean).join('\n') || 'Forwarded CRM communication thread.';
+
     if (isDbOnline()) {
       try {
         await pool.query(
           `INSERT INTO communications (id, organization_id, type, direction, sender, recipient, subject, body, status)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [`comm-${Date.now().toString(36)}`, tenantId, 'EMAIL', 'FORWARDED', 'Liam Cooper', forwardToEmail, `Fwd: ${thread?.subject || 'Thread'}`, notes || thread?.snippet || '', 'SENT']
+          [`comm-${Date.now().toString(36)}`, tenantId, 'EMAIL', 'FORWARDED', userId, forwardToEmail, subject, bodyText, 'SENT']
         );
       } catch (err) {
         console.warn('[ExecutiveService] DB forwardCommunication error:', err);
       }
     }
-    executiveEventEmitter.emit('update', { type: 'COMMUNICATION_FORWARDED', threadId, forwardToEmail });
-    return { success: true, threadId, forwardToEmail };
+
+    const emailRes = await EmailService.send({
+      to: forwardToEmail,
+      subject,
+      textBody: bodyText,
+      htmlBody: `<div style="font-family:sans-serif;line-height:1.5"><p>${bodyText.replace(/\n/g, '<br/>')}</p></div>`,
+    }).catch((err: any) => ({ success: false, code: 'EMAIL_ERROR', error: err?.message }));
+
+    executiveEventEmitter.emit('update', { type: 'COMMUNICATION_FORWARDED', threadId, forwardToEmail, emailDelivered: emailRes.success });
+    return {
+      success: true,
+      threadId,
+      forwardToEmail,
+      emailDelivered: Boolean(emailRes.success),
+      deliveryCode: (emailRes as any).code,
+      deliveryReason: (emailRes as any).error,
+    };
   }
 
   /**

@@ -83,11 +83,19 @@ export const ExecutiveCommunicationPage: React.FC = () => {
     if (!activeThread || !forwardEmail.trim()) return;
     try {
       setSendingForward(true);
-      await executiveApi.forwardCommunication(activeThread.id, forwardEmail.trim(), forwardNotes.trim());
+      const res: any = await executiveApi.forwardCommunication(activeThread.id, forwardEmail.trim(), forwardNotes.trim());
       setIsForwardModalOpen(false);
       setForwardEmail('');
       setForwardNotes('');
-      setStatusMessage(`Thread successfully forwarded to ${forwardEmail.trim()}.`);
+      const delivered = res?.emailDelivered ?? res?.data?.emailDelivered;
+      if (delivered === false) {
+        appToast.warning(
+          `Logged forward to ${forwardEmail.trim()}, but SMTP email delivery is not configured on the server.`
+        );
+        setStatusMessage(`Forward logged to ${forwardEmail.trim()} (SMTP not configured on server).`);
+      } else {
+        setStatusMessage(`Thread successfully forwarded via email to ${forwardEmail.trim()}.`);
+      }
       await loadComms();
     } catch (err: any) {
       appToast.error(err.message || 'Failed to forward communication');
@@ -134,7 +142,7 @@ export const ExecutiveCommunicationPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Threads List */}
         <div className="md:col-span-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-4 shadow-sm space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100 px-2">
             Active Threads ({comms?.recentThreads.length || 0})
           </h3>
 

@@ -114,7 +114,9 @@ export const ExecutiveQuotationsPage: React.FC = () => {
           <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
             Active Quotes & Proposals ({quotations.length})
           </h3>
-          <span className="text-xs text-slate-500">Max Rep Discretionary Discount: 15%</span>
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
+            Max Rep Discretionary Discount: 15%
+          </span>
         </div>
 
         <div className="overflow-x-auto">
