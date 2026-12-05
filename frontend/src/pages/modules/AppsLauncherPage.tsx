@@ -572,9 +572,12 @@ export const AppsLauncherPage: React.FC = () => {
                     className="flex flex-col items-center gap-1.5 focus:outline-none"
                   >
                     <div
-                      className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                      className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
                     >
-                      {app.icon}
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
+                      <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
+                        {app.icon}
+                      </div>
                     </div>
                     <span className="text-[11px] font-semibold text-white/95 truncate max-w-[72px]">
                       {app.name}
@@ -649,9 +652,12 @@ export const AppsLauncherPage: React.FC = () => {
                               className="flex flex-col items-center gap-1.5 focus:outline-none"
                             >
                               <div
-                                className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/25 ring-1 ring-white/25 group-hover:-translate-y-0.5 group-hover:scale-105 transition-all duration-150`}
+                                className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
                               >
-                                {app.icon}
+                                <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
+                                <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
+                                  {app.icon}
+                                </div>
                               </div>
                               <span className="text-[11px] font-semibold text-white/95 truncate max-w-[76px]">
                                 {app.name}
