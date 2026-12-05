@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { extractSecurityContext } from '../security/authorizationPolicy.js';
+import { extractSecurityContext, normalizeRole, UserRole } from '../security/authorizationPolicy.js';
 import { MarketingService } from './marketingService.js';
 
 export const marketingRouter = Router();
@@ -28,6 +28,33 @@ marketingRouter.post('/whatsapp', async (req: Request, res: Response) => {
   try {
     const data = await MarketingService.sendWhatsAppMessage(user, req.body || {});
     res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+marketingRouter.post('/whatsapp/inbound', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'Customer role cannot access WhatsApp console.' });
+  }
+  try {
+    const data = await MarketingService.recordInboundWhatsApp(user.tenantId, req.body || {});
+    res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+marketingRouter.patch('/whatsapp/:id/status', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', message: 'Customer role cannot update WhatsApp status.' });
+  }
+  try {
+    const data = await MarketingService.updateWhatsAppStatus(user.tenantId, String(req.params.id), req.body?.status);
+    if (!data) return res.status(404).json({ success: false, message: 'Message not found' });
+    res.json({ success: true, data });
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }

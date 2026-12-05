@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { crmDataCore } from '../../core/crmDataCore.js';
+import { MarketingService } from '../../marketing/marketingService.js';
 
 export const webhookRouter = Router();
 
@@ -120,19 +121,29 @@ webhookRouter.post('/whatsapp', async (req: Request, res: Response) => {
   }
 
   const body = req.body || {};
+  const tenantId = String(req.query.tenantId || process.env.DEFAULT_TENANT_ID || 'tenant-acme');
   if (body.object === 'whatsapp_business_account') {
-    body.entry?.forEach((entry: any) => {
+    for (const entry of body.entry || []) {
       const changes = entry.changes?.[0]?.value;
       if (changes?.messages) {
         const msg = changes.messages[0];
-        console.log(`[WEBHOOK] WhatsApp Inbound Message from ${msg.from}:`, msg.text?.body);
-        logMessageToTimeline(msg.from, 'whatsapp', msg.text?.body || '[Media/Non-text Message]', msg.id);
+        const msgBody = msg.text?.body || '[Media/Non-text Message]';
+        const contactName = changes.contacts?.[0]?.profile?.name || msg.from;
+        console.log(`[WEBHOOK] WhatsApp Inbound Message from ${msg.from}:`, msgBody);
+        logMessageToTimeline(msg.from, 'whatsapp', msgBody, msg.id);
+        await MarketingService.recordInboundWhatsApp(tenantId, {
+          contactName,
+          phoneNumber: msg.from,
+          body: msgBody,
+          externalId: msg.id,
+        }).catch(() => {});
       }
       if (changes?.statuses) {
         const status = changes.statuses[0];
         console.log(`[WEBHOOK] WhatsApp Message Status Update [${status.id}]: ${status.status}`);
+        await MarketingService.updateWhatsAppStatus(tenantId, status.id, status.status).catch(() => {});
       }
-    });
+    }
     res.sendStatus(200);
   } else if (process.env.NODE_ENV !== 'production') {
     res.status(200).json({ success: true, message: 'Webhook test received' });

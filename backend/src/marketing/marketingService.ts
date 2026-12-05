@@ -1,5 +1,19 @@
+import { EventEmitter } from 'events';
 import { pool, requireDbOnline } from '../db/client.js';
 import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
+
+export const marketingEventEmitter = new EventEmitter();
+marketingEventEmitter.setMaxListeners(100);
+
+function normalizePhoneDigits(phone: string): string {
+  return String(phone || '').replace(/[^\d]/g, '');
+}
+
+function buildWaUrl(phone: string, body: string): string | null {
+  const digits = normalizePhoneDigits(phone);
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`;
+}
 
 export class MarketingService {
   private static assertInternalUser(user: SecurityUserContext) {
@@ -53,7 +67,84 @@ export class MarketingService {
           user.name,
         ]
       );
-      return res.rows[0];
+      const row = res.rows[0];
+      const waUrl = buildWaUrl(input.phoneNumber.trim(), input.body.trim());
+      marketingEventEmitter.emit('update', {
+        type: 'WHATSAPP_MESSAGE_CREATED',
+        organizationId: user.tenantId,
+        message: row,
+      });
+      return { ...row, waUrl };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async recordInboundWhatsApp(
+    tenantId: string,
+    input: { contactName?: string; phoneNumber: string; body: string; externalId?: string; customerId?: string }
+  ) {
+    if (!input.phoneNumber?.trim() || !input.body?.trim()) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'phoneNumber and body are required.' };
+    }
+    requireDbOnline('marketing.recordInboundWhatsApp');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+      const id = input.externalId?.trim() || `wa-in-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const res = await client.query(
+        `INSERT INTO whatsapp_messages (
+          id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
+        ) VALUES ($1,$2,$3,$4,$5,'INBOUND',NULL,$6,'RECEIVED',$7)
+        ON CONFLICT (id) DO NOTHING
+        RETURNING *`,
+        [
+          id,
+          tenantId,
+          input.customerId || null,
+          input.contactName?.trim() || input.phoneNumber.trim(),
+          input.phoneNumber.trim(),
+          input.body.trim(),
+          'WhatsApp Customer',
+        ]
+      );
+      const row = res.rows[0];
+      if (row) {
+        marketingEventEmitter.emit('update', {
+          type: 'WHATSAPP_MESSAGE_CREATED',
+          organizationId: tenantId,
+          message: row,
+        });
+      }
+      return row || null;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async updateWhatsAppStatus(tenantId: string, id: string, status: string) {
+    const normalized = String(status || '').trim().toUpperCase();
+    if (!['SENT', 'DELIVERED', 'READ', 'FAILED', 'RECEIVED'].includes(normalized)) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid WhatsApp message status.' };
+    }
+    requireDbOnline('marketing.updateWhatsAppStatus');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
+      const res = await client.query(
+        `UPDATE whatsapp_messages SET status = $1 WHERE id = $2 AND tenant_id = $3 RETURNING *`,
+        [normalized, id, tenantId]
+      );
+      if (res.rows.length === 0) return null;
+      const row = res.rows[0];
+      marketingEventEmitter.emit('update', {
+        type: 'WHATSAPP_MESSAGE_STATUS',
+        organizationId: tenantId,
+        message: row,
+      });
+      return row;
     } finally {
       await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
       client.release();

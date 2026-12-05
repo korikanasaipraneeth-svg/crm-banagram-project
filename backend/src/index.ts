@@ -35,6 +35,7 @@ import { purchaseRouter } from './purchase/purchaseRoutes.js';
 import { timesheetRouter } from './hr/timesheetRoutes.js';
 import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
 import { marketingRouter } from './marketing/marketingRoutes.js';
+import { marketingEventEmitter } from './marketing/marketingService.js';
 import { operationsRouter } from './operations/operationsRoutes.js';
 import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
@@ -100,6 +101,7 @@ registerRoleEmitter('department', departmentEventEmitter);
 registerRoleEmitter('regional', regionalEventEmitter);
 registerRoleEmitter('orgadmin', orgAdminEventEmitter);
 registerRoleEmitter('platform', platformEventEmitter);
+registerRoleEmitter('marketing', marketingEventEmitter);
 
 // Connect database query instrumentation to ObservabilityService (O7)
 setDbQueryListener((durationMs, snippet) => {

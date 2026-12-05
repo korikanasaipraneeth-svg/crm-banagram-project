@@ -1,9 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../../services/authApi';
+import { useAuth } from '../../context/AuthContext';
 import { appToast } from '../../context/ToastContext';
+import { useCRMEventListener, useCRMRealtime } from '../../services/realtimeClient';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
-import { MessageCircle, RefreshCw, Send } from 'lucide-react';
+import {
+  CheckCheck,
+  Copy,
+  ExternalLink,
+  MessageCircle,
+  Phone,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Smartphone,
+} from 'lucide-react';
 
 interface WhatsAppMessage {
   id: string;
@@ -17,22 +30,62 @@ interface WhatsAppMessage {
   created_at: string;
 }
 
+interface ConversationThread {
+  phone: string;
+  contactName: string;
+  lastMessage: WhatsAppMessage;
+  messages: WhatsAppMessage[];
+}
+
 const TEMPLATES = [
-  { name: 'welcome_onboarding', text: 'Hello! Welcome to our platform. Let us know when you are ready for your kickoff call.' },
-  { name: 'quote_followup', text: 'Hi! Checking in on the commercial quotation we shared. Happy to answer any questions.' },
-  { name: 'renewal_reminder', text: 'Friendly reminder: your subscription renewal is coming up this month.' },
+  {
+    name: 'welcome_onboarding',
+    text: 'Hello! Welcome to our platform. Let us know when you are ready for your kickoff call.',
+  },
+  {
+    name: 'quote_followup',
+    text: 'Hi! Checking in on the commercial quotation we shared. Happy to answer any questions.',
+  },
+  {
+    name: 'renewal_reminder',
+    text: 'Friendly reminder: your subscription renewal is coming up this month.',
+  },
 ];
 
+function normalizePhone(phone: string): string {
+  return String(phone || '').replace(/[^\d]/g, '');
+}
+
 export const WhatsAppPage: React.FC = () => {
+  const { currentUser } = useAuth();
+  const { isConnected } = useCRMRealtime();
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [form, setForm] = useState({
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [composerMode, setComposerMode] = useState<'OUTBOUND' | 'INBOUND'>('OUTBOUND');
+  const [replyText, setReplyText] = useState('');
+  const [templateName, setTemplateName] = useState('');
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const bizPhoneKey = `arsp_wa_business_number_${currentUser?.id || 'default'}`;
+  const [businessPhone, setBusinessPhone] = useState<string>(() => {
+    try {
+      return localStorage.getItem(bizPhoneKey) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [editingBizPhone, setEditingBizPhone] = useState(false);
+  const [bizPhoneDraft, setBizPhoneDraft] = useState(businessPhone);
+
+  const [newChatForm, setNewChatForm] = useState({
     customerId: '',
     contactName: '',
     phoneNumber: '',
-    templateName: '',
     body: '',
   });
 
@@ -47,82 +100,293 @@ export const WhatsAppPage: React.FC = () => {
         mRes.json().catch(() => ({})),
         cRes.json().catch(() => ({})),
       ]);
-      setMessages(Array.isArray(mJson?.data) ? mJson.data : []);
+      const rows: WhatsAppMessage[] = Array.isArray(mJson?.data) ? mJson.data : [];
+      setMessages(rows);
       setCustomers(Array.isArray(cJson?.data) ? cJson.data : []);
+      if (!selectedPhone && rows.length > 0) {
+        setSelectedPhone(rows[0].phone_number);
+      }
     } catch {
       appToast.error('Failed to load WhatsApp messages.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedPhone]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const handleSend = async (e: React.FormEvent) => {
+  // Real-time SSE listener: append new inbound/outbound messages & update statuses live
+  useCRMEventListener(['WHATSAPP_MESSAGE_CREATED', 'WHATSAPP_MESSAGE_STATUS', '*'], (event) => {
+    const payload = (event?.data || event) as any;
+    const msg: WhatsAppMessage | undefined = payload?.message;
+    if (!msg || !msg.id) return;
+
+    if (event.type === 'WHATSAPP_MESSAGE_CREATED' || payload?.type === 'WHATSAPP_MESSAGE_CREATED') {
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [msg, ...prev]));
+    } else if (
+      event.type === 'WHATSAPP_MESSAGE_STATUS' ||
+      payload?.type === 'WHATSAPP_MESSAGE_STATUS'
+    ) {
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, status: msg.status } : m)));
+    }
+  });
+
+  const threads = useMemo<ConversationThread[]>(() => {
+    const map = new Map<string, ConversationThread>();
+    const sortedAsc = [...messages].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+    for (const msg of sortedAsc) {
+      const key = normalizePhone(msg.phone_number) || msg.phone_number;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          phone: msg.phone_number,
+          contactName: msg.contact_name || msg.phone_number,
+          lastMessage: msg,
+          messages: [msg],
+        });
+      } else {
+        existing.messages.push(msg);
+        existing.lastMessage = msg;
+        if (msg.contact_name && msg.contact_name !== msg.phone_number) {
+          existing.contactName = msg.contact_name;
+        }
+      }
+    }
+    const q = searchQuery.trim().toLowerCase();
+    return Array.from(map.values())
+      .filter((t) =>
+        !q
+          ? true
+          : t.contactName.toLowerCase().includes(q) ||
+            t.phone.toLowerCase().includes(q) ||
+            t.lastMessage.body.toLowerCase().includes(q)
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.lastMessage.created_at).getTime() -
+          new Date(a.lastMessage.created_at).getTime()
+      );
+  }, [messages, searchQuery]);
+
+  const activeThread = useMemo(
+    () =>
+      threads.find(
+        (t) =>
+          t.phone === selectedPhone ||
+          (selectedPhone && normalizePhone(t.phone) === normalizePhone(selectedPhone))
+      ) || threads[0] || null,
+    [threads, selectedPhone]
+  );
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [activeThread?.messages.length]);
+
+  const saveBusinessPhone = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.phoneNumber.trim() || !form.body.trim() || sending) return;
+    const cleaned = bizPhoneDraft.trim();
+    setBusinessPhone(cleaned);
+    try {
+      localStorage.setItem(bizPhoneKey, cleaned);
+    } catch {}
+    setEditingBizPhone(false);
+    appToast.success(cleaned ? 'Business WhatsApp number linked.' : 'Business number cleared.');
+  };
+
+  const openWaDirect = (phone: string, text: string) => {
+    const digits = normalizePhone(phone);
+    if (!digits) return;
+    const url = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSendInThread = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeThread || !replyText.trim() || sending) return;
     setSending(true);
     try {
-      const res = await fetch('/api/v1/marketing/whatsapp', {
-        method: 'POST',
-        headers: authApi.getAuthHeaders(),
-        body: JSON.stringify(form),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) throw new Error(json.message || 'Send failed.');
-      appToast.success('WhatsApp message logged & queued.');
-      setForm({ customerId: '', contactName: '', phoneNumber: '', templateName: '', body: '' });
-      await loadData();
+      if (composerMode === 'OUTBOUND') {
+        const res = await fetch('/api/v1/marketing/whatsapp', {
+          method: 'POST',
+          headers: authApi.getAuthHeaders(),
+          body: JSON.stringify({
+            contactName: activeThread.contactName,
+            phoneNumber: activeThread.phone,
+            templateName: templateName || undefined,
+            body: replyText.trim(),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.message || 'Send failed.');
+        if (json.data) {
+          setMessages((prev) =>
+            prev.some((m) => m.id === json.data.id) ? prev : [json.data, ...prev]
+          );
+        }
+        openWaDirect(activeThread.phone, replyText.trim());
+        appToast.success('Logged & opened in WhatsApp.');
+      } else {
+        const res = await fetch('/api/v1/marketing/whatsapp/inbound', {
+          method: 'POST',
+          headers: authApi.getAuthHeaders(),
+          body: JSON.stringify({
+            contactName: activeThread.contactName,
+            phoneNumber: activeThread.phone,
+            body: replyText.trim(),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.message || 'Log reply failed.');
+        if (json.data) {
+          setMessages((prev) =>
+            prev.some((m) => m.id === json.data.id) ? prev : [json.data, ...prev]
+          );
+        }
+        appToast.success('Customer reply logged to live thread.');
+      }
+      setReplyText('');
+      setTemplateName('');
     } catch (err: any) {
-      appToast.error(err?.message || 'Could not send WhatsApp message.');
+      appToast.error(err?.message || 'WhatsApp action failed.');
     } finally {
       setSending(false);
     }
   };
 
+  const handleCreateChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newChatForm.phoneNumber.trim() || !newChatForm.body.trim() || sending) return;
+    setSending(true);
+    try {
+      const res = await fetch('/api/v1/marketing/whatsapp', {
+        method: 'POST',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify(newChatForm),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.message || 'Send failed.');
+      if (json.data) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === json.data.id) ? prev : [json.data, ...prev]
+        );
+      }
+      openWaDirect(newChatForm.phoneNumber, newChatForm.body.trim());
+      setSelectedPhone(newChatForm.phoneNumber.trim());
+      setNewChatForm({ customerId: '', contactName: '', phoneNumber: '', body: '' });
+      setShowNewChat(false);
+      appToast.success('Started WhatsApp chat & opened WhatsApp.');
+    } catch (err: any) {
+      appToast.error(err?.message || 'Could not start WhatsApp chat.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const copyDirectLink = () => {
+    if (!activeThread) return;
+    const digits = normalizePhone(activeThread.phone);
+    if (!digits) return;
+    const link = `https://wa.me/${digits}`;
+    navigator.clipboard?.writeText(link);
+    appToast.success('Copied direct WhatsApp link.');
+  };
+
   return (
-    <div className="space-y-6 text-left">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 text-left">
+      {/* Header & Zero-Cost Direct Connection Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight">
-            WhatsApp Business Console
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <MessageCircle className="w-6 h-6 text-emerald-500" />
+              WhatsApp Business Live Inbox
+            </h1>
+            <Badge variant={isConnected ? 'success' : 'info'}>
+              {isConnected ? 'Realtime SSE Live' : 'Direct Sync'}
+            </Badge>
+          </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Send approved WhatsApp templates and direct messages to CRM customers.
+            100% free, zero-ban-risk direct WhatsApp Business integration with real-time team sync.
           </p>
         </div>
-        <Button variant="secondary" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadData}>
-          Refresh
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {editingBizPhone ? (
+            <form onSubmit={saveBusinessPhone} className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={bizPhoneDraft}
+                onChange={(e) => setBizPhoneDraft(e.target.value)}
+                placeholder="+15551234567"
+                aria-label="Your Business WhatsApp Number"
+                className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark"
+              />
+              <Button type="submit" size="sm">Save</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setEditingBizPhone(false)}>
+                Cancel
+              </Button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setBizPhoneDraft(businessPhone);
+                setEditingBizPhone(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>{businessPhone ? `Linked: ${businessPhone}` : 'Link Business WhatsApp'}</span>
+            </button>
+          )}
+          <Button
+            size="sm"
+            icon={<Plus className="w-3.5 h-3.5" />}
+            onClick={() => setShowNewChat((v) => !v)}
+          >
+            New Chat
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
+            onClick={loadData}
+          >
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-        {/* Composer */}
-        <form onSubmit={handleSend} className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-emerald-500" />
-            <span>Send WhatsApp Message</span>
-          </h3>
+      {/* New Chat Drawer */}
+      {showNewChat && (
+        <form
+          onSubmit={handleCreateChat}
+          className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-surface-dark p-5 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3 text-xs"
+        >
           <div>
-            <label className="block font-semibold mb-1">Customer (Optional)</label>
+            <label className="block font-semibold mb-1">CRM Customer</label>
             <select
-              value={form.customerId}
+              value={newChatForm.customerId}
               onChange={(e) => {
                 const c = customers.find((cu) => cu.id === e.target.value);
-                setForm({
-                  ...form,
+                setNewChatForm({
+                  ...newChatForm,
                   customerId: e.target.value,
-                  contactName: c ? c.company || c.name : form.contactName,
-                  phoneNumber: c?.phone || form.phoneNumber,
+                  contactName: c ? c.company || c.name : newChatForm.contactName,
+                  phoneNumber: c?.phone || newChatForm.phoneNumber,
                 });
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
             >
-              <option value="">-- Select Customer --</option>
+              <option value="">-- Optional --</option>
               {customers.map((c) => (
-                <option key={c.id} value={c.id}>{c.company || c.name}</option>
+                <option key={c.id} value={c.id}>
+                  {c.company || c.name}
+                </option>
               ))}
             </select>
           </div>
@@ -130,82 +394,253 @@ export const WhatsAppPage: React.FC = () => {
             <label className="block font-semibold mb-1">Contact Name *</label>
             <input
               required
-              value={form.contactName}
-              onChange={(e) => setForm({ ...form, contactName: e.target.value })}
-              placeholder="e.g., Acme Corp"
+              value={newChatForm.contactName}
+              onChange={(e) => setNewChatForm({ ...newChatForm, contactName: e.target.value })}
+              placeholder="Acme Corp"
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
             />
           </div>
           <div>
-            <label className="block font-semibold mb-1">Phone Number (E.164) *</label>
+            <label className="block font-semibold mb-1">Phone (E.164) *</label>
             <input
               required
-              value={form.phoneNumber}
-              onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
-              placeholder="+1 555 0199"
+              value={newChatForm.phoneNumber}
+              onChange={(e) => setNewChatForm({ ...newChatForm, phoneNumber: e.target.value })}
+              placeholder="+14155550199"
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
             />
           </div>
-          <div>
-            <label className="block font-semibold mb-1">Template Quick-Fill</label>
-            <select
-              value={form.templateName}
-              onChange={(e) => {
-                const tpl = TEMPLATES.find((t) => t.name === e.target.value);
-                setForm({ ...form, templateName: e.target.value, body: tpl ? tpl.text : form.body });
-              }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
-            >
-              <option value="">-- Custom Message --</option>
-              {TEMPLATES.map((t) => (
-                <option key={t.name} value={t.name}>{t.name}</option>
-              ))}
-            </select>
+          <div className="flex flex-col justify-end gap-1.5">
+            <label className="block font-semibold">Opening Message *</label>
+            <div className="flex gap-2">
+              <input
+                required
+                value={newChatForm.body}
+                onChange={(e) => setNewChatForm({ ...newChatForm, body: e.target.value })}
+                placeholder="Hi! Following up..."
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+              />
+              <Button type="submit" size="sm" disabled={sending}>
+                Send
+              </Button>
+            </div>
           </div>
-          <div>
-            <label className="block font-semibold mb-1">Message Body *</label>
-            <textarea
-              required
-              rows={3}
-              value={form.body}
-              onChange={(e) => setForm({ ...form, body: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
-            />
-          </div>
-          <Button type="submit" variant="primary" size="sm" disabled={sending} icon={<Send className="w-3.5 h-3.5" />}>
-            {sending ? 'Sending...' : 'Send WhatsApp'}
-          </Button>
         </form>
+      )}
 
-        {/* Message History */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Message Log ({messages.length})
-          </h3>
-          {loading ? (
-            <div className="py-10 text-center text-slate-500">Loading WhatsApp history...</div>
-          ) : messages.length === 0 ? (
-            <div className="py-10 text-center text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
-              No WhatsApp messages sent yet.
+      {/* Two-Pane Real-Time WhatsApp Inbox */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark shadow-sm overflow-hidden min-h-[540px]">
+        {/* Left Pane: Thread List */}
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-border-dark flex flex-col">
+          <div className="p-3 border-b border-slate-200 dark:border-border-dark">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                aria-label="Search WhatsApp conversations"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search contacts or messages..."
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-border-dark max-h-[480px]">
+            {loading && threads.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">Loading conversations...</div>
+            ) : threads.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No WhatsApp chats yet. Click <strong>New Chat</strong> to message any customer.
+              </div>
+            ) : (
+              threads.map((thread) => {
+                const isSelected = activeThread?.phone === thread.phone;
+                return (
+                  <button
+                    key={thread.phone}
+                    type="button"
+                    onClick={() => setSelectedPhone(thread.phone)}
+                    className={`w-full text-left p-3.5 transition-colors flex items-start justify-between gap-2 ${
+                      isSelected
+                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-l-4 border-l-emerald-500'
+                        : 'hover:bg-slate-50 dark:hover:bg-surface-dark-subtle'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                        {thread.contactName}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {thread.lastMessage.direction === 'INBOUND' ? 'Customer: ' : 'You: '}
+                        {thread.lastMessage.body}
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {new Date(thread.lastMessage.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Right Pane: Live Chat Viewport */}
+        <div className="lg:col-span-8 flex flex-col bg-slate-50/70 dark:bg-[#0B1628]/40">
+          {!activeThread ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-xs text-slate-500">
+              <MessageCircle className="w-10 h-10 text-emerald-500/40 mb-2" />
+              <p className="font-semibold text-slate-700 dark:text-slate-300">
+                Select a conversation or start a New Chat
+              </p>
+              <p className="mt-1 max-w-sm">
+                Messages open directly in your linked WhatsApp Business app and sync in real time across your team.
+              </p>
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[480px] overflow-y-auto">
-              {messages.map((m) => (
-                <div key={m.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50/70 dark:bg-surface-dark-subtle/40 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white">{m.contact_name} ({m.phone_number})</span>
-                    <div className="flex items-center gap-1.5">
-                      {m.template_name && <Badge variant="neutral" size="sm">{m.template_name}</Badge>}
-                      <Badge variant="success" size="sm">{m.status}</Badge>
-                    </div>
+            <>
+              {/* Active Chat Header */}
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-sm text-slate-900 dark:text-white">
+                    {activeThread.contactName}
                   </div>
-                  <p className="text-slate-700 dark:text-slate-200">{m.body}</p>
-                  <div className="text-[10px] text-slate-400">
-                    {m.sent_by || 'System'} &bull; {new Date(m.created_at).toLocaleString()}
+                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                    <Phone className="w-3 h-3" />
+                    <span>{activeThread.phone}</span>
                   </div>
                 </div>
-              ))}
-            </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="sm" icon={<Copy className="w-3.5 h-3.5" />} onClick={copyDirectLink}>
+                    Copy wa.me
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<ExternalLink className="w-3.5 h-3.5" />}
+                    onClick={() => openWaDirect(activeThread.phone, '')}
+                  >
+                    Open WhatsApp
+                  </Button>
+                </div>
+              </div>
+
+              {/* Message Bubbles */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[380px]">
+                {activeThread.messages.map((m) => {
+                  const isOutbound = m.direction !== 'INBOUND';
+                  return (
+                    <div
+                      key={m.id}
+                      className={`flex flex-col ${isOutbound ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs shadow-2xs ${
+                          isOutbound
+                            ? 'bg-emerald-600 text-white rounded-br-sm'
+                            : 'bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark text-slate-800 dark:text-slate-100 rounded-bl-sm'
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                        <div
+                          className={`mt-1 flex items-center justify-end gap-1.5 text-[10px] ${
+                            isOutbound ? 'text-emerald-100' : 'text-slate-400'
+                          }`}
+                        >
+                          <span>
+                            {new Date(m.created_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                          {isOutbound && (
+                            <span className="inline-flex items-center gap-0.5 font-semibold">
+                              <CheckCheck className="w-3 h-3" />
+                              {m.status}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Instant Reply Composer */}
+              <form
+                onSubmit={handleSendInThread}
+                className="p-3 border-t border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark space-y-2 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setComposerMode('OUTBOUND')}
+                      className={`px-2.5 py-1 rounded-lg font-semibold transition ${
+                        composerMode === 'OUTBOUND'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Send via WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerMode('INBOUND')}
+                      className={`px-2.5 py-1 rounded-lg font-semibold transition ${
+                        composerMode === 'INBOUND'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Log Customer Reply
+                    </button>
+                  </div>
+
+                  {composerMode === 'OUTBOUND' && (
+                    <select
+                      aria-label="Quick message template"
+                      value={templateName}
+                      onChange={(e) => {
+                        const t = TEMPLATES.find((tpl) => tpl.name === e.target.value);
+                        setTemplateName(e.target.value);
+                        if (t) setReplyText(t.text);
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-[11px]"
+                    >
+                      <option value="">Quick Template...</option>
+                      {TEMPLATES.map((t) => (
+                        <option key={t.name} value={t.name}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder={
+                      composerMode === 'OUTBOUND'
+                        ? 'Type message to send & open in WhatsApp...'
+                        : 'Paste or type customer reply to log in real time...'
+                    }
+                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                  <Button type="submit" disabled={sending || !replyText.trim()} icon={<Send className="w-3.5 h-3.5" />}>
+                    {composerMode === 'OUTBOUND' ? 'Send & Open' : 'Log Reply'}
+                  </Button>
+                </div>
+              </form>
+            </>
           )}
         </div>
       </div>
