@@ -7,6 +7,7 @@
 import { SecurityUserContext, UserRole } from '../security/authorizationPolicy.js';
 import { GroundedRagEngine, RetrievalResult } from './ragEngine.js';
 import { ApprovalCenter } from '../workflow/approvalCenter.js';
+import { completeChatText } from './leadIntelligence/aiProvider.js';
 
 export interface AiAuditLogEntry {
   id: string;
@@ -219,12 +220,29 @@ export class AiSecurityGateway {
       }
     }
 
-    // 5. Grounded Synthesis & Uncertainty Representation (AI8)
+    // 5. Grounded Synthesis & Live AI Provider (NVIDIA NIM / OpenAI-compatible) (AI8)
     let synthesizedAnswer = '';
     let confidence = 0.0;
     let isGrounded = false;
 
-    if (citations.length > 0 && citations[0].similarityScore >= 0.70) {
+    const contextBlock =
+      citations.length > 0
+        ? `\n\nAuthorized CRM Context:\n${citations
+            .slice(0, 3)
+            .map((c) => `- [${c.title}]: ${c.excerpt}`)
+            .join('\n')}`
+        : '';
+
+    const llmRes = await completeChatText(
+      `${SYSTEM_SECURITY_PROMPT_PREFIX}\nProvide concise, accurate, actionable CRM assistance for user role: ${user.role}.`,
+      `${cleanPrompt}${contextBlock}`
+    );
+
+    if (llmRes.ok && llmRes.text) {
+      synthesizedAnswer = llmRes.text;
+      confidence = citations.length > 0 ? Math.max(0.85, citations[0].similarityScore) : 0.85;
+      isGrounded = true;
+    } else if (citations.length > 0 && citations[0].similarityScore >= 0.70) {
       const topCitation = citations[0];
       confidence = topCitation.similarityScore;
       isGrounded = true;

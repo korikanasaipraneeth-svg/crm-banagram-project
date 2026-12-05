@@ -2135,11 +2135,19 @@ export class PlatformService {
       } catch {}
     }
 
+    const hasNvidia = Boolean(process.env.NVIDIA_API_KEY || process.env.AI_API_KEY);
     const hasGemini = Boolean(process.env.GEMINI_API_KEY);
     const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
     const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
 
     const models = [
+      {
+        id: 'meta/llama-3.1-70b-instruct',
+        name: 'NVIDIA NIM (Llama 3.1 70B)',
+        status: hasNvidia ? 'CONFIGURED' : 'UNCONFIGURED',
+        contextWindow: '128k',
+        latency: hasNvidia ? `${memoryAIConfig.avgLatencyMs || 0}ms` : 'N/A',
+      },
       {
         id: 'gemini-2.0-flash',
         name: 'Google Gemini Enterprise',
@@ -2172,7 +2180,7 @@ export class PlatformService {
 
     return {
       success: true,
-      anyExternalProviderConfigured: hasGemini || hasOpenAI || hasAnthropic,
+      anyExternalProviderConfigured: hasNvidia || hasGemini || hasOpenAI || hasAnthropic,
       config: memoryAIConfig,
       models,
       vectorIndex: {

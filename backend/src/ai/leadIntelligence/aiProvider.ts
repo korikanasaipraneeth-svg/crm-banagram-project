@@ -76,14 +76,65 @@ function checkTenantRateLimit(tenantId: string): boolean {
 }
 
 export function getAiConfig() {
-  const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
-  const provider = process.env.AI_PROVIDER || (apiKey ? 'openai-compatible' : 'none');
-  const model = process.env.AI_MODEL || 'gpt-4o-mini';
-  const baseUrl = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const timeoutMs = Math.max(500, Number(process.env.AI_TIMEOUT_MS || 8000));
+  const nvidiaKey = process.env.NVIDIA_API_KEY || '';
+  const explicitKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
+  const useNvidia = !explicitKey && Boolean(nvidiaKey);
+  const apiKey = explicitKey || nvidiaKey;
+  const provider = process.env.AI_PROVIDER || (useNvidia ? 'nvidia-nim' : apiKey ? 'openai-compatible' : 'none');
+  const model = process.env.AI_MODEL || process.env.NVIDIA_MODEL || (useNvidia ? 'meta/llama-3.1-70b-instruct' : 'gpt-4o-mini');
+  const baseUrl = (
+    process.env.AI_BASE_URL ||
+    (useNvidia ? 'https://integrate.api.nvidia.com/v1' : 'https://api.openai.com/v1')
+  ).replace(/\/+$/, '');
+  const timeoutMs = Math.max(500, Number(process.env.AI_TIMEOUT_MS || 15000));
   const maxRetries = Math.min(3, Math.max(0, Number(process.env.AI_MAX_RETRIES || 2)));
   const maxTokens = Math.min(4000, Math.max(100, Number(process.env.AI_MAX_TOKENS || 1200)));
   return { apiKey, provider, model, baseUrl, timeoutMs, maxRetries, maxTokens };
+}
+
+export async function completeChatText(
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens = 700
+): Promise<{ ok: boolean; text?: string; tokensUsed?: number; provider?: string; model?: string }> {
+  const cfg = getAiConfig();
+  if (!cfg.apiKey) return { ok: false };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
+  try {
+    const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        temperature: 0.3,
+        max_tokens: Math.min(cfg.maxTokens, maxTokens),
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    });
+    if (!res.ok) return { ok: false };
+    const json: any = await res.json();
+    const text = json?.choices?.[0]?.message?.content?.trim() || '';
+    if (!text) return { ok: false };
+    return {
+      ok: true,
+      text,
+      tokensUsed: Number(json?.usage?.total_tokens || 0),
+      provider: cfg.provider,
+      model: cfg.model,
+    };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function callOpenAiCompatible(req: AiCompletionRequest, cfg: ReturnType<typeof getAiConfig>) {
