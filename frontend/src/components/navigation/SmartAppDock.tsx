@@ -167,7 +167,7 @@ export const SmartAppDock: React.FC = () => {
   return (
     <nav
       aria-label="Recently Opened Applications"
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] overflow-x-auto no-scrollbar rounded-2xl border border-white/25 bg-slate-900/45 backdrop-blur-2xl shadow-2xl px-2.5 py-2 flex items-center gap-2"
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] overflow-x-auto no-scrollbar rounded-2xl border border-slate-200/80 dark:border-white/15 bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl shadow-[0_8px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)] px-2.5 py-2 flex items-center gap-2"
     >
       {recentApps.map((app) => {
         const isActive = activeApp?.id === app.id;
@@ -180,8 +180,8 @@ export const SmartAppDock: React.FC = () => {
               aria-label={`Switch to ${app.name}`}
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all duration-150 ${
                 isActive
-                  ? 'bg-white/15 text-white ring-1 ring-white/25 shadow-sm'
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-slate-900/10 text-slate-900 ring-1 ring-slate-900/10 dark:bg-white/15 dark:text-white dark:ring-white/20 shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
             >
               <span
@@ -207,13 +207,13 @@ export const SmartAppDock: React.FC = () => {
           </div>
         );
       })}
-      <div className="h-5 w-px bg-white/20 mx-0.5 shrink-0" />
+      <div className="h-5 w-px bg-slate-200 dark:bg-white/15 mx-0.5 shrink-0" />
       <button
         type="button"
         onClick={handleClearAll}
         title="Clear all recent apps"
         aria-label="Clear all recently opened applications"
-        className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-200 hover:text-white hover:bg-rose-500/80 border border-white/15 transition-colors whitespace-nowrap"
+        className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-500 border border-slate-200/80 dark:border-white/15 transition-colors whitespace-nowrap"
       >
         Clear All
       </button>
