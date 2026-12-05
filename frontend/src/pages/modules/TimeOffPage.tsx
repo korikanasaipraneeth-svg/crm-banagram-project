@@ -157,7 +157,7 @@ export const TimeOffPage: React.FC = () => {
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-3.5 flex items-center gap-2">
           <Umbrella className="w-5 h-5 text-brand-blue shrink-0" />
-          <div className="text-[11px] text-slate-500">Odoo HR Leave Flow</div>
+          <div className="text-[11px] text-slate-500">HR Leave &amp; Approval Flow</div>
         </div>
       </div>
 

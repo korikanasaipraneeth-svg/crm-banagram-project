@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
+import { orgAdminApi } from '../../services/orgAdminApi';
+import { appToast } from '../../context/ToastContext';
 import { CustomerInteraction } from '../../types/crm';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -16,7 +19,10 @@ import {
   Sparkles,
   Smile,
   Frown,
-  Meh
+  Meh,
+  Video,
+  UserPlus,
+  Hash
 } from 'lucide-react';
 
 export const CommunicationsPage: React.FC = () => {
@@ -24,7 +30,99 @@ export const CommunicationsPage: React.FC = () => {
   const [interactions, setInteractions] = useState<CustomerInteraction[]>(() =>
     crmStorage.getInteractions(tenantId, isPlatformAdmin)
   );
-  const [activeTab, setActiveTab] = useState<'interactions' | 'inbound_email' | 'ai_assistant'>('interactions');
+  const [activeTab, setActiveTab] = useState<'interactions' | 'rooms' | 'inbound_email' | 'ai_assistant'>('interactions');
+  const [rooms, setRooms] = useState<Array<{ id: string; name: string; members: string[]; messages: Array<{ id: string; sender: string; text: string; time: string }> }>>([
+    {
+      id: 'general',
+      name: '#general',
+      members: [currentUser?.name || 'You'],
+      messages: [{ id: 'm1', sender: 'System', text: 'Welcome to the #general Discuss room.', time: 'Now' }],
+    },
+    {
+      id: 'sales-war-room',
+      name: '#sales-war-room',
+      members: [currentUser?.name || 'You'],
+      messages: [],
+    },
+  ]);
+  const [activeRoomId, setActiveRoomId] = useState('general');
+  const [newRoomName, setNewRoomName] = useState('');
+  const [roomMsg, setRoomMsg] = useState('');
+  const [orgUsers, setOrgUsers] = useState<any[]>([]);
+  const [inviteUserId, setInviteUserId] = useState('');
+  const [meetingLink, setMeetingLink] = useState<string | null>(null);
+  const [meetingTitle, setMeetingTitle] = useState('Quick Team Sync');
+
+  useEffect(() => {
+    orgAdminApi
+      .getUsers(undefined, currentUser?.organizationId)
+      .then((res) => setOrgUsers(Array.isArray(res?.data) ? res.data : []))
+      .catch(() => {});
+  }, [currentUser?.organizationId]);
+
+  const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0];
+
+  const handleInviteToRoom = async () => {
+    const member = orgUsers.find((u) => u.id === inviteUserId);
+    if (!member) return;
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id && !r.members.includes(member.name)
+          ? {
+              ...r,
+              members: [...r.members, member.name],
+              messages: [
+                ...r.messages,
+                { id: `inv-${Date.now()}`, sender: 'System', text: `${member.name} was invited to ${r.name}.`, time: new Date().toLocaleTimeString() },
+              ],
+            }
+          : r
+      )
+    );
+    await fetch('/api/v1/notifications', {
+      method: 'POST',
+      headers: authApi.getAuthHeaders(),
+      body: JSON.stringify({
+        title: `Discuss Room Invite: ${activeRoom.name}`,
+        message: `${currentUser?.name || 'Colleague'} invited ${member.name} to ${activeRoom.name}.`,
+        type: 'info',
+      }),
+    }).catch(() => {});
+    setInviteUserId('');
+    appToast.success(`Invited ${member.name} to ${activeRoom.name}.`);
+  };
+
+  const handleStartMeeting = async () => {
+    const slug = `arsp-${activeRoom.id}-${Date.now().toString(36)}`;
+    const url = `https://meet.jit.si/${slug}`;
+    setMeetingLink(url);
+    await fetch('/api/v1/activities', {
+      method: 'POST',
+      headers: authApi.getAuthHeaders(),
+      body: JSON.stringify({
+        entityType: 'general',
+        entityId: activeRoom.id,
+        activityType: 'Meeting',
+        summary: `${meetingTitle || 'Discuss Meeting'} (${activeRoom.name})`,
+        note: `Meeting room: ${url}`,
+        dueDate: new Date().toISOString().slice(0, 10),
+      }),
+    }).catch(() => {});
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === activeRoom.id
+          ? {
+              ...r,
+              messages: [
+                ...r.messages,
+                { id: `mtg-${Date.now()}`, sender: currentUser?.name || 'Host', text: `Started meeting: ${url}`, time: new Date().toLocaleTimeString() },
+              ],
+            }
+          : r
+      )
+    );
+    appToast.success('Meeting scheduled & link posted to room.');
+  };
   const customers = crmStorage.getCustomers(tenantId, isPlatformAdmin);
 
   // New Log State
@@ -94,6 +192,13 @@ export const CommunicationsPage: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('rooms')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'rooms' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              Rooms &amp; Meetings
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('inbound_email')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'inbound_email' ? 'bg-white dark:bg-surface-dark text-brand-blue shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
             >
@@ -120,7 +225,132 @@ export const CommunicationsPage: React.FC = () => {
         </div>
       </div>
 
-      {activeTab === 'inbound_email' ? (
+      {activeTab === 'rooms' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 text-xs">
+          <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-4 space-y-3">
+            <div className="font-bold text-slate-900 dark:text-white">Discuss Rooms</div>
+            <div className="space-y-1">
+              {rooms.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setActiveRoomId(r.id)}
+                  className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left ${
+                    r.id === activeRoom.id
+                      ? 'bg-brand-blue/10 text-brand-blue font-bold'
+                      : 'hover:bg-slate-100 dark:hover:bg-surface-dark-subtle text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5"><Hash className="w-3.5 h-3.5" /> {r.name.replace(/^#/, '')}</span>
+                  <Badge variant="neutral" size="sm">{r.members.length}</Badge>
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newRoomName.trim()) return;
+                const clean = newRoomName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+                setRooms((prev) => [...prev, { id: clean, name: `#${clean}`, members: [currentUser?.name || 'You'], messages: [] }]);
+                setActiveRoomId(clean);
+                setNewRoomName('');
+              }}
+              className="flex gap-1.5 pt-2 border-t border-slate-100 dark:border-border-dark"
+            >
+              <input
+                value={newRoomName}
+                onChange={(e) => setNewRoomName(e.target.value)}
+                placeholder="New room..."
+                className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+              />
+              <Button type="submit" size="sm" variant="secondary" icon={<Plus className="w-3 h-3" />}>Add</Button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-3 rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-5 flex flex-col justify-between space-y-4 min-h-[420px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-border-dark pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">{activeRoom.name}</h3>
+                <div className="text-[11px] text-slate-500">Members: {activeRoom.members.join(', ')}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={inviteUserId}
+                  onChange={(e) => setInviteUserId(e.target.value)}
+                  aria-label="Select member to invite"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                >
+                  <option value="">-- Invite member --</option>
+                  {orgUsers.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
+                  ))}
+                </select>
+                <Button size="sm" variant="secondary" icon={<UserPlus className="w-3.5 h-3.5" />} onClick={handleInviteToRoom} disabled={!inviteUserId}>
+                  Invite
+                </Button>
+                <input
+                  value={meetingTitle}
+                  onChange={(e) => setMeetingTitle(e.target.value)}
+                  placeholder="Meeting title"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle w-36"
+                />
+                <Button size="sm" variant="primary" icon={<Video className="w-3.5 h-3.5" />} onClick={handleStartMeeting}>
+                  Start Meeting
+                </Button>
+              </div>
+            </div>
+
+            {meetingLink && (
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                <span className="text-emerald-700 dark:text-emerald-300 font-semibold">Live Meeting Ready: {meetingLink}</span>
+                <a href={meetingLink} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">
+                  Join Call
+                </a>
+              </div>
+            )}
+
+            <div className="flex-1 space-y-2 overflow-y-auto max-h-72 py-2">
+              {activeRoom.messages.length === 0 ? (
+                <div className="text-center text-slate-400 py-8">No messages in {activeRoom.name} yet.</div>
+              ) : (
+                activeRoom.messages.map((m) => (
+                  <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle">
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <strong className="text-slate-700 dark:text-slate-200">{m.sender}</strong>
+                      <span>{m.time}</span>
+                    </div>
+                    <div className="mt-0.5 text-slate-800 dark:text-slate-100">{m.text}</div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!roomMsg.trim()) return;
+                setRooms((prev) =>
+                  prev.map((r) =>
+                    r.id === activeRoom.id
+                      ? { ...r, messages: [...r.messages, { id: `msg-${Date.now()}`, sender: currentUser?.name || 'You', text: roomMsg.trim(), time: new Date().toLocaleTimeString() }] }
+                      : r
+                  )
+                );
+                setRoomMsg('');
+              }}
+              className="flex gap-2 pt-2 border-t border-slate-100 dark:border-border-dark"
+            >
+              <input
+                value={roomMsg}
+                onChange={(e) => setRoomMsg(e.target.value)}
+                placeholder={`Message ${activeRoom.name}...`}
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+              />
+              <Button type="submit" size="sm" variant="primary" icon={<Send className="w-3.5 h-3.5" />}>Send</Button>
+            </form>
+          </div>
+        </div>
+      ) : activeTab === 'inbound_email' ? (
         <InboundEmailPanel />
       ) : activeTab === 'ai_assistant' ? (
         <CommunicationAssistantPanel />

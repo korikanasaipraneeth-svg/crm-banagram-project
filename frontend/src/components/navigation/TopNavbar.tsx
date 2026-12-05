@@ -18,11 +18,13 @@ import {
   Command,
   Menu,
   ArrowLeft,
-  LayoutGrid
+  LayoutGrid,
+  Send
 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCRMRealtime } from '../../services/realtimeClient';
 import { useUniversalNotifications } from '../../hooks/useUniversalNotifications';
+import { appToast } from '../../context/ToastContext';
 
 interface TopNavbarProps {
   onOpenNLQuery?: () => void;
@@ -53,6 +55,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState<'unread' | 'all'>('unread');
+  const [alertTitle, setAlertTitle] = useState('');
+  const [sendingAlert, setSendingAlert] = useState(false);
 
   const roleMenuRef = useRef<HTMLDivElement>(null);
   const notifMenuRef = useRef<HTMLDivElement>(null);
@@ -93,7 +97,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Odoo-style 9-dot App Switcher */}
+        {/* Workspace 9-dot App Switcher */}
         <button
           type="button"
           onClick={() => navigate('/app/apps')}
@@ -313,6 +317,51 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
                     </span>
                   </button>
                 </div>
+
+                {/* Quick Team / Data Alert Trigger */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!alertTitle.trim() || sendingAlert) return;
+                    setSendingAlert(true);
+                    try {
+                      const res = await fetch('/api/v1/notifications', {
+                        method: 'POST',
+                        headers: authApi.getAuthHeaders(),
+                        body: JSON.stringify({
+                          title: 'Team Data Alert',
+                          message: alertTitle.trim(),
+                          type: 'info',
+                        }),
+                      });
+                      if (!res.ok) throw new Error('Failed to send alert.');
+                      setAlertTitle('');
+                      appToast.success('Notification sent to team.');
+                    } catch {
+                      appToast.error('Could not send notification.');
+                    } finally {
+                      setSendingAlert(false);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 mb-2"
+                >
+                  <input
+                    type="text"
+                    value={alertTitle}
+                    onChange={(e) => setAlertTitle(e.target.value)}
+                    placeholder="Notify team about data update..."
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-[11px]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingAlert || !alertTitle.trim()}
+                    className="p-1.5 rounded-lg bg-brand-blue text-white hover:bg-blue-700 disabled:opacity-40"
+                    title="Send notification"
+                    aria-label="Send notification"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
 
                 {/* Notification Items List */}
                 <div className="space-y-2 max-h-80 overflow-y-auto pr-1">

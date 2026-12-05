@@ -29,6 +29,7 @@ import {
   Umbrella,
   X,
   Plus,
+  CheckSquare,
 } from 'lucide-react';
 
 type AppCategory = 'CRM & Pipeline' | 'Sales & Finance' | 'Operations & Desk' | 'HR & Workspace';
@@ -145,6 +146,15 @@ const APP_TILES: AppTile[] = [
     category: 'Operations & Desk',
     gradient: 'from-sky-400 to-indigo-600',
     icon: <FolderKanban className="w-7 h-7 text-white" />,
+  },
+  {
+    id: 'todo',
+    name: 'To-Do',
+    subtitle: 'Checklist & Tasks',
+    path: '/app/todo',
+    category: 'Operations & Desk',
+    gradient: 'from-indigo-400 to-blue-600',
+    icon: <CheckSquare className="w-7 h-7 text-white" />,
   },
   {
     id: 'calendar',

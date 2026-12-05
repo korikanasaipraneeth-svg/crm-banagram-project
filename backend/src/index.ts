@@ -385,7 +385,7 @@ app.use('/api/customers', customerRouter);
 // Global CRM Unified Search Routes
 app.use(['/api/v1/search', '/api/search'], searchRouter);
 
-// Phase 2A: Odoo-Parity Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
+// Phase 2A: Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
 app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, requireTenantIsolation, chatterRouter);
 app.use(['/api/v1/activities', '/api/activities'], authenticateToken, requireTenantIsolation, activityRouter);
 app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, requireTenantIsolation, pipelineRouter);

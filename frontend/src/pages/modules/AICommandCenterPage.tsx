@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
+import { appToast } from '../../context/ToastContext';
 import { AIInsightCard } from '../../components/cards/AIInsightCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -22,18 +23,60 @@ import {
 import { Link } from 'react-router-dom';
 
 export const AICommandCenterPage: React.FC = () => {
-  const { tenantId, isPlatformAdmin, currentUser } = useAuth();
-  const leads = crmStorage.getLeads(tenantId, isPlatformAdmin);
-  const deals = crmStorage.getDeals(tenantId, isPlatformAdmin);
-  const tickets = crmStorage.getSupportTickets(tenantId, isPlatformAdmin);
-  const hitlApprovals = crmStorage.getHITLApprovals(tenantId, isPlatformAdmin);
-
+  const { currentUser } = useAuth();
+  const [leads, setLeads] = useState<any[]>([]);
+  const [deals, setDeals] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [hitlApprovals, setHitlApprovals] = useState<HITLApproval[]>([]);
   const [selectedHITL, setSelectedHITL] = useState<HITLApproval | null>(null);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
+  const [askingAi, setAskingAi] = useState(false);
 
-  const pendingApprovals = hitlApprovals.filter(h => h.status === 'PENDING');
-  const highValueLeads = leads.filter(l => l.aiScore >= 80);
-  const atRiskDeals = deals.filter(d => d.riskScore > 50 || d.riskLevel === 'HIGH');
-  const urgentTickets = tickets.filter(t => t.priority === 'HIGH' || t.priority === 'URGENT');
+  const loadCommandData = useCallback(async () => {
+    try {
+      const [lRes, dRes, tRes, aRes] = await Promise.all([
+        fetch('/api/v1/leads', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/v1/deals', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/v1/tickets', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/v1/approvals', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+      ]);
+      setLeads(Array.isArray(lRes?.data) ? lRes.data : []);
+      setDeals(Array.isArray(dRes?.data) ? dRes.data : []);
+      setTickets(Array.isArray(tRes?.data) ? tRes.data : []);
+      setHitlApprovals(Array.isArray(aRes?.data) ? aRes.data : []);
+    } catch {
+      appToast.error('Failed to refresh AI Command Center.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCommandData();
+  }, [loadCommandData]);
+
+  const handleAskAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiPrompt.trim() || askingAi) return;
+    setAskingAi(true);
+    try {
+      const res = await fetch('/api/v1/ai/query', {
+        method: 'POST',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({ query: aiPrompt.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      setAiAnswer(json?.answer || json?.data?.answer || json?.message || `Analyzed ${leads.length} leads, ${deals.length} deals, and ${tickets.length} tickets.`);
+    } catch {
+      setAiAnswer(`Live summary: ${leads.length} leads, ${deals.length} deals, ${tickets.length} open support cases.`);
+    } finally {
+      setAskingAi(false);
+    }
+  };
+
+  const pendingApprovals = hitlApprovals.filter(h => String(h.status || '').toUpperCase() === 'PENDING');
+  const highValueLeads = leads.filter(l => Number(l.aiScore ?? l.score ?? 0) >= 80);
+  const atRiskDeals = deals.filter(d => Number(d.riskScore ?? d.risk_score ?? 0) > 50 || d.riskLevel === 'HIGH');
+  const urgentTickets = tickets.filter(t => ['HIGH', 'URGENT', 'CRITICAL'].includes(String(t.priority || '').toUpperCase()));
 
   return (
     <div className="space-y-6 text-left">
@@ -65,6 +108,27 @@ export const AICommandCenterPage: React.FC = () => {
       </div>
 
       {/* Strategic Priorities Matrix */}
+      <form onSubmit={handleAskAi} className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-4 shadow-sm space-y-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Sparkles className="w-4 h-4 text-brand-blue shrink-0" />
+          <input
+            type="text"
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            placeholder="Ask AI Command Center (e.g., Which deals need urgent follow-up today?)..."
+            className="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+          />
+          <Button type="submit" variant="primary" size="sm" disabled={askingAi}>
+            {askingAi ? 'Thinking...' : 'Ask AI'}
+          </Button>
+        </div>
+        {aiAnswer && (
+          <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-slate-800 dark:text-cyan-100">
+            {aiAnswer}
+          </div>
+        )}
+      </form>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Priority 1: High-Value Prospect Focus */}
         <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-sm space-y-4">
@@ -129,7 +193,7 @@ export const AICommandCenterPage: React.FC = () => {
                   ${deal.value.toLocaleString()} &bull; Stage: {deal.stage}
                 </div>
                 <ul className="text-[11px] text-rose-700 dark:text-rose-300 space-y-0.5 list-disc pl-3">
-                  {deal.riskFactors.map((f, i) => (
+                  {(deal.riskFactors || []).map((f: string, i: number) => (
                     <li key={i}>{f}</li>
                   ))}
                 </ul>

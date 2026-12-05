@@ -44,7 +44,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 
 // Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
-const OdooAppMenuBar = lazyWithRetry(() => import('./components/navigation/OdooAppMenuBar').then(m => ({ default: m.OdooAppMenuBar })));
+const WorkspaceAppMenuBar = lazyWithRetry(() => import('./components/navigation/WorkspaceAppMenuBar').then(m => ({ default: m.WorkspaceAppMenuBar })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 
@@ -78,6 +78,7 @@ const InventoryPage = React.lazy(() => import('./pages/modules/InventoryPage').t
 const PurchasePage = React.lazy(() => import('./pages/modules/PurchasePage').then(m => ({ default: m.PurchasePage })));
 const TimesheetsPage = React.lazy(() => import('./pages/modules/TimesheetsPage').then(m => ({ default: m.TimesheetsPage })));
 const TimeOffPage = React.lazy(() => import('./pages/modules/TimeOffPage').then(m => ({ default: m.TimeOffPage })));
+const TodoPage = React.lazy(() => import('./pages/modules/TodoPage').then(m => ({ default: m.TodoPage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -312,7 +313,7 @@ const PublicAuthRoute: React.FC<{ children: React.ReactElement }> = ({ children 
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
-  const isOdooHome = location.pathname === '/app/apps';
+  const isAppHome = location.pathname === '/app/apps';
   const [isNLQueryOpen, setIsNLQueryOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
 
@@ -339,15 +340,15 @@ const AppLayout: React.FC = () => {
   return (
     <div className="flex h-screen bg-bg-light dark:bg-bg-dark text-slate-800 dark:text-slate-100 overflow-hidden font-sans relative">
       {/* Mobile Sidebar Overlay */}
-      {isSidebarOpen && !isOdooHome && (
+      {isSidebarOpen && !isAppHome && (
         <div
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Dynamic Role-Based Sidebar (hidden on Odoo-style App Home) */}
-      {!isOdooHome && (
+      {/* Dynamic Role-Based Sidebar (hidden on App Home) */}
+      {!isAppHome && (
         <div
           className={`fixed inset-y-0 left-0 z-40 md:relative transition-all duration-300 ease-in-out flex-shrink-0 overflow-hidden ${
             isSidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full'
@@ -365,8 +366,8 @@ const AppLayout: React.FC = () => {
           onOpenNLQuery={() => setIsNLQueryOpen(true)}
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
-        {!isOdooHome && <OdooAppMenuBar />}
-        <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isOdooHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
+        {!isAppHome && <WorkspaceAppMenuBar />}
+        <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isAppHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>
@@ -467,6 +468,7 @@ export const App: React.FC = () => {
           <Route path="purchase" element={<PurchasePage />} />
           <Route path="timesheets" element={<TimesheetsPage />} />
           <Route path="time-off" element={<TimeOffPage />} />
+          <Route path="todo" element={<TodoPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>

@@ -47,9 +47,10 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'operations',
     appName: 'Operations',
     icon: <FolderKanban className="w-3.5 h-3.5 text-sky-500" />,
-    prefixes: ['/app/projects', '/app/calendar', '/app/support', '/app/documents', '/app/communications'],
+    prefixes: ['/app/projects', '/app/todo', '/app/calendar', '/app/support', '/app/documents', '/app/communications'],
     links: [
       { label: 'Projects', path: '/app/projects' },
+      { label: 'To-Do', path: '/app/todo' },
       { label: 'Calendar', path: '/app/calendar' },
       { label: 'Helpdesk', path: '/app/support' },
       { label: 'Documents', path: '/app/documents' },
@@ -71,7 +72,7 @@ const APP_MENUS: AppMenuGroup[] = [
   },
 ];
 
-export const OdooAppMenuBar: React.FC = () => {
+export const WorkspaceAppMenuBar: React.FC = () => {
   const location = useLocation();
   const activeGroup = APP_MENUS.find((g) =>
     g.prefixes.some((p) => location.pathname.startsWith(p))

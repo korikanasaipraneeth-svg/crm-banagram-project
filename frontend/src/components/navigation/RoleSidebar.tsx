@@ -81,6 +81,11 @@ export const RoleSidebar: React.FC = () => {
           icon: <FolderKanban className="w-4 h-4 text-sky-500" />,
         },
         {
+          name: 'To-Do List',
+          path: '/app/todo',
+          icon: <CheckSquare className="w-4 h-4 text-indigo-500" />,
+        },
+        {
           name: 'Calendar',
           path: '/app/calendar',
           icon: <Calendar className="w-4 h-4 text-rose-500" />,
