@@ -2654,7 +2654,7 @@ export class OrgAdminService {
       success: true,
       orders,
       totalOrderValue: orders.reduce((sum, o) => sum + Number(o.amount || 0), 0),
-      paidOrderValue: orders.filter(o => o.paymentStatus === 'PAID').reduce((sum, o) => sum + Number(o.amount || 0), 0),
+      paidOrderValue: orders.filter(o => String(o.paymentStatus || '').toUpperCase() === 'PAID').reduce((sum, o) => sum + Number(o.amount || 0), 0),
     };
   }
 

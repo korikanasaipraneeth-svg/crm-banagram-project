@@ -173,7 +173,7 @@ export class ActivityService {
       }
 
       const res = await client.query(
-        `SELECT * FROM crm_activities WHERE ${conditions.join(' AND ')} ORDER BY due_date ASC`,
+        `SELECT * FROM crm_activities WHERE ${conditions.join(' AND ')} ORDER BY due_date ASC LIMIT 500`,
         params
       );
       let items = res.rows.map(mapActivity);

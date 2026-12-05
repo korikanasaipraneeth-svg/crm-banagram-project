@@ -1,5 +1,5 @@
 import { pool, requireDbOnline } from '../db/client.js';
-import { SecurityUserContext, UserRole } from '../security/authorizationPolicy.js';
+import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
 
 const CORE_LOCKED_APPS = new Set(['crm', 'settings']);
 
@@ -12,7 +12,7 @@ export class AppManagerService {
   }
 
   static async listAppsState(user: SecurityUserContext): Promise<Record<string, boolean>> {
-    if (user.role === UserRole.CUSTOMER || String(user.role).toLowerCase() === 'customer') {
+    if (normalizeRole(user.role) === UserRole.CUSTOMER) {
       throw { status: 403, code: 'FORBIDDEN', message: 'Customer role cannot access workspace app settings.' };
     }
     requireDbOnline('apps.listAppsState');

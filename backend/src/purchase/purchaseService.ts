@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { pool, requireDbOnline, withTransaction } from '../db/client.js';
-import { SecurityUserContext } from '../security/authorizationPolicy.js';
+import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
 
 export interface PurchaseOrderItemInput {
   productId?: string;
@@ -10,15 +10,15 @@ export interface PurchaseOrderItemInput {
 }
 
 function assertInternalUser(user: SecurityUserContext) {
-  if (String(user.role || '').toLowerCase() === 'customer') {
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
     throw { status: 403, code: 'FORBIDDEN', message: 'Customers cannot access purchase orders or vendors.' };
   }
 }
 
 export class PurchaseService {
   static async listVendors(user: SecurityUserContext) {
-    requireDbOnline('purchase.listVendors');
     assertInternalUser(user);
+    requireDbOnline('purchase.listVendors');
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);

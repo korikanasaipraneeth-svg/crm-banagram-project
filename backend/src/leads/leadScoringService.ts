@@ -413,7 +413,7 @@ export class LeadScoringService {
   }
 
   /**
-   * Odoo 20 style Naive Bayes predictive win probability with +0.1 Laplace smoothing.
+   * Naive Bayes predictive win probability with +0.1 Laplace smoothing.
    */
   static computeBayesianProbability(
     leadAttrs: { source?: string | null; utm_source?: string | null; utm_campaign?: string | null; department?: string | null },

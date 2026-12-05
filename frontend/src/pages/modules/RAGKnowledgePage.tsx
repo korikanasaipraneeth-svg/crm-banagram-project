@@ -24,12 +24,21 @@ export const RAGKnowledgePage: React.FC = () => {
   const [testResult, setTestResult] = useState<string | null>(null);
   const [isQuerying, setIsQuerying] = useState(false);
 
+  const timerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const handleTestQuery = (e: React.FormEvent) => {
     e.preventDefault();
     setIsQuerying(true);
     setTestResult(null);
 
-    setTimeout(() => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
       setIsQuerying(false);
       setTestResult(
         'Grounded Resolution from "Commercial Pricing & Enterprise Tier Discount Policy.docx" [Chunk #14, ACL: Verified for ' +
@@ -70,6 +79,7 @@ export const RAGKnowledgePage: React.FC = () => {
           <div className="relative">
             <input
               type="text"
+              aria-label="Ask an enterprise policy or technical question"
               value={testQuery}
               onChange={e => setTestQuery(e.target.value)}
               placeholder="Ask an enterprise policy or technical question..."

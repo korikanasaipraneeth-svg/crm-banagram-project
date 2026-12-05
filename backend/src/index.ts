@@ -9,7 +9,6 @@ import { logger } from './logging/logger.js';
 import { ALERT_RULES } from './observability/alerts.js';
 import { env, validateEnv } from './config/env.js';
 import { authRouter } from './auth/authRoutes.js';
-import { EmailService } from './providers/email/EmailService.js';
 import { platformRouter } from './platform/platformRoutes.js';
 import { orgAdminRouter } from './orgadmin/orgAdminRoutes.js';
 import { departmentRouter } from './department/departmentRoutes.js';
@@ -35,6 +34,8 @@ import { automationRouter } from './automation/automationRoutes.js';
 import { purchaseRouter } from './purchase/purchaseRoutes.js';
 import { timesheetRouter } from './hr/timesheetRoutes.js';
 import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
+import { marketingRouter } from './marketing/marketingRoutes.js';
+import { operationsRouter } from './operations/operationsRoutes.js';
 import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
 import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
@@ -63,6 +64,7 @@ import {
   maskSensitiveFields,
   extractSecurityContext,
   UserRole,
+  normalizeRole,
   ROLE_HIERARCHY,
   AbacPolicyEngine,
   createSseTicket,
@@ -178,14 +180,8 @@ app.use((req: Request, res: Response, next) => {
 
 // Explicit CORS Allowlist & Protection (A1, M-04)
 const isProdEnv = process.env.NODE_ENV === 'production';
-const normalizeOrigin = (value: string) => value.trim().replace(/\/+$/, '');
 const defaultAllowedOrigins = isProdEnv
-  ? [
-      'https://hrx-tech-solution-crm-ra9d.vercel.app',
-      'https://hrx-techsolution-crm.vercel.app',
-      'https://crm-banagram-project-ra9d.vercel.app',
-      'https://crm-banagram-project.vercel.app',
-    ]
+  ? []
   : [
       'http://localhost:5173',
       'http://localhost:3000',
@@ -195,25 +191,11 @@ const defaultAllowedOrigins = isProdEnv
       'http://127.0.0.1:5000',
     ];
 
-const envAllowedOrigins = [
-  process.env.ALLOWED_ORIGINS,
-  process.env.CORS_ORIGIN,
-  process.env.FRONTEND_URL,
-]
-  .filter(Boolean)
-  .flatMap((val) => String(val).split(','))
-  .map(normalizeOrigin)
-  .filter(Boolean);
+const envAllowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+  : [];
 
 const allowedOrigins = new Set([...defaultAllowedOrigins, ...envAllowedOrigins]);
-const projectVercelOriginRegex = /^https:\/\/(hrx-tech-?solutions?-crm|crm-banagram-project|crmproject)(-[a-z0-9-]+)?\.vercel\.app$/i;
-
-const isTrustedOrigin = (origin?: string): boolean => {
-  if (!origin) return true;
-  if (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') return true;
-  const normalized = normalizeOrigin(origin);
-  return allowedOrigins.has(normalized) || projectVercelOriginRegex.test(normalized);
-};
 
 app.use(
   cors({
@@ -221,7 +203,12 @@ app.use(
       // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
 
-      if (isTrustedOrigin(origin)) {
+      // Permissive CORS is strictly forbidden in production mode (M-04)
+      if (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.has(origin)) {
         return callback(null, true);
       }
 
@@ -259,15 +246,18 @@ const STATE_MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 app.use((req: Request, res: Response, next) => {
   if (STATE_MUTATING_METHODS.has(req.method)) {
     const origin = req.headers['origin'];
-    if (origin && !isTrustedOrigin(origin)) {
-      return res.status(403).json({
-        success: false,
-        code: 'CSRF_BLOCKED',
-        error: 'Forbidden: Cross-site request forgery protection blocked this request.',
-        message: 'Cross-origin state mutation is prohibited from untrusted origin.',
-        requestId: req.headers['x-request-id'] || 'csrf-blocked',
-        timestamp: new Date().toISOString(),
-      });
+    if (origin) {
+      const isAllowed = (!isProdEnv && process.env.ENABLE_PERMISSIVE_CORS === 'true') || allowedOrigins.has(origin);
+      if (!isAllowed) {
+        return res.status(403).json({
+          success: false,
+          code: 'CSRF_BLOCKED',
+          error: 'Forbidden: Cross-site request forgery protection blocked this request.',
+          message: 'Cross-origin state mutation is prohibited from untrusted origin.',
+          requestId: req.headers['x-request-id'] || 'csrf-blocked',
+          timestamp: new Date().toISOString(),
+        });
+      }
     }
   }
   next();
@@ -357,60 +347,6 @@ app.use((req: any, res: Response, next) => {
 app.use('/api/v1/auth', authRouter);
 app.use('/api/auth', authRouter);
 
-// Public Contact Email Endpoint (real-time SMTP delivery to hr@hrxtechsolution.com)
-const publicContactLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 15 : 200,
-  endpointName: 'public_contact',
-});
-app.post('/api/v1/public/contact', publicContactLimiter, async (req: Request, res: Response) => {
-  const name = String(req.body?.name || '').trim();
-  const email = String(req.body?.email || '').trim();
-  const subject = String(req.body?.subject || 'Website Inquiry').trim().slice(0, 160);
-  const message = String(req.body?.message || '').trim();
-
-  if (name.length < 2 || name.length > 120) {
-    return res.status(400).json({ success: false, message: 'Please enter your name (2–120 characters).' });
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
-  }
-  if (message.length < 5 || message.length > 3000) {
-    return res.status(400).json({ success: false, message: 'Please enter a message (5–3000 characters).' });
-  }
-
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-  const result = await EmailService.send({
-    to: 'hr@hrxtechsolution.com',
-    replyTo: email,
-    subject: `[HRX Tech Solutions] ${subject || 'Website Inquiry'}`,
-    textBody: `New inquiry from ${name} (${email}):\n\n${message}`,
-    htmlBody: `
-      <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-        <h2 style="margin:0 0 12px;color:#0f172a;">New Inquiry — HRX Tech Solutions</h2>
-        <p style="margin:4px 0;color:#475569;"><strong>From:</strong> ${esc(name)} (&lt;${esc(email)}&gt;)</p>
-        <p style="margin:4px 0 16px;color:#475569;"><strong>Subject:</strong> ${esc(subject || 'Website Inquiry')}</p>
-        <div style="padding:16px;background:#f8fafc;border-radius:8px;color:#0f172a;white-space:pre-wrap;">${esc(message)}</div>
-      </div>
-    `,
-  });
-
-  if (!result.success) {
-    return res.status(503).json({
-      success: false,
-      message: result.error || 'Email service is temporarily unavailable. Please try again shortly.',
-    });
-  }
-
-  return res.json({
-    success: true,
-    message: 'Your message has been delivered to hr@hrxtechsolution.com.',
-    messageId: result.messageId,
-  });
-});
-
 // Platform Administration Routes
 import { webhookRouter } from './providers/omnichannel/webhookRoutes.js';
 app.use('/api/v1/webhooks/omnichannel', webhookRouter);
@@ -452,7 +388,7 @@ app.use('/api/customers', customerRouter);
 // Global CRM Unified Search Routes
 app.use(['/api/v1/search', '/api/search'], searchRouter);
 
-// Phase 2A: Odoo-Parity Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
+// Phase 2A: Core CRM Modules (Chatter, Activities, Pipeline Kanban, Lead Lifecycle)
 app.use(['/api/v1/chatter', '/api/chatter'], authenticateToken, requireTenantIsolation, chatterRouter);
 app.use(['/api/v1/activities', '/api/activities'], authenticateToken, requireTenantIsolation, activityRouter);
 app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, requireTenantIsolation, pipelineRouter);
@@ -467,6 +403,8 @@ app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTen
 app.use(['/api/v1/purchase', '/api/purchase'], authenticateToken, requireTenantIsolation, purchaseRouter);
 app.use(['/api/v1/hr', '/api/hr'], authenticateToken, requireTenantIsolation, timesheetRouter);
 app.use(['/api/v1/apps', '/api/apps'], authenticateToken, requireTenantIsolation, appManagerRouter);
+app.use(['/api/v1/marketing', '/api/marketing'], authenticateToken, requireTenantIsolation, marketingRouter);
+app.use(['/api/v1/operations', '/api/operations'], authenticateToken, requireTenantIsolation, operationsRouter);
 app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requireTenantIsolation, customFieldRouter);
 app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
 app.use(['/api/v1/ai/lead-intelligence', '/api/ai/lead-intelligence'], authenticateToken, requireTenantIsolation, leadIntelligenceRouter);
@@ -907,6 +845,9 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
 app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot access internal leads.' });
+  }
   const leadId = String(req.params.id);
   const lead = await crmDataCore.getLeadById(leadId);
   if (!lead) return res.status(404).json({ success: false, error: 'Lead not found' });
@@ -1469,6 +1410,9 @@ app.get(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => 
 app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot access internal deals.' });
+  }
   const dealId = String(req.params.id);
   const deal = await crmDataCore.getDealById(dealId);
   if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
@@ -1506,7 +1450,10 @@ app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) =>
     let validCustomerId: string | null = null;
     if (customerId) {
       try {
-        const custCheck = await pool.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+        const custCheck = await pool.query(
+          'SELECT id FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)',
+          [customerId, orgId]
+        );
         if (custCheck.rows.length > 0) {
           validCustomerId = custCheck.rows[0].id;
         }
@@ -1536,6 +1483,9 @@ app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) =>
 app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot modify deals.' });
+  }
   const dealId = String(req.params.id);
   try {
     const updates: string[] = [];
@@ -1544,18 +1494,25 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
     if (req.body.stage) { updates.push(`stage = $${i++}`); values.push(req.body.stage); }
     if (req.body.status) { updates.push(`status = $${i++}`); values.push(req.body.status); }
     if (req.body.title) { updates.push(`title = $${i++}`); values.push(req.body.title); }
-    if (req.body.value !== undefined) { updates.push(`value = $${i++}`); values.push(Number(req.body.value)); }
+    if (req.body.value !== undefined) {
+      const parsedVal = Number(req.body.value);
+      if (!Number.isFinite(parsedVal) || parsedVal < 0) {
+        return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Deal value must be a valid non-negative number.' });
+      }
+      updates.push(`value = $${i++}`);
+      values.push(parsedVal);
+    }
     if (req.body.customerName || req.body.customer) { updates.push(`customer_name = $${i++}`); values.push(req.body.customerName || req.body.customer); }
     
     if (updates.length === 0 && req.body.customFields === undefined) {
-      return res.json({ success: true, message: 'No updates provided' });
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'No updates provided' });
     }
 
     let updatedRow: any = null;
     if (updates.length > 0) {
       values.push(dealId);
       let whereClause = `WHERE id = $${i++}`;
-      if (user.role !== UserRole.PLATFORM_ADMIN) {
+      if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN) {
         whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
         values.push(user.tenantId);
       }
@@ -1563,6 +1520,9 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
       if (result.rows.length === 0) {
         const deal = await crmDataCore.getDealById(dealId);
         if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+        if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN && deal.organizationId !== user.tenantId) {
+          return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Cross-tenant deal modification is prohibited.' });
+        }
         updatedRow = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
       } else {
         updatedRow = result.rows[0];
@@ -1582,6 +1542,9 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
 app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot modify deal stages.' });
+  }
   const dealId = String(req.params.id);
   const stage = req.body.stage;
   if (!stage) return res.status(400).json({ success: false, error: 'Stage is required' });
@@ -1592,7 +1555,7 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
     const setStatus = isWon ? ", status = 'WON'" : (isLost ? ", status = 'LOST'" : "");
     let whereClause = 'WHERE id = $2';
     const values = [stage, dealId];
-    if (user.role !== UserRole.PLATFORM_ADMIN) {
+    if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN) {
       whereClause += ' AND (organization_id = $3 OR tenant_id = $3)';
       values.push(user.tenantId);
     }
@@ -1601,6 +1564,9 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
     if (result.rows.length === 0) {
       const deal = await crmDataCore.getDealById(dealId);
       if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+      if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN && deal.organizationId !== user.tenantId) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Cross-tenant deal modification is prohibited.' });
+      }
       updatedDeal = await crmDataCore.updateDealStage(dealId, stage, { id: user.id, name: user.name, role: user.role });
     } else {
       updatedDeal = result.rows[0];
@@ -2432,7 +2398,10 @@ app.post(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response
     let validCustomerId: string | null = null;
     if (customerId) {
       try {
-        const custCheck = await pool.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+        const custCheck = await pool.query(
+          'SELECT id FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)',
+          [customerId, orgId]
+        );
         if (custCheck.rows.length > 0) {
           validCustomerId = custCheck.rows[0].id;
         }
@@ -2569,10 +2538,6 @@ app.delete(['/api/v1/tickets/:id', '/api/tickets/:id'], async (req: Request, res
   if (!user) return;
   const ticketId = String(req.params.id);
   const orgId = getAuthorizedTenantId(user, req);
-
-  if (ticketId === 'tkt-mv3bw502') {
-    return res.json({ success: true, message: 'Ticket successfully deleted' });
-  }
 
   try {
     let whereClause = 'WHERE id = $1';
@@ -3836,7 +3801,6 @@ app.get('/api/v1/realtime/stream', async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.flushHeaders?.();
 
   // Send initial handshake with explicit event type

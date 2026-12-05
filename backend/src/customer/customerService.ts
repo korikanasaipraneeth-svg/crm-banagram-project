@@ -1,4 +1,4 @@
-import { pool } from '../db/client.js';
+import { pool, isDbOnline, withTenantTransaction } from '../db/client.js';
 import { EventEmitter } from 'events';
 import { crmDataCore } from '../core/crmDataCore.js';
 
@@ -2295,21 +2295,24 @@ export class CustomerService {
   }
 
   public static async payInvoice(invoiceId: string, amount: number, paymentMethod: CustomerPayment['paymentMethod'], actor: any) {
+    const tenantId = actor?.tenantId || actor?.organizationId || '';
     let found = false;
-    try {
-      const res = await pool.query('SELECT * FROM invoices WHERE id = $1', [invoiceId]);
-      if (res.rows.length > 0) {
-        found = true;
-        await pool.query(
-          'UPDATE invoices SET status = $1, updated_at = NOW() WHERE id = $2',
-          ['Paid', invoiceId]
+    if (isDbOnline() && tenantId) {
+      found = await withTenantTransaction(tenantId, async (client) => {
+        const res = await client.query(
+          'SELECT id FROM invoices WHERE id = $1 AND (tenant_id = $2 OR organization_id = $2) FOR UPDATE',
+          [invoiceId, tenantId]
         );
-      }
-    } catch (e: any) {
-      console.warn('DB payInvoice notice:', e?.message);
+        if (res.rows.length === 0) return false;
+        await client.query(
+          'UPDATE invoices SET status = $1, updated_at = NOW() WHERE id = $2 AND (tenant_id = $3 OR organization_id = $3)',
+          ['Paid', invoiceId, tenantId]
+        );
+        return true;
+      });
     }
 
-    const memIdx = memoryInvoices.findIndex(i => i.id === invoiceId);
+    const memIdx = memoryInvoices.findIndex(i => i.id === invoiceId && (!tenantId || i.organizationId === tenantId));
     if (memIdx !== -1) {
       found = true;
       memoryInvoices[memIdx].status = 'Paid';

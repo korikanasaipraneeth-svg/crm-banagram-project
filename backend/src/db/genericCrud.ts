@@ -53,8 +53,20 @@ export function mapFromDb(data: any) {
   return mapped;
 }
 
+export function assertValidTableName(tableName: string): string {
+  if (!tableName || !/^[a-z_][a-z0-9_]*$/.test(tableName)) {
+    throw new Error(`Invalid SQL table identifier: ${String(tableName)}`);
+  }
+  if (tableSchemas && !Object.prototype.hasOwnProperty.call(tableSchemas, tableName)) {
+    throw new Error(`Unknown SQL table: ${tableName}`);
+  }
+  return tableName;
+}
+
 export async function genericInsert(tableName: string, data: any) {
+  assertValidTableName(tableName);
   await ensureSchemas();
+  assertValidTableName(tableName);
   
   const payload = { ...data };
   if (!payload.id) {
@@ -87,7 +99,9 @@ export async function genericInsert(tableName: string, data: any) {
 }
 
 export async function genericSelect(tableName: string, filter: any) {
+  assertValidTableName(tableName);
   await ensureSchemas();
+  assertValidTableName(tableName);
   const dbFilter = filter ? mapToDb(tableName, filter) : {};
   const keys = Object.keys(dbFilter);
   const values = Object.values(dbFilter);
@@ -106,7 +120,9 @@ export async function genericSelect(tableName: string, filter: any) {
 }
 
 export async function genericUpdate(tableName: string, id: string, updates: any) {
+  assertValidTableName(tableName);
   await ensureSchemas();
+  assertValidTableName(tableName);
   const dbData = mapToDb(tableName, updates);
   delete dbData.id;
   const keys = Object.keys(dbData);

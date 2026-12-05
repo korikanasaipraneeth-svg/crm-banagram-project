@@ -938,13 +938,7 @@ export const CustomerPortal: React.FC = () => {
 
                   <div className="relative mb-10 p-5 bg-white rounded-[2rem] shadow-2xl shadow-emerald-500/10 border-4 border-slate-100">
                     {/* Animated Scanner Line */}
-                    <div className="absolute top-0 left-0 w-full h-1 bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,1)] z-20" style={{ animation: 'scan 2s ease-in-out infinite' }}></div>
-                    <style dangerouslySetInnerHTML={{__html: `
-                        @keyframes scan {
-                          0%, 100% { transform: translateY(0); }
-                          50% { transform: translateY(240px); }
-                        }
-                      `}} />
+                    <div className="absolute top-0 left-0 w-full h-1 bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,1)] z-20 animate-qr-scan"></div>
                     <QrCode className="w-56 h-56 text-slate-800 z-10 relative" />
                   </div>
 

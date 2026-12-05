@@ -682,7 +682,7 @@ export class AutomationService {
 
   static async runScheduledSweep(now: Date = new Date()): Promise<void> {
     try {
-      const orgRes = await pool.query(`SELECT id FROM organizations`);
+      const orgRes = await pool.query(`SELECT id FROM organizations WHERE UPPER(status) = 'ACTIVE'`);
       for (const row of orgRes.rows) {
         if (!row?.id) continue;
         await this.evaluateTimeTriggersForTenant(String(row.id), { now }).catch((err) => {

@@ -21,11 +21,13 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'crm',
     appName: 'CRM',
     icon: <Handshake className="w-3.5 h-3.5 text-cyan-500" />,
-    prefixes: ['/app/pipeline', '/app/leads', '/app/customers', '/app/customer-accounts', '/app/customer-360', '/app/workflows', '/app/performance'],
+    prefixes: ['/app/pipeline', '/app/leads', '/app/customers', '/app/customer-accounts', '/app/customer-360', '/app/workflows', '/app/performance', '/app/whatsapp', '/app/email-marketing'],
     links: [
       { label: 'Pipeline', path: '/app/pipeline' },
       { label: 'Leads', path: '/app/leads' },
       { label: 'Customers', path: '/app/customers' },
+      { label: 'WhatsApp', path: '/app/whatsapp' },
+      { label: 'Email Marketing', path: '/app/email-marketing' },
       { label: 'Automation', path: '/app/workflows' },
       { label: 'Reporting', path: '/app/performance' },
     ],
@@ -34,10 +36,12 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'sales',
     appName: 'Sales & Accounting',
     icon: <FileText className="w-3.5 h-3.5 text-orange-500" />,
-    prefixes: ['/app/quotations', '/app/products', '/app/orders', '/app/inventory', '/app/purchase'],
+    prefixes: ['/app/quotations', '/app/products', '/app/orders', '/app/inventory', '/app/purchase', '/app/subscriptions', '/app/ecommerce'],
     links: [
       { label: 'Quotations', path: '/app/quotations' },
       { label: 'Products', path: '/app/products' },
+      { label: 'E-Commerce', path: '/app/ecommerce' },
+      { label: 'Subscriptions', path: '/app/subscriptions' },
       { label: 'Orders & Invoices', path: '/app/orders' },
       { label: 'Inventory', path: '/app/inventory' },
       { label: 'Purchase', path: '/app/purchase' },
@@ -47,12 +51,15 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'operations',
     appName: 'Operations',
     icon: <FolderKanban className="w-3.5 h-3.5 text-sky-500" />,
-    prefixes: ['/app/projects', '/app/calendar', '/app/support', '/app/documents', '/app/communications'],
+    prefixes: ['/app/projects', '/app/todo', '/app/planning', '/app/calendar', '/app/support', '/app/documents', '/app/doc-signs', '/app/communications'],
     links: [
       { label: 'Projects', path: '/app/projects' },
+      { label: 'To-Do', path: '/app/todo' },
+      { label: 'Planning', path: '/app/planning' },
       { label: 'Calendar', path: '/app/calendar' },
       { label: 'Helpdesk', path: '/app/support' },
       { label: 'Documents', path: '/app/documents' },
+      { label: 'Doc Signs', path: '/app/doc-signs' },
       { label: 'Discuss', path: '/app/communications' },
     ],
   },
@@ -60,18 +67,19 @@ const APP_MENUS: AppMenuGroup[] = [
     id: 'workspace',
     appName: 'Workspace & HR',
     icon: <UserCheck className="w-3.5 h-3.5 text-fuchsia-500" />,
-    prefixes: ['/app/employees', '/app/timesheets', '/app/time-off', '/app/dashboard', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
+    prefixes: ['/app/employees', '/app/timesheets', '/app/time-off', '/app/dashboard', '/app/analytics', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
     links: [
       { label: 'Employees', path: '/app/employees' },
       { label: 'Timesheets', path: '/app/timesheets' },
       { label: 'Time Off', path: '/app/time-off' },
       { label: 'Dashboard', path: '/app/dashboard' },
+      { label: 'Analytics', path: '/app/analytics' },
       { label: 'AI Studio', path: '/app/ai-command-center' },
     ],
   },
 ];
 
-export const OdooAppMenuBar: React.FC = () => {
+export const WorkspaceAppMenuBar: React.FC = () => {
   const location = useLocation();
   const activeGroup = APP_MENUS.find((g) =>
     g.prefixes.some((p) => location.pathname.startsWith(p))

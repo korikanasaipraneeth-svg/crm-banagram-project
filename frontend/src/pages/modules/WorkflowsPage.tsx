@@ -209,9 +209,28 @@ export const WorkflowsPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Button size="sm" variant="secondary" icon={<Play className="w-3 h-3" />} onClick={() => handleDryRun(wf)}>Dry Run</Button>
                     {canManage && (
-                      <Button size="sm" variant="outline" onClick={() => handleToggle(wf)}>
-                        {wf.is_active ? 'Pause' : 'Enable'}
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            const nextName = window.prompt('Rename automation rule:', wf.name);
+                            if (!nextName || !nextName.trim()) return;
+                            try {
+                              await automationApi.updateRule(wf.id, { name: nextName.trim() });
+                              appToast.success('Rule renamed.');
+                              loadAll();
+                            } catch (err: any) {
+                              appToast.error(err?.message || 'Rename failed.');
+                            }
+                          }}
+                        >
+                          Rename
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleToggle(wf)}>
+                          {wf.is_active ? 'Pause' : 'Enable'}
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -330,6 +349,8 @@ export const WorkflowsPage: React.FC = () => {
                 <select value={actionType} onChange={(e) => setActionType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle">
                   <option value="create_activity">Create Follow-up Activity</option>
                   <option value="send_notification">Send SSE Notification</option>
+                  <option value="update_field">Update Record Field</option>
+                  <option value="send_webhook">Trigger Outbound Webhook</option>
                 </select>
               </div>
               <div>

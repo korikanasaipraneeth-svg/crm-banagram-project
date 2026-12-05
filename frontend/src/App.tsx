@@ -44,41 +44,48 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 
 // Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
-const OdooAppMenuBar = lazyWithRetry(() => import('./components/navigation/OdooAppMenuBar').then(m => ({ default: m.OdooAppMenuBar })));
+const WorkspaceAppMenuBar = lazyWithRetry(() => import('./components/navigation/WorkspaceAppMenuBar').then(m => ({ default: m.WorkspaceAppMenuBar })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
-import { EnterpriseFooter } from './components/common/EnterpriseFooter';
 
 // Pages
-import { LandingPage } from './pages/LandingPage';
+const LandingPage = lazyWithRetry(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const SignupPage = lazyWithRetry(() => import('./pages/auth/SignupPage').then(m => ({ default: m.SignupPage })));
 const ProfilePage = lazyWithRetry(() => import('./pages/auth/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const DashboardDispatcher = lazyWithRetry(() => import('./pages/dashboards/DashboardDispatcher').then(m => ({ default: m.DashboardDispatcher })));
-const PlatformAdminDashboard = React.lazy(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
-const LeadsPage = React.lazy(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
-const CustomersPage = React.lazy(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
-const PipelinePage = React.lazy(() => import('./pages/modules/PipelinePage').then(m => ({ default: m.PipelinePage })));
-const ProductsPage = React.lazy(() => import('./pages/modules/ProductsPage').then(m => ({ default: m.ProductsPage })));
-const QuotationsProposalsPage = React.lazy(() => import('./pages/modules/QuotationsProposalsPage').then(m => ({ default: m.QuotationsProposalsPage })));
-const OrdersBillingPage = React.lazy(() => import('./pages/modules/OrdersBillingPage').then(m => ({ default: m.OrdersBillingPage })));
-const CommunicationsPage = React.lazy(() => import('./pages/modules/CommunicationsPage').then(m => ({ default: m.CommunicationsPage })));
-const SupportPage = React.lazy(() => import('./pages/modules/SupportPage').then(m => ({ default: m.SupportPage })));
-const DocumentsPage = React.lazy(() => import('./pages/modules/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
-const AICommandCenterPage = React.lazy(() => import('./pages/modules/AICommandCenterPage').then(m => ({ default: m.AICommandCenterPage })));
-const AIAgentsPage = React.lazy(() => import('./pages/modules/AIAgentsPage').then(m => ({ default: m.AIAgentsPage })));
-const RAGKnowledgePage = React.lazy(() => import('./pages/modules/RAGKnowledgePage').then(m => ({ default: m.RAGKnowledgePage })));
-const WorkflowsPage = React.lazy(() => import('./pages/modules/WorkflowsPage').then(m => ({ default: m.WorkflowsPage })));
-const AuditLogsPage = React.lazy(() => import('./pages/modules/AuditLogsPage').then(m => ({ default: m.AuditLogsPage })));
-const PerformancePage = React.lazy(() => import('./pages/modules/PerformancePage').then(m => ({ default: m.PerformancePage })));
-const AppsLauncherPage = React.lazy(() => import('./pages/modules/AppsLauncherPage').then(m => ({ default: m.AppsLauncherPage })));
-const ProjectsPage = React.lazy(() => import('./pages/modules/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
-const CalendarPage = React.lazy(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
-const EmployeesPage = React.lazy(() => import('./pages/modules/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
-const InventoryPage = React.lazy(() => import('./pages/modules/InventoryPage').then(m => ({ default: m.InventoryPage })));
-const PurchasePage = React.lazy(() => import('./pages/modules/PurchasePage').then(m => ({ default: m.PurchasePage })));
-const TimesheetsPage = React.lazy(() => import('./pages/modules/TimesheetsPage').then(m => ({ default: m.TimesheetsPage })));
-const TimeOffPage = React.lazy(() => import('./pages/modules/TimeOffPage').then(m => ({ default: m.TimeOffPage })));
+const PlatformAdminDashboard = lazyWithRetry(() => import('./pages/dashboards/PlatformAdminDashboard').then(m => ({ default: m.PlatformAdminDashboard })));
+const LeadsPage = lazyWithRetry(() => import('./pages/modules/LeadsPage').then(m => ({ default: m.LeadsPage })));
+const CustomersPage = lazyWithRetry(() => import('./pages/modules/CustomersPage').then(m => ({ default: m.CustomersPage })));
+const PipelinePage = lazyWithRetry(() => import('./pages/modules/PipelinePage').then(m => ({ default: m.PipelinePage })));
+const ProductsPage = lazyWithRetry(() => import('./pages/modules/ProductsPage').then(m => ({ default: m.ProductsPage })));
+const QuotationsProposalsPage = lazyWithRetry(() => import('./pages/modules/QuotationsProposalsPage').then(m => ({ default: m.QuotationsProposalsPage })));
+const OrdersBillingPage = lazyWithRetry(() => import('./pages/modules/OrdersBillingPage').then(m => ({ default: m.OrdersBillingPage })));
+const CommunicationsPage = lazyWithRetry(() => import('./pages/modules/CommunicationsPage').then(m => ({ default: m.CommunicationsPage })));
+const SupportPage = lazyWithRetry(() => import('./pages/modules/SupportPage').then(m => ({ default: m.SupportPage })));
+const DocumentsPage = lazyWithRetry(() => import('./pages/modules/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
+const AICommandCenterPage = lazyWithRetry(() => import('./pages/modules/AICommandCenterPage').then(m => ({ default: m.AICommandCenterPage })));
+const AIAgentsPage = lazyWithRetry(() => import('./pages/modules/AIAgentsPage').then(m => ({ default: m.AIAgentsPage })));
+const RAGKnowledgePage = lazyWithRetry(() => import('./pages/modules/RAGKnowledgePage').then(m => ({ default: m.RAGKnowledgePage })));
+const WorkflowsPage = lazyWithRetry(() => import('./pages/modules/WorkflowsPage').then(m => ({ default: m.WorkflowsPage })));
+const AuditLogsPage = lazyWithRetry(() => import('./pages/modules/AuditLogsPage').then(m => ({ default: m.AuditLogsPage })));
+const PerformancePage = lazyWithRetry(() => import('./pages/modules/PerformancePage').then(m => ({ default: m.PerformancePage })));
+const AppsLauncherPage = lazyWithRetry(() => import('./pages/modules/AppsLauncherPage').then(m => ({ default: m.AppsLauncherPage })));
+const ProjectsPage = lazyWithRetry(() => import('./pages/modules/ProjectsPage').then(m => ({ default: m.ProjectsPage })));
+const CalendarPage = lazyWithRetry(() => import('./pages/modules/CalendarPage').then(m => ({ default: m.CalendarPage })));
+const EmployeesPage = lazyWithRetry(() => import('./pages/modules/EmployeesPage').then(m => ({ default: m.EmployeesPage })));
+const InventoryPage = lazyWithRetry(() => import('./pages/modules/InventoryPage').then(m => ({ default: m.InventoryPage })));
+const PurchasePage = lazyWithRetry(() => import('./pages/modules/PurchasePage').then(m => ({ default: m.PurchasePage })));
+const TimesheetsPage = lazyWithRetry(() => import('./pages/modules/TimesheetsPage').then(m => ({ default: m.TimesheetsPage })));
+const TimeOffPage = lazyWithRetry(() => import('./pages/modules/TimeOffPage').then(m => ({ default: m.TimeOffPage })));
+const TodoPage = lazyWithRetry(() => import('./pages/modules/TodoPage').then(m => ({ default: m.TodoPage })));
+const WhatsAppPage = lazyWithRetry(() => import('./pages/modules/WhatsAppPage').then(m => ({ default: m.WhatsAppPage })));
+const EmailMarketingPage = lazyWithRetry(() => import('./pages/modules/EmailMarketingPage').then(m => ({ default: m.EmailMarketingPage })));
+const SubscriptionsPage = lazyWithRetry(() => import('./pages/modules/SubscriptionsPage').then(m => ({ default: m.SubscriptionsPage })));
+const EcommercePage = lazyWithRetry(() => import('./pages/modules/EcommercePage').then(m => ({ default: m.EcommercePage })));
+const DocSignsPage = lazyWithRetry(() => import('./pages/modules/DocSignsPage').then(m => ({ default: m.DocSignsPage })));
+const AnalyticsPage = lazyWithRetry(() => import('./pages/modules/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const PlanningPage = lazyWithRetry(() => import('./pages/modules/PlanningPage').then(m => ({ default: m.PlanningPage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -210,10 +217,6 @@ const AboutPage = React.lazy(() => import('./pages/public/AboutPage').then(m => 
 const CareersPage = React.lazy(() => import('./pages/public/CareersPage').then(m => ({ default: m.CareersPage })));
 const PrivacyPage = React.lazy(() => import('./pages/public/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const SupportDeskPage = React.lazy(() => import('./pages/public/SupportDeskPage').then(m => ({ default: m.SupportDeskPage })));
-const HITLGovernancePage = React.lazy(() => import('./pages/public/HITLGovernancePage').then(m => ({ default: m.HITLGovernancePage })));
-const ImmutableAuditLogsPage = React.lazy(() => import('./pages/public/ImmutableAuditLogsPage').then(m => ({ default: m.ImmutableAuditLogsPage })));
-const MultiTenantACLPage = React.lazy(() => import('./pages/public/MultiTenantACLPage').then(m => ({ default: m.MultiTenantACLPage })));
-const DataPrivacyPage = React.lazy(() => import('./pages/public/DataPrivacyPage').then(m => ({ default: m.DataPrivacyPage })));
 
 
 import { AccessRestricted } from './components/common/AccessRestricted';
@@ -317,7 +320,7 @@ const PublicAuthRoute: React.FC<{ children: React.ReactElement }> = ({ children 
 
 const AppLayout: React.FC = () => {
   const location = useLocation();
-  const isOdooHome = location.pathname === '/app/apps';
+  const isAppHome = location.pathname === '/app/apps';
   const [isNLQueryOpen, setIsNLQueryOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
 
@@ -344,15 +347,15 @@ const AppLayout: React.FC = () => {
   return (
     <div className="flex h-screen bg-bg-light dark:bg-bg-dark text-slate-800 dark:text-slate-100 overflow-hidden font-sans relative">
       {/* Mobile Sidebar Overlay */}
-      {isSidebarOpen && !isOdooHome && (
+      {isSidebarOpen && !isAppHome && (
         <div
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Dynamic Role-Based Sidebar (hidden on Odoo-style App Home) */}
-      {!isOdooHome && (
+      {/* Dynamic Role-Based Sidebar (hidden on App Home) */}
+      {!isAppHome && (
         <div
           className={`fixed inset-y-0 left-0 z-40 md:relative transition-all duration-300 ease-in-out flex-shrink-0 overflow-hidden ${
             isSidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full'
@@ -370,16 +373,11 @@ const AppLayout: React.FC = () => {
           onOpenNLQuery={() => setIsNLQueryOpen(true)}
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
-        {!isOdooHome && <OdooAppMenuBar />}
-        <main className={`flex-1 overflow-y-auto scroll-smooth w-full flex flex-col ${isOdooHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
-          <div className="flex-1">
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
-          </div>
-          <div className={isOdooHome ? 'mt-8' : 'mt-10 -mx-3.5 sm:-mx-5 lg:-mx-6 -mb-3.5 sm:-mb-5 lg:-mb-6'}>
-            <EnterpriseFooter compact />
-          </div>
+        {!isAppHome && <WorkspaceAppMenuBar />}
+        <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isAppHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 
@@ -417,10 +415,6 @@ export const App: React.FC = () => {
       <Route path="/careers" element={<CareersPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/support-desk" element={<SupportDeskPage />} />
-      <Route path="/security/hitl-governance" element={<HITLGovernancePage />} />
-      <Route path="/security/audit-logs" element={<ImmutableAuditLogsPage />} />
-      <Route path="/security/multi-tenant-acl" element={<MultiTenantACLPage />} />
-      <Route path="/security/data-privacy" element={<DataPrivacyPage />} />
 
 
       {/* Enterprise Authentication Routes */}
@@ -481,16 +475,24 @@ export const App: React.FC = () => {
           <Route path="purchase" element={<PurchasePage />} />
           <Route path="timesheets" element={<TimesheetsPage />} />
           <Route path="time-off" element={<TimeOffPage />} />
+          <Route path="todo" element={<TodoPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
+          <Route path="email-marketing" element={<EmailMarketingPage />} />
+          <Route path="subscriptions" element={<SubscriptionsPage />} />
+          <Route path="ecommerce" element={<EcommercePage />} />
+          <Route path="doc-signs" element={<DocSignsPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="planning" element={<PlanningPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>
 
-        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive']} moduleName="Finance & Proposals" />}>
+        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative']} moduleName="Finance & Proposals" />}>
           <Route path="quotations" element={<QuotationsProposalsPage />} />
           <Route path="orders" element={<OrdersBillingPage />} />
         </Route>
 
-        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead', 'Team Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive']} moduleName="Intelligence & Performance" />}>
+        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead', 'Team Manager', 'Sales Executive', 'Sales Representative']} moduleName="Intelligence & Performance" />}>
           <Route path="ai-command-center" element={<AICommandCenterPage />} />
           <Route path="ai-agents" element={<AIAgentsPage />} />
           <Route path="rag-knowledge" element={<RAGKnowledgePage />} />

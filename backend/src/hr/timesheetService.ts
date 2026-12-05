@@ -1,9 +1,19 @@
 import { pool, requireDbOnline } from '../db/client.js';
-import { SecurityUserContext, UserRole } from '../security/authorizationPolicy.js';
+import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
+
+const MANAGER_ROLES = new Set<string>([
+  UserRole.PLATFORM_ADMIN,
+  UserRole.ORG_ADMIN,
+  UserRole.REGIONAL_MANAGER,
+  UserRole.SALES_MANAGER,
+  UserRole.TEAM_LEAD,
+  'Department Head',
+  'Team Manager',
+]);
 
 export class TimesheetService {
   private static assertInternalUser(user: SecurityUserContext) {
-    if (user.role === UserRole.CUSTOMER || String(user.role).toLowerCase() === 'customer') {
+    if (normalizeRole(user.role) === UserRole.CUSTOMER) {
       throw { status: 403, code: 'FORBIDDEN', message: 'Customer role cannot access HR timesheets or attendance.' };
     }
   }
@@ -71,9 +81,10 @@ export class TimesheetService {
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const isManager = MANAGER_ROLES.has(String(normalizeRole(user.role) || '')) || MANAGER_ROLES.has(String(user.role));
       const res = await client.query(
-        `DELETE FROM hr_timesheets WHERE id = $1 AND tenant_id = $2 RETURNING id`,
-        [id, user.tenantId]
+        `DELETE FROM hr_timesheets WHERE id = $1 AND tenant_id = $2 AND ($3::boolean OR employee_id = $4) RETURNING id`,
+        [id, user.tenantId, isManager, user.id]
       );
       if (res.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Timesheet entry not found.' };
       return res.rows[0];

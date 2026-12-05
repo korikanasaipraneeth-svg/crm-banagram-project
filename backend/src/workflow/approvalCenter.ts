@@ -224,7 +224,7 @@ export class ApprovalCenter {
       }
 
       const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-      const res = await client.query(`SELECT * FROM approvals ${whereSql} ORDER BY submitted_at DESC`, params);
+      const res = await client.query(`SELECT * FROM approvals ${whereSql} ORDER BY submitted_at DESC LIMIT 500`, params);
       const list = res.rows.map(mapRowToApproval);
 
       const now = Date.now();

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { authApi } from '../../services/authApi';
+import { orgAdminApi } from '../../services/orgAdminApi';
+import { useAuth } from '../../context/AuthContext';
 import { appToast } from '../../context/ToastContext';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -36,8 +38,10 @@ interface LiveTicket {
 }
 
 export const SupportPage: React.FC = () => {
+  const { currentUser } = useAuth();
   const [tickets, setTickets] = useState<LiveTicket[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<LiveTicket | null>(null);
@@ -56,10 +60,12 @@ export const SupportPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [tRes, cRes] = await Promise.all([
+      const [tRes, cRes, uRes] = await Promise.all([
         fetch('/api/v1/tickets', { headers: authApi.getAuthHeaders() }),
         fetch('/api/v1/customers', { headers: authApi.getAuthHeaders() }),
+        orgAdminApi.getUsers(undefined, currentUser?.organizationId).catch(() => ({ data: [] })),
       ]);
+      setAgents(Array.isArray(uRes?.data) ? uRes.data.filter((u: any) => u.role !== 'Customer') : []);
       const [tJson, cJson] = await Promise.all([
         tRes.json().catch(() => ({})),
         cRes.json().catch(() => ({})),
@@ -132,6 +138,23 @@ export const SupportPage: React.FC = () => {
       appToast.error(err?.message || 'Failed to create ticket.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleAssignAgent = async (ticketId: string, agentId: string) => {
+    const agent = agents.find((a) => a.id === agentId);
+    if (!agent) return;
+    try {
+      const res = await fetch(`/api/v1/tickets/${encodeURIComponent(ticketId)}`, {
+        method: 'PATCH',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({ assignedToId: agent.id, assignedTo: agent.name }),
+      });
+      if (!res.ok) throw new Error('Assign failed.');
+      appToast.success(`Assigned to ${agent.name}.`);
+      await refreshTickets();
+    } catch {
+      appToast.error('Failed to assign agent.');
     }
   };
 
@@ -326,8 +349,23 @@ export const SupportPage: React.FC = () => {
                       {ticket.description}
                     </p>
                   )}
-                  <div className="text-[11px] text-slate-500 mt-1">
-                    Account: <strong>{ticket.customerName}</strong> &bull; Assigned to: <strong>{ticket.assignedTo}</strong>
+                  <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+                    <span>Account: <strong>{ticket.customerName}</strong> &bull; Assigned to: <strong>{ticket.assignedTo}</strong></span>
+                    {agents.length > 0 && (
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) handleAssignAgent(ticket.id, e.target.value);
+                        }}
+                        aria-label={`Assign agent for ${ticket.ticketNumber}`}
+                        className="px-2 py-0.5 rounded border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-[11px]"
+                      >
+                        <option value="">Reassign...</option>
+                        {agents.map((a) => (
+                          <option key={a.id} value={a.id}>{a.name}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
 

@@ -44,7 +44,14 @@ import {
   LayoutGrid,
   FolderKanban,
   Clock,
-  Umbrella
+  Umbrella,
+  MessageCircle,
+  Mail,
+  Repeat,
+  ShoppingBag,
+  FileSignature,
+  BarChart3,
+  CalendarRange
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -79,6 +86,46 @@ export const RoleSidebar: React.FC = () => {
           name: 'Projects & Tasks',
           path: '/app/projects',
           icon: <FolderKanban className="w-4 h-4 text-sky-500" />,
+        },
+        {
+          name: 'To-Do List',
+          path: '/app/todo',
+          icon: <CheckSquare className="w-4 h-4 text-indigo-500" />,
+        },
+        {
+          name: 'Planning',
+          path: '/app/planning',
+          icon: <CalendarRange className="w-4 h-4 text-teal-500" />,
+        },
+        {
+          name: 'Analytics',
+          path: '/app/analytics',
+          icon: <BarChart3 className="w-4 h-4 text-violet-500" />,
+        },
+        {
+          name: 'WhatsApp',
+          path: '/app/whatsapp',
+          icon: <MessageCircle className="w-4 h-4 text-emerald-500" />,
+        },
+        {
+          name: 'Email Marketing',
+          path: '/app/email-marketing',
+          icon: <Mail className="w-4 h-4 text-pink-500" />,
+        },
+        {
+          name: 'Subscriptions',
+          path: '/app/subscriptions',
+          icon: <Repeat className="w-4 h-4 text-blue-500" />,
+        },
+        {
+          name: 'E-Commerce',
+          path: '/app/ecommerce',
+          icon: <ShoppingBag className="w-4 h-4 text-amber-500" />,
+        },
+        {
+          name: 'Doc Signs',
+          path: '/app/doc-signs',
+          icon: <FileSignature className="w-4 h-4 text-sky-500" />,
         },
         {
           name: 'Calendar',

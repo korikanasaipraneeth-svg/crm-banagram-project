@@ -18,7 +18,7 @@ export class LeadRepository {
     try {
       await client.query('BEGIN');
       // Set the local transaction variable for RLS using set_config to allow parameterization
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`, [tenantId]);
       
       const result = await queryFn(client);
       
@@ -50,7 +50,7 @@ export class LeadRepository {
   static async getLeads(tenantId: string) {
     return this.executeWithTenant(tenantId, async (client) => {
       // Fail-safe: Explicit WHERE clause to mitigate superuser BYPASSRLS if misconfigured
-      const res = await client.query(`SELECT * FROM leads WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
+      const res = await client.query(`SELECT * FROM leads WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 500`, [tenantId]);
       return res.rows;
     });
   }
@@ -76,10 +76,11 @@ export class LeadRepository {
       if (fields.length === 0) return this.getLeadById(tenantId, leadId);
 
       fields.push(`updated_at = CURRENT_TIMESTAMP`);
-      values.push(leadId); // For the WHERE clause
+      values.push(leadId);
+      values.push(tenantId);
 
       const res = await client.query(
-        `UPDATE leads SET ${fields.join(', ')} WHERE id = $${paramIdx} RETURNING *`,
+        `UPDATE leads SET ${fields.join(', ')} WHERE id = $${paramIdx} AND tenant_id = $${paramIdx + 1} RETURNING *`,
         values
       );
       return res.rows[0] || null;

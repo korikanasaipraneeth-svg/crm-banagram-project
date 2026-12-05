@@ -98,12 +98,12 @@ async function logMessageToTimeline(phone: string, channel: string, messageBody:
 
 // Verification endpoint for Meta
 webhookRouter.get('/whatsapp', async (req: Request, res: Response) => {
-  const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN || 'arsp_whatsapp_verify_token_2026';
+  const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN || (process.env.NODE_ENV !== 'production' ? 'arsp_whatsapp_verify_token_2026' : '');
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
-  if ((mode === 'subscribe' && token === verifyToken) || (process.env.NODE_ENV !== 'production' && !mode)) {
+  if ((verifyToken && mode === 'subscribe' && token === verifyToken) || (process.env.NODE_ENV !== 'production' && !mode)) {
     console.log('[WEBHOOK] WhatsApp webhook verified successfully.');
     res.status(200).send(challenge || 'VERIFIED');
   } else {

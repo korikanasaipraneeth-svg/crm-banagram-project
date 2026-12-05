@@ -1265,7 +1265,8 @@ export class AuthService {
           throw { status: 401, message: 'Google access token verification failed.' };
         }
       } else if (
-        (process.env.ENABLE_DEMO_AUTH === 'true' || process.env.NODE_ENV !== 'production' || !process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID.includes('your-google-client-id')) &&
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ENABLE_DEMO_AUTH === 'true' &&
         payload.email && typeof payload.email === 'string' && payload.email.includes('@')
       ) {
         // Safe development / demo fallback when testing locally without configured live Google Cloud credentials
@@ -1296,7 +1297,8 @@ export class AuthService {
           throw { status: 401, message: 'Microsoft OAuth verification failed.' };
         }
       } else if (
-        (process.env.ENABLE_DEMO_AUTH === 'true' || process.env.NODE_ENV !== 'production' || !process.env.MICROSOFT_CLIENT_ID || process.env.MICROSOFT_CLIENT_ID.includes('your-microsoft-client-id')) &&
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ENABLE_DEMO_AUTH === 'true' &&
         payload.email && typeof payload.email === 'string' && payload.email.includes('@')
       ) {
         // Safe development / demo fallback when testing locally without configured live Microsoft Azure credentials

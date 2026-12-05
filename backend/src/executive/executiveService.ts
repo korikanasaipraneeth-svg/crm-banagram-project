@@ -1,4 +1,5 @@
-import { pool, isDbOnline } from '../db/client.js';
+import crypto from 'crypto';
+import { pool, isDbOnline, withTenantTransaction } from '../db/client.js';
 import { EventEmitter } from 'events';
 import { crmDataCore } from '../core/crmDataCore.js';
 import { LeadRepository } from '../repository/leadRepository.js';
@@ -899,24 +900,30 @@ export class ExecutiveService {
   }
 
   static async convertLead(leadId: string, payload: any, userId: string = LIAM_USER_ID, tenantId: string = 'tenant-acme') {
-    
-    const leadRes = await pool.query('UPDATE leads SET status = $1, updated_at = NOW() WHERE id = $2 AND tenant_id = $3 RETURNING *', ['Converted', leadId, tenantId]);
-    const lead = leadRes.rows[0];
-    if (!lead) throw new Error('Lead not found');
+    const customerId = `cust-${crypto.randomUUID()}`;
+    const dealId = `deal-${crypto.randomUUID()}`;
 
-    const customerId = `cust-${Date.now()}`;
-    await pool.query(
-      `INSERT INTO customers (id, tenant_id, organization_id, name, email, phone, company, status, owner_id) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [customerId, tenantId, tenantId, lead.company, lead.email, lead.phone, lead.company, 'Active', userId]
-    );
+    const lead = await withTenantTransaction(tenantId, async (client) => {
+      const leadRes = await client.query(
+        'UPDATE leads SET status = $1, updated_at = NOW() WHERE id = $2 AND tenant_id = $3 RETURNING *',
+        ['Converted', leadId, tenantId]
+      );
+      const foundLead = leadRes.rows[0];
+      if (!foundLead) throw new Error('Lead not found');
 
-    const dealId = `deal-${Date.now()}`;
-    await pool.query(
-      `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, owner_id) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [dealId, tenantId, tenantId, customerId, lead.company, payload.dealTitle || (lead.company + ' Deal'), payload.dealValue || 0, 'Discovery', userId]
-    );
+      await client.query(
+        `INSERT INTO customers (id, tenant_id, organization_id, name, email, phone, company, status, owner_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [customerId, tenantId, tenantId, foundLead.company, foundLead.email, foundLead.phone, foundLead.company, 'Active', userId]
+      );
+
+      await client.query(
+        `INSERT INTO deals (id, tenant_id, organization_id, customer_id, customer_name, title, value, stage, owner_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [dealId, tenantId, tenantId, customerId, foundLead.company, payload.dealTitle || (foundLead.company + ' Deal'), payload.dealValue || 0, 'Discovery', userId]
+      );
+      return foundLead;
+    });
 
     executiveEventEmitter.emit('update', lead);
     return { success: true, leadId, converted: true, customerAccountId: customerId, dealId: dealId, customer: { id: customerId, name: lead.company }, deal: { id: dealId, title: payload.dealTitle || lead.company + ' Deal' } };
@@ -1007,43 +1014,61 @@ export class ExecutiveService {
     const normalizedStage = stage === 'Prospecting' ? 'Discovery' : (stage || 'Negotiation');
     let dealRecord: any = null;
 
-    try {
-      const updates = [`stage = $1`, `status = $2`, `updated_at = NOW()`];
-      const params: any[] = [
-        normalizedStage,
-        normalizedStage === 'Closed Won' ? 'WON' : normalizedStage === 'Closed Lost' ? 'LOST' : 'ACTIVE',
-        dealId
-      ];
-      let pIdx = 4;
-      if (updatedValue !== undefined && !isNaN(updatedValue)) {
-        updates.push(`value = $${pIdx++}`);
-        params.push(updatedValue);
-      }
-      const res = await pool.query(
-        `UPDATE deals 
-         SET ${updates.join(', ')}
-         WHERE id = $3 RETURNING *`,
-        params
-      );
-      if (res.rows.length > 0) {
-        dealRecord = res.rows[0];
-      }
-    } catch (e) {
-      console.warn('[ExecutiveService] updateDealStage db warning:', e);
+    if (isDbOnline()) {
+      dealRecord = await withTenantTransaction(tenantId, async (client) => {
+        const updates = [`stage = $1`, `status = $2`, `updated_at = NOW()`];
+        const params: any[] = [
+          normalizedStage,
+          normalizedStage === 'Closed Won' ? 'WON' : normalizedStage === 'Closed Lost' ? 'LOST' : 'ACTIVE',
+          dealId,
+          tenantId,
+        ];
+        let pIdx = 5;
+        if (updatedValue !== undefined && Number.isFinite(updatedValue)) {
+          updates.push(`value = $${pIdx++}`);
+          params.push(updatedValue);
+        }
+        const res = await client.query(
+          `UPDATE deals
+           SET ${updates.join(', ')}
+           WHERE id = $3 AND (tenant_id = $4 OR organization_id = $4) RETURNING *`,
+          params
+        );
+        const updated = res.rows[0] || null;
+        if (updated && normalizedStage === 'Closed Won') {
+          const custId = updated.customer_id || updated.customerId || null;
+          const dealVal = Number(updated.value || 0);
+          const orderId = `ord-${crypto.randomUUID()}`;
+          await client.query(
+            `INSERT INTO orders (id, tenant_id, organization_id, customer_id, total_amount, status, owner_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [orderId, tenantId, tenantId, custId, dealVal, 'Fulfilled', userId]
+          );
+          const invoiceId = `inv-${crypto.randomUUID()}`;
+          const dueDate = new Date();
+          dueDate.setDate(dueDate.getDate() + 30);
+          await client.query(
+            `INSERT INTO invoices (id, tenant_id, organization_id, customer_id, order_id, amount, due_date, status, owner_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            [invoiceId, tenantId, tenantId, custId, orderId, dealVal, dueDate.toISOString(), 'Unpaid', userId]
+          );
+        }
+        return updated;
+      });
     }
 
-    // Also update in-memory items
-    const memDeal = memoryExecDeals.find(d => d.id === dealId);
+    // Update in-memory items scoped to tenant
+    const memDeal = memoryExecDeals.find(d => d.id === dealId && d.organizationId === tenantId);
     if (memDeal) {
       if (stage) memDeal.stage = normalizedStage as any;
-      if (updatedValue !== undefined && !isNaN(updatedValue)) memDeal.value = updatedValue;
+      if (updatedValue !== undefined && Number.isFinite(updatedValue)) memDeal.value = updatedValue;
       if (!dealRecord) dealRecord = memDeal;
     }
 
-    const memOpp = memoryExecOpportunities.find(o => o.id === dealId);
+    const memOpp = memoryExecOpportunities.find(o => o.id === dealId && o.organizationId === tenantId);
     if (memOpp) {
       if (stage) memOpp.stage = normalizedStage as any;
-      if (updatedValue !== undefined && !isNaN(updatedValue)) memOpp.value = updatedValue;
+      if (updatedValue !== undefined && Number.isFinite(updatedValue)) memOpp.value = updatedValue;
       if (!dealRecord) dealRecord = memOpp;
     }
 
@@ -1054,29 +1079,6 @@ export class ExecutiveService {
         value: updatedValue || 85000,
         status: normalizedStage === 'Closed Won' ? 'WON' : 'ACTIVE'
       };
-    }
-
-    if (normalizedStage === 'Closed Won') {
-      try {
-        const custId = dealRecord.customer_id || dealRecord.customerId || null;
-        const dealVal = Number(dealRecord.value || 0);
-        const orderId = `ord-${Date.now()}`;
-        await pool.query(
-          `INSERT INTO orders (id, tenant_id, organization_id, customer_id, total_amount, status, owner_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [orderId, tenantId, tenantId, custId, dealVal, 'Fulfilled', userId]
-        );
-        const invoiceId = `inv-${Date.now()}`;
-        const dueDate = new Date();
-        dueDate.setDate(dueDate.getDate() + 30);
-        await pool.query(
-          `INSERT INTO invoices (id, tenant_id, organization_id, customer_id, order_id, amount, due_date, status, owner_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [invoiceId, tenantId, tenantId, custId, orderId, dealVal, dueDate.toISOString(), 'Unpaid', userId]
-        );
-      } catch (cascadeErr) {
-        console.warn('[ExecutiveService] Closed Won order/invoice cascade error:', cascadeErr);
-      }
     }
 
     try {

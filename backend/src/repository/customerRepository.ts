@@ -14,7 +14,7 @@ export class CustomerRepository {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`, [tenantId]);
       const result = await queryFn(client);
       await client.query('COMMIT');
       return result;
@@ -43,7 +43,7 @@ export class CustomerRepository {
 
   static async getCustomers(tenantId: string) {
     return this.executeWithTenant(tenantId, async (client) => {
-      const res = await client.query(`SELECT * FROM customers WHERE tenant_id = $1 ORDER BY created_at DESC`, [tenantId]);
+      const res = await client.query(`SELECT * FROM customers WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 500`, [tenantId]);
       return res.rows;
     });
   }
