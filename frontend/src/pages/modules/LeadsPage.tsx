@@ -482,8 +482,8 @@ export const LeadsPage: React.FC = () => {
     {
       id: 'bulk-export',
       label: 'Export Selected',
-      variant: 'outline',
-      icon: <Download className="w-3.5 h-3.5" />,
+      variant: 'secondary',
+      icon: <Download className="w-3.5 h-3.5 text-emerald-400" />,
       onClick: handleBulkExport,
     },
   ];

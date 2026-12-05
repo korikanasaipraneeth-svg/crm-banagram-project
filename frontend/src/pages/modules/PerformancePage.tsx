@@ -121,7 +121,7 @@ export const PerformancePage: React.FC = () => {
           title="Leads Shortlisted"
           value={perf.leadsShortlistedActual}
           change="Active Prospecting"
-          changeType="neutral"
+          changeType="info"
           icon={<UserCheck className="w-5 h-5 text-purple-500" />}
           subtitle="Ready for qualification"
         />

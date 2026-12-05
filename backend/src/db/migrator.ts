@@ -111,22 +111,112 @@ export async function runMigrationsUp(
 export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
   try {
     await runMigrationsUp(pool);
-    return;
   } catch (err: any) {
-    console.warn('[MIGRATOR] Full runMigrationsUp skipped/warn:', err?.message || err);
+    console.warn('[MIGRATOR] runMigrationsUp fallback:', err?.message || err);
   }
 
-  // Fallback: apply 024-032 migrations individually if earlier 001-023 tables were provisioned outside schema_migrations
-  const recentPrefixes = ['024_', '025_', '026_', '027_', '028_', '029_', '030_', '031_', '032_'];
-  const migrations = listUpMigrations().filter((m) =>
-    recentPrefixes.some((p) => m.name.startsWith(p))
-  );
-  for (const mig of migrations) {
+  // Embedded idempotent DDL for 024-032 so serverless deployments (e.g. Vercel without database/migrations/)
+  // always provision every module table and column.
+  const embeddedStatements = [
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(64);`,
+    `CREATE INDEX IF NOT EXISTS idx_users_phone ON users (phone);`,
+    `CREATE TABLE IF NOT EXISTS vendors (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
+      email VARCHAR(255), phone VARCHAR(64), category VARCHAR(128) DEFAULT 'General',
+      status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE', created_by VARCHAR(255),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS purchase_orders (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, po_number VARCHAR(64) NOT NULL,
+      vendor_id VARCHAR(128), vendor_name VARCHAR(255) NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+      total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0, expected_date DATE, notes TEXT,
+      created_by VARCHAR(255), created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS purchase_order_items (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, po_id VARCHAR(128) NOT NULL,
+      product_id VARCHAR(128), product_name VARCHAR(255) NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
+      unit_cost NUMERIC(12, 2) NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS hr_timesheets (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL, task_id VARCHAR(128), task_title VARCHAR(255),
+      work_date DATE NOT NULL DEFAULT CURRENT_DATE, hours NUMERIC(5, 2) NOT NULL,
+      billable BOOLEAN NOT NULL DEFAULT TRUE, description TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS hr_attendance (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL, check_in TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      check_out TIMESTAMPTZ, status VARCHAR(32) NOT NULL DEFAULT 'CHECKED_IN'
+    );`,
+    `CREATE TABLE IF NOT EXISTS hr_time_off_requests (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL, leave_type VARCHAR(64) NOT NULL DEFAULT 'Annual Leave',
+      start_date DATE NOT NULL, end_date DATE NOT NULL, days_count NUMERIC(5, 1) NOT NULL DEFAULT 1,
+      reason TEXT, status VARCHAR(32) NOT NULL DEFAULT 'PENDING', reviewed_by VARCHAR(255),
+      reviewed_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS tenant_app_modules (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, app_id VARCHAR(64) NOT NULL,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE, updated_by VARCHAR(255),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (tenant_id, app_id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS whatsapp_messages (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, customer_id VARCHAR(128),
+      contact_name VARCHAR(255) NOT NULL, phone_number VARCHAR(64) NOT NULL,
+      direction VARCHAR(16) NOT NULL DEFAULT 'OUTBOUND', template_name VARCHAR(128),
+      body TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'SENT', sent_by VARCHAR(255),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS email_campaigns (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
+      subject VARCHAR(255) NOT NULL, segment VARCHAR(64) NOT NULL DEFAULT 'ALL_LEADS',
+      body TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+      recipients_count INTEGER NOT NULL DEFAULT 0, sent_count INTEGER NOT NULL DEFAULT 0,
+      opened_count INTEGER NOT NULL DEFAULT 0, created_by VARCHAR(255), sent_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS doc_signature_requests (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, document_title VARCHAR(255) NOT NULL,
+      signer_name VARCHAR(255) NOT NULL, signer_email VARCHAR(255) NOT NULL, related_entity VARCHAR(128),
+      status VARCHAR(32) NOT NULL DEFAULT 'PENDING', signature_text VARCHAR(255),
+      signed_at TIMESTAMPTZ, created_by VARCHAR(255),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS planning_slots (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, title VARCHAR(255) NOT NULL,
+      assignee_name VARCHAR(255) NOT NULL, plan_type VARCHAR(64) NOT NULL DEFAULT 'Feature Plan',
+      start_date DATE NOT NULL, end_date DATE NOT NULL, allocated_hours NUMERIC(6, 1) NOT NULL DEFAULT 8,
+      status VARCHAR(32) NOT NULL DEFAULT 'PLANNED', notes TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS subscriptions (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, customer_id VARCHAR(128),
+      customer_name VARCHAR(255) NOT NULL, plan_name VARCHAR(255) NOT NULL,
+      billing_cycle VARCHAR(32) NOT NULL DEFAULT 'MONTHLY', amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+      next_billing_date DATE NOT NULL DEFAULT (CURRENT_DATE + INTERVAL '30 days')::date,
+      created_by VARCHAR(255), created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS org_chat_rooms (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
+      room_type VARCHAR(32) NOT NULL DEFAULT 'CHANNEL', members JSONB NOT NULL DEFAULT '[]'::jsonb,
+      created_by VARCHAR(255), created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `CREATE TABLE IF NOT EXISTS org_chat_messages (
+      id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, room_id VARCHAR(128) NOT NULL,
+      sender_id VARCHAR(128), sender_name VARCHAR(255) NOT NULL, body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+  ];
+
+  for (const stmt of embeddedStatements) {
     try {
-      const sql = fs.readFileSync(mig.filePath, 'utf8');
-      await pool.query(sql);
+      await pool.query(stmt);
     } catch (e: any) {
-      console.warn(`[MIGRATOR] Idempotent ensure warning for ${mig.name}:`, e?.message || e);
+      console.warn('[MIGRATOR] Embedded DDL ensure warning:', e?.message || e);
     }
   }
 }

@@ -188,11 +188,11 @@ export const ExecutivePipelinePage: React.FC = () => {
              <div className="flex gap-2">
                 <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
                 <Button
-                  variant="neutral"
+                  variant="secondary"
                   size="sm"
                   onClick={loadPipeline}
                   icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-                  className="bg-slate-700/60 border-slate-600 text-white hover:bg-slate-600/80 backdrop-blur-sm"
+                  className="!bg-slate-800 !border-slate-600 !text-white hover:!bg-slate-700 backdrop-blur-sm"
                 >
                   Refresh
                 </Button>

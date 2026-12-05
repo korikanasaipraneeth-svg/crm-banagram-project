@@ -4,7 +4,7 @@ interface KPICardProps {
   title: string;
   value: string | number;
   change?: string;
-  changeType?: 'positive' | 'negative' | 'neutral';
+  changeType?: 'positive' | 'negative' | 'neutral' | 'info';
   icon: React.ReactNode;
   subtitle?: string;
   onClick?: () => void;
@@ -22,7 +22,8 @@ export const KPICard: React.FC<KPICardProps> = ({
   const changeColors = {
     positive: 'text-brand-teal dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40',
     negative: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40',
-    neutral: 'text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40',
+    neutral: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/60',
+    info: 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/50',
   };
 
   return (
