@@ -72,15 +72,25 @@ export const WhatsAppPage: React.FC = () => {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const bizPhoneKey = `arsp_wa_business_number_${currentUser?.id || 'default'}`;
+  const skipPromptKey = `arsp_wa_prompt_skipped_${currentUser?.id || 'default'}`;
   const [businessPhone, setBusinessPhone] = useState<string>(() => {
     try {
-      return localStorage.getItem(bizPhoneKey) || '';
+      return localStorage.getItem(bizPhoneKey) || (currentUser as any)?.phone || '';
     } catch {
-      return '';
+      return (currentUser as any)?.phone || '';
     }
   });
   const [editingBizPhone, setEditingBizPhone] = useState(false);
   const [bizPhoneDraft, setBizPhoneDraft] = useState(businessPhone);
+  const [showMobilePrompt, setShowMobilePrompt] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(bizPhoneKey) || (currentUser as any)?.phone || '';
+      const skipped = sessionStorage.getItem(skipPromptKey) === '1';
+      return !saved && !skipped;
+    } catch {
+      return false;
+    }
+  });
 
   const [newChatForm, setNewChatForm] = useState({
     customerId: '',
@@ -186,15 +196,32 @@ export const WhatsAppPage: React.FC = () => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeThread?.messages.length]);
 
-  const saveBusinessPhone = (e: React.FormEvent) => {
+  const saveBusinessPhone = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = bizPhoneDraft.trim();
+    if (!cleaned) {
+      appToast.warning('Please enter your mobile / WhatsApp number.');
+      return;
+    }
     setBusinessPhone(cleaned);
     try {
       localStorage.setItem(bizPhoneKey, cleaned);
     } catch {}
+    await fetch('/api/v1/auth/profile', {
+      method: 'PUT',
+      headers: authApi.getAuthHeaders(),
+      body: JSON.stringify({ phone: cleaned }),
+    }).catch(() => {});
     setEditingBizPhone(false);
-    appToast.success(cleaned ? 'Business WhatsApp number linked.' : 'Business number cleared.');
+    setShowMobilePrompt(false);
+    appToast.success('WhatsApp mobile number linked to your account.');
+  };
+
+  const dismissMobilePrompt = () => {
+    try {
+      sessionStorage.setItem(skipPromptKey, '1');
+    } catch {}
+    setShowMobilePrompt(false);
   };
 
   const openWaDirect = (phone: string, text: string) => {
@@ -297,6 +324,58 @@ export const WhatsAppPage: React.FC = () => {
 
   return (
     <div className="space-y-5 text-left">
+      {/* Proactive Mobile / WhatsApp Number Onboarding Modal */}
+      {showMobilePrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Link your WhatsApp mobile number"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={saveBusinessPhone}
+            className="w-full max-w-md rounded-2xl border border-emerald-500/30 bg-white dark:bg-surface-dark p-6 shadow-2xl space-y-4 text-xs"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Enter Your Mobile Number
+                </h2>
+                <p className="text-slate-500 dark:text-slate-400">
+                  Hi {currentUser?.name || 'there'} — link your WhatsApp / mobile number for direct chats and mobile login.
+                </p>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="wa-onboard-phone" className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                Mobile / WhatsApp Number (with country code)
+              </label>
+              <input
+                id="wa-onboard-phone"
+                type="tel"
+                required
+                autoFocus
+                value={bizPhoneDraft}
+                onChange={(e) => setBizPhoneDraft(e.target.value)}
+                placeholder="+91 98765 43210 or +1 415 555 0199"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <Button type="button" variant="ghost" size="sm" onClick={dismissMobilePrompt}>
+                Skip for now
+              </Button>
+              <Button type="submit" size="sm">
+                Save &amp; Link Number
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Header & Zero-Cost Direct Connection Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>

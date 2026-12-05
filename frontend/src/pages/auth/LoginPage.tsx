@@ -142,7 +142,9 @@ export const LoginPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [checkServerHealth]);
 
-  const isEmailFormatValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim());
+  const isEmailFormatValid =
+    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email.trim()) ||
+    /^\+?[\d\s\-()]{7,20}$/.test(email.trim());
 
   const handlePasswordKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (typeof e.getModifierState === 'function') {
@@ -528,7 +530,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-3.5 text-left">
-              {/* Email Address Input */}
+              {/* Email or Mobile Number Input */}
               <div className="space-y-1">
                 <div className="relative group">
                   <input
@@ -536,7 +538,8 @@ export const LoginPage: React.FC = () => {
                     name="email"
                     type="text"
                     required
-                    autoComplete="email"
+                    autoComplete="username"
+                    aria-label="Email address or mobile number"
                     spellCheck={false}
                     value={email}
                     onChange={(e) => {
@@ -544,7 +547,7 @@ export const LoginPage: React.FC = () => {
                       if (errorMsg) setErrorMsg('');
                     }}
                     onBlur={() => setEmailTouched(true)}
-                    placeholder="Email address"
+                    placeholder="Email address or mobile number"
                     className="w-full bg-[#F4F6F9] border border-slate-200/70 rounded-xl px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0073ea] focus:bg-white focus:ring-2 focus:ring-[#0073ea]/15 transition-all"
                   />
                   {email.trim().length > 0 && isEmailFormatValid && (

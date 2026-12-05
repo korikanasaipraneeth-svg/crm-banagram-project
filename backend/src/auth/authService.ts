@@ -12,6 +12,7 @@ export interface UserRecord {
   firstName?: string;
   lastName?: string;
   email: string;
+  phone?: string;
   passwordHash?: string;
   role: string;
   department?: string;
@@ -529,16 +530,18 @@ export class AuthService {
    * Password Authentication Login
    */
   static async login(
-    payload: { email?: string; password?: string },
+    payload: { email?: string; phone?: string; identifier?: string; password?: string },
     meta: { ipAddress?: string; userAgent?: string; requestId?: string } = {}
   ) {
-    let email = (payload.email || '').trim().toLowerCase();
+    const rawIdentifier = (payload.identifier || payload.email || payload.phone || '').trim();
+    let email = rawIdentifier.toLowerCase();
+    const phoneDigits = rawIdentifier.replace(/[^\d]/g, '');
     const password = payload.password || '';
     const ipAddress = meta.ipAddress || '127.0.0.1';
     const requestId = meta.requestId || `req-${Date.now()}`;
 
     if (!email || !password) {
-      throw { status: 400, message: 'Email and password are required.' };
+      throw { status: 400, message: 'Email or mobile number and password are required.' };
     }
 
     // Support common role and demo username aliases
@@ -570,7 +573,13 @@ export class AuthService {
     let user: UserRecord | null = null;
     if (isDbOnline()) {
       try {
-        const res = await pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [email]);
+        const usePhoneLookup = phoneDigits.length >= 7 && !rawIdentifier.includes('@');
+        const res = usePhoneLookup
+          ? await pool.query(
+              `SELECT * FROM users WHERE LOWER(email) = $1 OR regexp_replace(COALESCE(phone, ''), '[^0-9]', '', 'g') = $2`,
+              [email, phoneDigits]
+            )
+          : await pool.query('SELECT * FROM users WHERE LOWER(email) = $1', [email]);
         if (res.rows.length > 0) {
           const row = res.rows[0];
           user = {
@@ -580,6 +589,7 @@ export class AuthService {
             firstName: row.first_name || (row.name ? row.name.split(' ')[0] : ''),
             lastName: row.last_name || (row.name ? row.name.split(' ').slice(1).join(' ') : ''),
             email: row.email,
+            phone: row.phone || undefined,
             passwordHash: row.password_hash,
             role: row.role,
             department: row.department,
@@ -597,7 +607,12 @@ export class AuthService {
     }
 
     if (!user) {
-      user = memoryUsers.find(u => u.email.toLowerCase() === email) || null;
+      user =
+        memoryUsers.find(
+          (u) =>
+            u.email.toLowerCase() === email ||
+            (phoneDigits.length >= 7 && (u.phone || '').replace(/[^\d]/g, '') === phoneDigits)
+        ) || null;
     }
 
     if (!user) {
@@ -1048,6 +1063,10 @@ export class AuthService {
         if (payload.email !== undefined) {
           setClauses.push(`email = $${index++}`);
           values.push(payload.email);
+        }
+        if (payload.phone !== undefined) {
+          setClauses.push(`phone = $${index++}`);
+          values.push(String(payload.phone || '').trim());
         }
         if (payload.profilePicture !== undefined) {
           setClauses.push(`profile_picture = $${index++}`);
