@@ -816,7 +816,7 @@ export const AppsLauncherPage: React.FC = () => {
                       </span>
                     )}
                     <div
-                      className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
+                      className={`relative overflow-hidden w-14 h-14 rounded-[15px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
                     >
                       <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
                       <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
@@ -922,7 +922,7 @@ export const AppsLauncherPage: React.FC = () => {
                                 </span>
                               )}
                               <div
-                                className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
+                                className={`relative overflow-hidden w-14 h-14 rounded-[15px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
                               >
                                 <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
                                 <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">

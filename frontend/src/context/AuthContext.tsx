@@ -402,6 +402,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     authApi.logout();
     import('../services/crmStorage').then(({ crmStorage }) => crmStorage.invalidateCache()).catch(() => {});
+    import('../components/navigation/SmartAppDock').then(({ clearSmartAppDockSession }) => clearSmartAppDockSession()).catch(() => {});
     setCurrentUser(null);
   };
 

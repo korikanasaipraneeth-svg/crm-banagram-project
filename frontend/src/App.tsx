@@ -45,6 +45,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
 // Lazy-loaded AppLayout shell components (only needed on authenticated /app/* routes)
 const TopNavbar = lazyWithRetry(() => import('./components/navigation/TopNavbar').then(m => ({ default: m.TopNavbar })));
 const WorkspaceAppMenuBar = lazyWithRetry(() => import('./components/navigation/WorkspaceAppMenuBar').then(m => ({ default: m.WorkspaceAppMenuBar })));
+const SmartAppDock = lazyWithRetry(() => import('./components/navigation/SmartAppDock').then(m => ({ default: m.SmartAppDock })));
 const RoleSidebar = lazyWithRetry(() => import('./components/navigation/RoleSidebar').then(m => ({ default: m.RoleSidebar })));
 const CompactGlobalSearch = lazyWithRetry(() => import('./components/search/CompactGlobalSearch').then(m => ({ default: m.CompactGlobalSearch })));
 
@@ -374,11 +375,16 @@ const AppLayout: React.FC = () => {
           onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         />
         {!isAppHome && <WorkspaceAppMenuBar />}
-        <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isAppHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6'}`}>
+        <main className={`flex-1 overflow-y-auto scroll-smooth w-full ${isAppHome ? 'p-0' : 'p-3.5 sm:p-5 lg:p-6 pb-20'}`}>
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>
         </main>
+        {!isAppHome && (
+          <React.Suspense fallback={null}>
+            <SmartAppDock />
+          </React.Suspense>
+        )}
       </div>
 
       {/* Global Compact CRM Unified Search Dropdown — loaded on demand */}
