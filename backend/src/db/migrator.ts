@@ -189,6 +189,19 @@ export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
       body TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'SENT', sent_by VARCHAR(255),
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );`,
+    `CREATE TABLE IF NOT EXISTS whatsapp_config (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL UNIQUE,
+      waba_id VARCHAR(128),
+      phone_number_id VARCHAR(128) NOT NULL,
+      access_token TEXT NOT NULL,
+      verify_token VARCHAR(255),
+      display_phone VARCHAR(64),
+      status VARCHAR(32) NOT NULL DEFAULT 'CONNECTED',
+      last_error TEXT,
+      updated_by VARCHAR(255),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
     `CREATE TABLE IF NOT EXISTS email_campaigns (
       id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
       subject VARCHAR(255) NOT NULL, segment VARCHAR(64) NOT NULL DEFAULT 'ALL_LEADS',

@@ -7,15 +7,19 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import {
   CheckCheck,
+  Clock,
   Copy,
   ExternalLink,
+  Megaphone,
   MessageCircle,
   Phone,
   Plus,
   RefreshCw,
   Search,
   Send,
+  Settings,
   Smartphone,
+  X,
 } from 'lucide-react';
 
 interface WhatsAppMessage {
@@ -98,21 +102,54 @@ export const WhatsAppPage: React.FC = () => {
     phoneNumber: '',
     body: '',
   });
+  const [waConfig, setWaConfig] = useState<any>(null);
+  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [configForm, setConfigForm] = useState({
+    phoneNumberId: '',
+    wabaId: '',
+    accessToken: '',
+    verifyToken: '',
+  });
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
+  const [broadcastForm, setBroadcastForm] = useState({
+    templateName: TEMPLATES[0].name,
+    body: TEMPLATES[0].text,
+    phonesRaw: '',
+  });
+  const [broadcasting, setBroadcasting] = useState(false);
+  const [broadcastResult, setBroadcastResult] = useState<any>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, cRes] = await Promise.all([
+      const [mRes, cRes, cfgRes] = await Promise.all([
         fetch('/api/v1/marketing/whatsapp', { headers: authApi.getAuthHeaders() }),
-        fetch('/api/v1/customers', { headers: authApi.getAuthHeaders() }),
+        fetch('/api/v1/customers/accounts?limit=200', { headers: authApi.getAuthHeaders() }),
+        fetch('/api/v1/marketing/whatsapp/config', { headers: authApi.getAuthHeaders() }),
       ]);
-      const [mJson, cJson] = await Promise.all([
+      const [mJson, cJson, cfgJson] = await Promise.all([
         mRes.json().catch(() => ({})),
         cRes.json().catch(() => ({})),
+        cfgRes.json().catch(() => ({})),
       ]);
       const rows: WhatsAppMessage[] = Array.isArray(mJson?.data) ? mJson.data : [];
       setMessages(rows);
-      setCustomers(Array.isArray(cJson?.data) ? cJson.data : []);
+      const custRows = Array.isArray(cJson?.data)
+        ? cJson.data
+        : Array.isArray(cJson?.accounts)
+        ? cJson.accounts
+        : [];
+      setCustomers(custRows);
+      if (cfgJson?.data) {
+        setWaConfig(cfgJson.data);
+        setConfigForm((prev) => ({
+          ...prev,
+          phoneNumberId: cfgJson.data.phoneNumberId || prev.phoneNumberId,
+          wabaId: cfgJson.data.wabaId || prev.wabaId,
+          verifyToken: cfgJson.data.verifyToken || prev.verifyToken,
+        }));
+      }
       if (!selectedPhone && rows.length > 0) {
         setSelectedPhone(rows[0].phone_number);
       }
@@ -423,6 +460,25 @@ export const WhatsAppPage: React.FC = () => {
             </button>
           )}
           <Button
+            variant="secondary"
+            size="sm"
+            icon={<Settings className="w-3.5 h-3.5" />}
+            onClick={() => setShowConfigModal(true)}
+          >
+            {waConfig?.configured ? 'Meta API Connected' : 'Meta API Setup'}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Megaphone className="w-3.5 h-3.5" />}
+            onClick={() => {
+              setBroadcastResult(null);
+              setShowBroadcastModal(true);
+            }}
+          >
+            Broadcast
+          </Button>
+          <Button
             size="sm"
             icon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => setShowNewChat((v) => !v)}
@@ -585,10 +641,32 @@ export const WhatsAppPage: React.FC = () => {
               {/* Active Chat Header */}
               <div className="px-4 py-3 border-b border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-sm text-slate-900 dark:text-white">
-                    {activeThread.contactName}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">
+                      {activeThread.contactName}
+                    </span>
+                    {(() => {
+                      const lastInbound = [...activeThread.messages]
+                        .reverse()
+                        .find((m) => m.direction === 'INBOUND');
+                      const within24h =
+                        lastInbound &&
+                        Date.now() - new Date(lastInbound.created_at).getTime() <= 24 * 60 * 60 * 1000;
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            within24h
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          }`}
+                        >
+                          <Clock className="w-2.5 h-2.5" />
+                          {within24h ? '24h Window Open' : 'Template Recommended'}
+                        </span>
+                      );
+                    })()}
                   </div>
-                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                     <Phone className="w-3 h-3" />
                     <span>{activeThread.phone}</span>
                   </div>
@@ -723,6 +801,198 @@ export const WhatsAppPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Meta Cloud API Setup Modal (ported from wacrm config flow) */}
+      {showConfigModal && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Meta WhatsApp Cloud API Setup</h3>
+              <button type="button" onClick={() => setShowConfigModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-500 dark:text-slate-400">
+              Connect your official Meta WhatsApp Business Phone Number ID and Access Token for direct Cloud API delivery and webhook receipts.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingConfig(true);
+                try {
+                  const res = await fetch('/api/v1/marketing/whatsapp/config', {
+                    method: 'POST',
+                    headers: authApi.getAuthHeaders(),
+                    body: JSON.stringify(configForm),
+                  });
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok || !json.success) throw new Error(json.message || 'Meta API verification failed.');
+                  appToast.success('Meta WhatsApp Cloud API connected and verified.');
+                  setShowConfigModal(false);
+                  await loadData();
+                } catch (err: any) {
+                  appToast.error(err?.message || 'Failed to save Meta WhatsApp config.');
+                } finally {
+                  setSavingConfig(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block font-semibold mb-1">Phone Number ID *</label>
+                <input
+                  type="text"
+                  required
+                  value={configForm.phoneNumberId}
+                  onChange={(e) => setConfigForm({ ...configForm, phoneNumberId: e.target.value })}
+                  placeholder="e.g. 109876543210987"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">WABA ID (Optional)</label>
+                <input
+                  type="text"
+                  value={configForm.wabaId}
+                  onChange={(e) => setConfigForm({ ...configForm, wabaId: e.target.value })}
+                  placeholder="WhatsApp Business Account ID"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Meta Access Token *</label>
+                <input
+                  type="password"
+                  required
+                  value={configForm.accessToken}
+                  onChange={(e) => setConfigForm({ ...configForm, accessToken: e.target.value })}
+                  placeholder="EAAG..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Webhook Verify Token</label>
+                <input
+                  type="text"
+                  value={configForm.verifyToken}
+                  onChange={(e) => setConfigForm({ ...configForm, verifyToken: e.target.value })}
+                  placeholder="arsp_whatsapp_verify_token_2026"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setShowConfigModal(false)}>Cancel</Button>
+                <Button type="submit" size="sm" disabled={savingConfig}>
+                  {savingConfig ? 'Verifying...' : 'Test & Save Connection'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Template Broadcast Modal */}
+      {showBroadcastModal && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">WhatsApp Template Broadcast</h3>
+              <button type="button" onClick={() => setShowBroadcastModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const phones = broadcastForm.phonesRaw
+                  .split(/[\n,;]+/)
+                  .map((p) => p.trim())
+                  .filter(Boolean);
+                if (phones.length === 0) {
+                  appToast.error('Enter at least one E.164 phone number.');
+                  return;
+                }
+                setBroadcasting(true);
+                try {
+                  const res = await fetch('/api/v1/marketing/whatsapp/broadcast', {
+                    method: 'POST',
+                    headers: authApi.getAuthHeaders(),
+                    body: JSON.stringify({
+                      templateName: broadcastForm.templateName,
+                      body: broadcastForm.body,
+                      recipients: phones.map((phoneNumber) => ({ phoneNumber })),
+                    }),
+                  });
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok || !json.success) throw new Error(json.message || 'Broadcast failed.');
+                  setBroadcastResult(json.data);
+                  appToast.success(`Broadcast finished: ${json.data.sent} sent, ${json.data.failed} failed.`);
+                  await loadData();
+                } catch (err: any) {
+                  appToast.error(err?.message || 'Broadcast failed.');
+                } finally {
+                  setBroadcasting(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="block font-semibold mb-1">Template</label>
+                <select
+                  value={broadcastForm.templateName}
+                  onChange={(e) => {
+                    const tpl = TEMPLATES.find((t) => t.name === e.target.value);
+                    setBroadcastForm({
+                      ...broadcastForm,
+                      templateName: e.target.value,
+                      body: tpl ? tpl.text : broadcastForm.body,
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                >
+                  {TEMPLATES.map((t) => (
+                    <option key={t.name} value={t.name}>{t.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Message Body *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={broadcastForm.body}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, body: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Recipient Numbers (E.164, comma or newline separated) *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={broadcastForm.phonesRaw}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, phonesRaw: e.target.value })}
+                  placeholder="+15551234567&#10;+919876543210"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle font-mono"
+                />
+              </div>
+              {broadcastResult && (
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark space-y-1">
+                  <div className="font-bold">
+                    Sent: <span className="text-emerald-600">{broadcastResult.sent}</span> &bull; Failed: <span className="text-rose-600">{broadcastResult.failed}</span>
+                  </div>
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setShowBroadcastModal(false)}>Close</Button>
+                <Button type="submit" size="sm" disabled={broadcasting}>
+                  {broadcasting ? 'Sending...' : 'Send Broadcast'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

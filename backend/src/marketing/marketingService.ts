@@ -9,10 +9,72 @@ function normalizePhoneDigits(phone: string): string {
   return String(phone || '').replace(/[^\d]/g, '');
 }
 
+/**
+ * Ported from wacrm phone-utils: normalize arbitrary phone inputs to E.164 digits (+XXXXXXXXXXX).
+ */
+export function sanitizePhoneForMeta(phone: string): string {
+  const digits = String(phone || '').replace(/[^\d+]/g, '');
+  if (!digits) return '';
+  return digits.startsWith('+') ? digits : `+${digits}`;
+}
+
+export function isValidE164(phone: string): boolean {
+  return /^\+[1-9]\d{6,14}$/.test(phone);
+}
+
 function buildWaUrl(phone: string, body: string): string | null {
   const digits = normalizePhoneDigits(phone);
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`;
+}
+
+async function resolveWhatsAppCredentials(client: any, tenantId: string): Promise<{
+  source: 'tenant' | 'env' | 'none';
+  phoneNumberId: string;
+  wabaId: string;
+  accessToken: string;
+  verifyToken: string;
+  displayPhone: string;
+  status: string;
+}> {
+  const cfgRes = await client.query(
+    `SELECT waba_id, phone_number_id, access_token, verify_token, display_phone, status FROM whatsapp_config WHERE tenant_id = $1 LIMIT 1`,
+    [tenantId]
+  ).catch(() => ({ rows: [] }));
+  if (cfgRes.rows.length > 0 && cfgRes.rows[0].phone_number_id && cfgRes.rows[0].access_token) {
+    const r = cfgRes.rows[0];
+    return {
+      source: 'tenant',
+      phoneNumberId: r.phone_number_id,
+      wabaId: r.waba_id || '',
+      accessToken: r.access_token,
+      verifyToken: r.verify_token || '',
+      displayPhone: r.display_phone || '',
+      status: r.status || 'CONNECTED',
+    };
+  }
+  const envToken = process.env.WHATSAPP_ACCESS_TOKEN || '';
+  const envPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+  if (envToken && envPhoneId) {
+    return {
+      source: 'env',
+      phoneNumberId: envPhoneId,
+      wabaId: process.env.WHATSAPP_WABA_ID || '',
+      accessToken: envToken,
+      verifyToken: process.env.WHATSAPP_VERIFY_TOKEN || '',
+      displayPhone: '',
+      status: 'CONNECTED',
+    };
+  }
+  return {
+    source: 'none',
+    phoneNumberId: '',
+    wabaId: '',
+    accessToken: '',
+    verifyToken: '',
+    displayPhone: '',
+    status: 'NOT_CONFIGURED',
+  };
 }
 
 export class MarketingService {
@@ -39,6 +101,156 @@ export class MarketingService {
     }
   }
 
+  static async getWhatsAppConfig(user: SecurityUserContext) {
+    this.assertInternalUser(user);
+    requireDbOnline('marketing.getWhatsAppConfig');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const creds = await resolveWhatsAppCredentials(client, user.tenantId);
+      return {
+        configured: creds.source !== 'none',
+        source: creds.source,
+        phoneNumberId: creds.phoneNumberId,
+        wabaId: creds.wabaId,
+        displayPhone: creds.displayPhone,
+        verifyToken: creds.verifyToken,
+        hasAccessToken: Boolean(creds.accessToken),
+        status: creds.status,
+      };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async saveWhatsAppConfig(
+    user: SecurityUserContext,
+    input: { phoneNumberId: string; accessToken: string; wabaId?: string; verifyToken?: string; testConnection?: boolean }
+  ) {
+    this.assertInternalUser(user);
+    const phoneNumberId = String(input.phoneNumberId || '').trim();
+    const accessToken = String(input.accessToken || '').trim();
+    const wabaId = String(input.wabaId || '').trim();
+    const verifyToken = String(input.verifyToken || '').trim();
+
+    if (!phoneNumberId || !accessToken) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'phoneNumberId and accessToken are required.' };
+    }
+
+    let displayPhone = '';
+    let status = 'CONNECTED';
+    let lastError: string | null = null;
+
+    if (input.testConnection !== false) {
+      try {
+        const resp = await fetch(
+          `https://graph.facebook.com/v19.0/${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        const json: any = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw {
+            status: 400,
+            code: 'META_API_ERROR',
+            message: json?.error?.message || `Meta Graph API returned HTTP ${resp.status}`,
+          };
+        }
+        displayPhone = json?.display_phone_number || '';
+      } catch (err: any) {
+        if (err?.code === 'META_API_ERROR') throw err;
+        status = 'ERROR';
+        lastError = err?.message || 'Unable to reach Meta Graph API.';
+        throw { status: 502, code: 'META_API_UNREACHABLE', message: lastError };
+      }
+    }
+
+    requireDbOnline('marketing.saveWhatsAppConfig');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const id = `wacfg-${user.tenantId.slice(0, 24)}`;
+      await client.query(
+        `INSERT INTO whatsapp_config (id, tenant_id, waba_id, phone_number_id, access_token, verify_token, display_phone, status, last_error, updated_by, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CURRENT_TIMESTAMP)
+         ON CONFLICT (tenant_id) DO UPDATE SET
+           waba_id = EXCLUDED.waba_id,
+           phone_number_id = EXCLUDED.phone_number_id,
+           access_token = EXCLUDED.access_token,
+           verify_token = EXCLUDED.verify_token,
+           display_phone = EXCLUDED.display_phone,
+           status = EXCLUDED.status,
+           last_error = EXCLUDED.last_error,
+           updated_by = EXCLUDED.updated_by,
+           updated_at = CURRENT_TIMESTAMP`,
+        [id, user.tenantId, wabaId || null, phoneNumberId, accessToken, verifyToken || null, displayPhone || null, status, lastError, user.name]
+      );
+      return { configured: true, source: 'tenant', phoneNumberId, wabaId, displayPhone, verifyToken, hasAccessToken: true, status };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async deleteWhatsAppConfig(user: SecurityUserContext) {
+    this.assertInternalUser(user);
+    requireDbOnline('marketing.deleteWhatsAppConfig');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      await client.query(`DELETE FROM whatsapp_config WHERE tenant_id = $1`, [user.tenantId]);
+      return { success: true };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async broadcastWhatsAppTemplate(
+    user: SecurityUserContext,
+    input: {
+      recipients: Array<{ customerId?: string; contactName?: string; phoneNumber: string }>;
+      templateName?: string;
+      body: string;
+    }
+  ) {
+    this.assertInternalUser(user);
+    const recipients = Array.isArray(input.recipients) ? input.recipients : [];
+    const body = String(input.body || '').trim();
+    if (recipients.length === 0 || !body) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'recipients and body are required.' };
+    }
+    const results: Array<{ phoneNumber: string; contactName: string; status: 'sent' | 'failed'; error?: string }> = [];
+    let sentCount = 0;
+    let failedCount = 0;
+
+    for (const r of recipients) {
+      const sanitized = sanitizePhoneForMeta(r.phoneNumber);
+      const contactName = r.contactName?.trim() || r.phoneNumber;
+      if (!isValidE164(sanitized)) {
+        results.push({ phoneNumber: r.phoneNumber, contactName, status: 'failed', error: 'Invalid E.164 phone format' });
+        failedCount++;
+        continue;
+      }
+      try {
+        await this.sendWhatsAppMessage(user, {
+          customerId: r.customerId,
+          contactName,
+          phoneNumber: sanitized,
+          templateName: input.templateName,
+          body,
+        });
+        results.push({ phoneNumber: sanitized, contactName, status: 'sent' });
+        sentCount++;
+      } catch (err: any) {
+        results.push({ phoneNumber: sanitized, contactName, status: 'failed', error: err?.message || 'Send failed' });
+        failedCount++;
+      }
+    }
+
+    return { total: recipients.length, sent: sentCount, failed: failedCount, results };
+  }
+
   static async sendWhatsAppMessage(
     user: SecurityUserContext,
     input: { customerId?: string; contactName: string; phoneNumber: string; templateName?: string; body: string }
@@ -51,13 +263,47 @@ export class MarketingService {
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
-      const id = `wa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const creds = await resolveWhatsAppCredentials(client, user.tenantId);
+      let externalId = `wa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      let metaDelivered = false;
+      let metaError: string | null = null;
+
+      if (creds.source !== 'none') {
+        const sanitizedTo = sanitizePhoneForMeta(input.phoneNumber).replace(/^\+/, '');
+        try {
+          const payload: any = {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to: sanitizedTo,
+            type: 'text',
+            text: { preview_url: false, body: input.body.trim() },
+          };
+          const metaResp = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(creds.phoneNumberId)}/messages`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${creds.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+          const metaJson: any = await metaResp.json().catch(() => ({}));
+          if (metaResp.ok && metaJson?.messages?.[0]?.id) {
+            externalId = metaJson.messages[0].id;
+            metaDelivered = true;
+          } else {
+            metaError = metaJson?.error?.message || `Meta API HTTP ${metaResp.status}`;
+          }
+        } catch (err: any) {
+          metaError = err?.message || 'Meta Graph API request failed';
+        }
+      }
+
       const res = await client.query(
         `INSERT INTO whatsapp_messages (
           id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
         ) VALUES ($1,$2,$3,$4,$5,'OUTBOUND',$6,$7,'SENT',$8) RETURNING *`,
         [
-          id,
+          externalId,
           user.tenantId,
           input.customerId || null,
           input.contactName?.trim() || input.phoneNumber.trim(),
@@ -74,7 +320,7 @@ export class MarketingService {
         organizationId: user.tenantId,
         message: row,
       });
-      return { ...row, waUrl };
+      return { ...row, waUrl, metaDelivered, metaError };
     } finally {
       await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
       client.release();

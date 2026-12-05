@@ -13,6 +13,46 @@ function getUser(req: Request, res: Response) {
   return user;
 }
 
+marketingRouter.get('/whatsapp/config', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await MarketingService.getWhatsAppConfig(user);
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+marketingRouter.post('/whatsapp/config', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await MarketingService.saveWhatsAppConfig(user, req.body || {});
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+marketingRouter.delete('/whatsapp/config', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await MarketingService.deleteWhatsAppConfig(user);
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+marketingRouter.post('/whatsapp/broadcast', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await MarketingService.broadcastWhatsAppTemplate(user, req.body || {});
+    res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
 marketingRouter.get('/whatsapp', async (req: Request, res: Response) => {
   const user = getUser(req, res); if (!user) return;
   try {
