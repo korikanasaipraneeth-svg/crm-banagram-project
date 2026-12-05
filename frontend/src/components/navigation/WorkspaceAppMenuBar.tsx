@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   LayoutGrid,
   Handshake,
@@ -13,7 +14,7 @@ interface AppMenuGroup {
   appName: string;
   icon: React.ReactNode;
   prefixes: string[];
-  links: Array<{ label: string; path: string }>;
+  links: Array<{ label: string; path: string; allowedRoles?: string[] }>;
 }
 
 const APP_MENUS: AppMenuGroup[] = [
@@ -28,7 +29,7 @@ const APP_MENUS: AppMenuGroup[] = [
       { label: 'Customers', path: '/app/customers' },
       { label: 'WhatsApp', path: '/app/whatsapp' },
       { label: 'Email Marketing', path: '/app/email-marketing' },
-      { label: 'Automation', path: '/app/workflows' },
+      { label: 'Automation', path: '/app/workflows', allowedRoles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager'] },
       { label: 'Reporting', path: '/app/performance' },
     ],
   },
@@ -81,11 +82,16 @@ const APP_MENUS: AppMenuGroup[] = [
 
 export const WorkspaceAppMenuBar: React.FC = () => {
   const location = useLocation();
+  const { currentUser } = useAuth();
   const activeGroup = APP_MENUS.find((g) =>
     g.prefixes.some((p) => location.pathname.startsWith(p))
   );
 
   if (!activeGroup) return null;
+
+  const visibleLinks = activeGroup.links.filter(
+    (item) => !item.allowedRoles || (currentUser?.role && item.allowedRoles.includes(currentUser.role))
+  );
 
   return (
     <nav
@@ -98,7 +104,7 @@ export const WorkspaceAppMenuBar: React.FC = () => {
           <span className="tracking-tight">{activeGroup.appName}</span>
         </div>
         <div className="flex items-center gap-1">
-          {activeGroup.links.map((item) => {
+          {visibleLinks.map((item) => {
             const isActive = location.pathname.startsWith(item.path);
             return (
               <Link
