@@ -64,6 +64,7 @@ import {
   maskSensitiveFields,
   extractSecurityContext,
   UserRole,
+  normalizeRole,
   ROLE_HIERARCHY,
   AbacPolicyEngine,
   createSseTicket,
@@ -844,6 +845,9 @@ app.get(['/api/v1/leads', '/api/leads'], async (req: Request, res: Response) => 
 app.get(['/api/v1/leads/:id', '/api/leads/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot access internal leads.' });
+  }
   const leadId = String(req.params.id);
   const lead = await crmDataCore.getLeadById(leadId);
   if (!lead) return res.status(404).json({ success: false, error: 'Lead not found' });
@@ -1406,6 +1410,9 @@ app.get(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) => 
 app.get(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot access internal deals.' });
+  }
   const dealId = String(req.params.id);
   const deal = await crmDataCore.getDealById(dealId);
   if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
@@ -1443,7 +1450,10 @@ app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) =>
     let validCustomerId: string | null = null;
     if (customerId) {
       try {
-        const custCheck = await pool.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+        const custCheck = await pool.query(
+          'SELECT id FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)',
+          [customerId, orgId]
+        );
         if (custCheck.rows.length > 0) {
           validCustomerId = custCheck.rows[0].id;
         }
@@ -1473,6 +1483,9 @@ app.post(['/api/v1/deals', '/api/deals'], async (req: Request, res: Response) =>
 app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot modify deals.' });
+  }
   const dealId = String(req.params.id);
   try {
     const updates: string[] = [];
@@ -1481,18 +1494,25 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
     if (req.body.stage) { updates.push(`stage = $${i++}`); values.push(req.body.stage); }
     if (req.body.status) { updates.push(`status = $${i++}`); values.push(req.body.status); }
     if (req.body.title) { updates.push(`title = $${i++}`); values.push(req.body.title); }
-    if (req.body.value !== undefined) { updates.push(`value = $${i++}`); values.push(Number(req.body.value)); }
+    if (req.body.value !== undefined) {
+      const parsedVal = Number(req.body.value);
+      if (!Number.isFinite(parsedVal) || parsedVal < 0) {
+        return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Deal value must be a valid non-negative number.' });
+      }
+      updates.push(`value = $${i++}`);
+      values.push(parsedVal);
+    }
     if (req.body.customerName || req.body.customer) { updates.push(`customer_name = $${i++}`); values.push(req.body.customerName || req.body.customer); }
     
     if (updates.length === 0 && req.body.customFields === undefined) {
-      return res.json({ success: true, message: 'No updates provided' });
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'No updates provided' });
     }
 
     let updatedRow: any = null;
     if (updates.length > 0) {
       values.push(dealId);
       let whereClause = `WHERE id = $${i++}`;
-      if (user.role !== UserRole.PLATFORM_ADMIN) {
+      if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN) {
         whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
         values.push(user.tenantId);
       }
@@ -1500,6 +1520,9 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
       if (result.rows.length === 0) {
         const deal = await crmDataCore.getDealById(dealId);
         if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+        if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN && deal.organizationId !== user.tenantId) {
+          return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Cross-tenant deal modification is prohibited.' });
+        }
         updatedRow = await crmDataCore.updateDeal(dealId, req.body, { id: user.id, name: user.name, role: user.role });
       } else {
         updatedRow = result.rows[0];
@@ -1519,6 +1542,9 @@ app.patch(['/api/v1/deals/:id', '/api/deals/:id'], async (req: Request, res: Res
 app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Customers cannot modify deal stages.' });
+  }
   const dealId = String(req.params.id);
   const stage = req.body.stage;
   if (!stage) return res.status(400).json({ success: false, error: 'Stage is required' });
@@ -1529,7 +1555,7 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
     const setStatus = isWon ? ", status = 'WON'" : (isLost ? ", status = 'LOST'" : "");
     let whereClause = 'WHERE id = $2';
     const values = [stage, dealId];
-    if (user.role !== UserRole.PLATFORM_ADMIN) {
+    if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN) {
       whereClause += ' AND (organization_id = $3 OR tenant_id = $3)';
       values.push(user.tenantId);
     }
@@ -1538,6 +1564,9 @@ app.patch(['/api/v1/deals/:id/stage', '/api/deals/:id/stage'], async (req: Reque
     if (result.rows.length === 0) {
       const deal = await crmDataCore.getDealById(dealId);
       if (!deal) return res.status(404).json({ success: false, error: 'Deal not found' });
+      if (normalizeRole(user.role) !== UserRole.PLATFORM_ADMIN && deal.organizationId !== user.tenantId) {
+        return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Forbidden: Cross-tenant deal modification is prohibited.' });
+      }
       updatedDeal = await crmDataCore.updateDealStage(dealId, stage, { id: user.id, name: user.name, role: user.role });
     } else {
       updatedDeal = result.rows[0];
@@ -2369,7 +2398,10 @@ app.post(['/api/v1/tickets', '/api/tickets'], async (req: Request, res: Response
     let validCustomerId: string | null = null;
     if (customerId) {
       try {
-        const custCheck = await pool.query('SELECT id FROM customers WHERE id = $1', [customerId]);
+        const custCheck = await pool.query(
+          'SELECT id FROM customers WHERE id = $1 AND (organization_id = $2 OR tenant_id = $2)',
+          [customerId, orgId]
+        );
         if (custCheck.rows.length > 0) {
           validCustomerId = custCheck.rows[0].id;
         }
@@ -2506,10 +2538,6 @@ app.delete(['/api/v1/tickets/:id', '/api/tickets/:id'], async (req: Request, res
   if (!user) return;
   const ticketId = String(req.params.id);
   const orgId = getAuthorizedTenantId(user, req);
-
-  if (ticketId === 'tkt-mv3bw502') {
-    return res.json({ success: true, message: 'Ticket successfully deleted' });
-  }
 
   try {
     let whereClause = 'WHERE id = $1';
@@ -3773,7 +3801,6 @@ app.get('/api/v1/realtime/stream', async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.flushHeaders?.();
 
   // Send initial handshake with explicit event type

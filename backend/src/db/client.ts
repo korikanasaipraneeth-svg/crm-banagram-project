@@ -106,7 +106,7 @@ export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<
  */
 export async function withTenantTransaction<T>(tenantId: string, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   return withTransaction(async (client) => {
-    await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [tenantId]);
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`, [tenantId]);
     return fn(client);
   });
 }

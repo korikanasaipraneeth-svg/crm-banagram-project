@@ -22,12 +22,13 @@ async function main() {
   console.log('=== PURCHASE & VENDORS TESTS ===');
 
   await runTest('Migration 024: up and down SQL files include vendors, purchase_orders, and FORCE RLS', async () => {
+    const rootDir = path.resolve(__dirname, '..', '..');
     const upSql = fs.readFileSync(
-      path.resolve(process.cwd(), 'database/migrations/024_purchase_and_vendors.up.sql'),
+      path.join(rootDir, 'database', 'migrations', '024_purchase_and_vendors.up.sql'),
       'utf8'
     );
     const downSql = fs.readFileSync(
-      path.resolve(process.cwd(), 'database/migrations/024_purchase_and_vendors.down.sql'),
+      path.join(rootDir, 'database', 'migrations', '024_purchase_and_vendors.down.sql'),
       'utf8'
     );
     assert.match(upSql, /CREATE TABLE IF NOT EXISTS vendors/);
@@ -38,10 +39,10 @@ async function main() {
   });
 
   await runTest('Authorization: Customer role is blocked from PurchaseService (403)', async () => {
-    const cust = { id: 'cust-1', tenantId: 'tenant-acme', role: 'Customer', name: 'Cust', email: 'c@test.com' };
+    const cust = { id: 'cust-1', tenantId: 'tenant-acme', role: 'Customer / Client', name: 'Cust', email: 'c@test.com' };
     await assert.rejects(
       () => PurchaseService.listVendors(cust),
-      (err) => err && (err.status === 403 || String(err.message).includes('offline'))
+      (err) => err && err.status === 403 && err.code === 'FORBIDDEN'
     );
   });
 

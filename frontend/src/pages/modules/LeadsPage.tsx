@@ -245,7 +245,7 @@ export const LeadsPage: React.FC = () => {
           company: formData.company,
           title: formData.title,
           source: formData.source,
-          status: 'New',
+          status: 'NEW',
           notes: formData.notes,
           utmSource: formData.utmSource.trim() || null,
           utmMedium: formData.utmMedium.trim() || null,

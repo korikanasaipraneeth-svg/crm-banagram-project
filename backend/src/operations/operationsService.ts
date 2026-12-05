@@ -1,9 +1,9 @@
 import { pool, requireDbOnline } from '../db/client.js';
-import { SecurityUserContext, UserRole } from '../security/authorizationPolicy.js';
+import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
 
 export class OperationsService {
   private static assertInternalUser(user: SecurityUserContext) {
-    if (user.role === UserRole.CUSTOMER || String(user.role).toLowerCase() === 'customer') {
+    if (normalizeRole(user.role) === UserRole.CUSTOMER) {
       throw { status: 403, code: 'FORBIDDEN', message: 'Customer role cannot access internal operations.' };
     }
   }

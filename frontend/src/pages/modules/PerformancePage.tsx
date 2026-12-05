@@ -20,54 +20,56 @@ export const PerformancePage: React.FC = () => {
   const { currentUser } = useAuth();
   const perf = crmStorage.getDailyPerformance(currentUser?.id || 'user-sales-exec');
 
+  const safePct = (actual: number, target: number) => (target > 0 ? Math.round((actual / target) * 100) : 0);
+
   const metrics = [
     {
       label: 'Calls Completed',
       actual: perf.callsActual,
       target: perf.callsTarget,
-      pct: Math.round((perf.callsActual / perf.callsTarget) * 100),
+      pct: safePct(perf.callsActual, perf.callsTarget),
       icon: <PhoneCall className="w-4 h-4 text-brand-blue" />,
     },
     {
       label: 'Follow-ups Completed',
       actual: perf.followUpsActual,
       target: perf.followUpsTarget,
-      pct: Math.round((perf.followUpsActual / perf.followUpsTarget) * 100),
+      pct: safePct(perf.followUpsActual, perf.followUpsTarget),
       icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,
     },
     {
       label: 'Meetings Conducted',
       actual: perf.meetingsActual,
       target: perf.meetingsTarget,
-      pct: Math.round((perf.meetingsActual / perf.meetingsTarget) * 100),
+      pct: safePct(perf.meetingsActual, perf.meetingsTarget),
       icon: <Calendar className="w-4 h-4 text-purple-500" />,
     },
     {
       label: 'Leads Contacted',
       actual: perf.leadsContactedActual,
       target: perf.leadsContactedTarget,
-      pct: Math.round((perf.leadsContactedActual / perf.leadsContactedTarget) * 100),
+      pct: safePct(perf.leadsContactedActual, perf.leadsContactedTarget),
       icon: <Target className="w-4 h-4 text-brand-gold" />,
     },
     {
       label: 'Leads Qualified',
       actual: perf.leadsQualifiedActual,
       target: perf.leadsQualifiedTarget,
-      pct: Math.round((perf.leadsQualifiedActual / perf.leadsQualifiedTarget) * 100),
+      pct: safePct(perf.leadsQualifiedActual, perf.leadsQualifiedTarget),
       icon: <UserCheck className="w-4 h-4 text-cyan-500" />,
     },
     {
       label: 'Opportunities Created',
       actual: perf.opportunitiesCreatedActual,
       target: perf.opportunitiesCreatedTarget,
-      pct: Math.round((perf.opportunitiesCreatedActual / perf.opportunitiesCreatedTarget) * 100),
+      pct: safePct(perf.opportunitiesCreatedActual, perf.opportunitiesCreatedTarget),
       icon: <Briefcase className="w-4 h-4 text-emerald-600" />,
     },
     {
       label: 'Deals Closed',
       actual: perf.dealsClosedActual,
       target: perf.dealsClosedTarget,
-      pct: Math.round((perf.dealsClosedActual / perf.dealsClosedTarget) * 100),
+      pct: safePct(perf.dealsClosedActual, perf.dealsClosedTarget),
       icon: <Award className="w-4 h-4 text-brand-gold" />,
     },
   ];

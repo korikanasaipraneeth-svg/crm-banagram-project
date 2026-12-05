@@ -22,6 +22,15 @@ export const HITLModal: React.FC<HITLModalProps> = ({
   const [reviewNotes, setReviewNotes] = useState('');
   const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | 'MODIFIED' | null>(null);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !approval) return null;
 
   const handleDecision = (choice: 'APPROVED' | 'REJECTED' | 'MODIFIED') => {
@@ -32,7 +41,12 @@ export const HITLModal: React.FC<HITLModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Human-in-the-Loop AI Review"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
       <div className="relative w-full max-w-xl rounded-2xl border border-cyan-500/30 bg-[#0B1628] text-white shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
@@ -50,6 +64,8 @@ export const HITLModal: React.FC<HITLModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
           >

@@ -244,6 +244,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         {/* Notifications Dropdown */}
         <div className="relative" ref={notifMenuRef}>
           <button
+            type="button"
+            aria-label="Notifications"
+            aria-expanded={notifDropdownOpen}
+            aria-haspopup="menu"
             onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
             className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200/90 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-dark-elevated transition-colors relative shadow-2xs"
             title="Notifications"
@@ -483,6 +487,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           </div>
 
           <button
+            type="button"
+            aria-label="Log out"
             onClick={logout}
             className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
             title="Log out of TENANTHRX CRM"

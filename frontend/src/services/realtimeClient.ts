@@ -104,8 +104,9 @@ class CRMRealtimeClient {
       if (this.currentTenantId) params.append('tenantId', this.currentTenantId);
       if (ticket) {
         params.append('ticket', ticket);
-      } else if (this.currentToken) {
-        params.append('token', this.currentToken);
+      } else {
+        // Fail closed: do not expose raw JWT in SSE URL query string
+        return;
       }
       if (this.lastEventId > 0) params.append('lastEventId', String(this.lastEventId));
 
