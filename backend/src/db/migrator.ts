@@ -202,6 +202,7 @@ export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
       updated_by VARCHAR(255),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );`,
+    `ALTER TABLE products ADD COLUMN IF NOT EXISTS available_quantity INTEGER NOT NULL DEFAULT 100;`,
     `CREATE TABLE IF NOT EXISTS email_campaigns (
       id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
       subject VARCHAR(255) NOT NULL, segment VARCHAR(64) NOT NULL DEFAULT 'ALL_LEADS',

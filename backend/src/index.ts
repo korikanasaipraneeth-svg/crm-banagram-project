@@ -1805,6 +1805,7 @@ app.get(['/api/v1/products', '/api/products'], async (req: Request, res: Respons
       ...r,
       billingFrequency: r.billing_frequency,
       billingPeriod: r.billing_period,
+      availableQuantity: r.available_quantity ?? 100,
       organizationId: r.organization_id || r.tenant_id,
       features: typeof r.features === 'string' ? JSON.parse(r.features) : (r.features || []),
     }));
@@ -1886,6 +1887,7 @@ app.get(['/api/v1/products/:id', '/api/products/:id'], async (req: Request, res:
       ...r,
       billingFrequency: r.billing_frequency,
       billingPeriod: r.billing_period,
+      availableQuantity: r.available_quantity ?? 100,
       organizationId: r.organization_id || r.tenant_id,
       features: typeof r.features === 'string' ? JSON.parse(r.features) : (r.features || []),
     };
@@ -1928,6 +1930,11 @@ const handleProductUpdate = async (req: Request, res: Response) => {
     if (req.body.status !== undefined) { updates.push(`status = $${i++}`); values.push(req.body.status); }
     if (req.body.features !== undefined) { updates.push(`features = $${i++}`); values.push(JSON.stringify(req.body.features)); }
     if (req.body.stock !== undefined) { updates.push(`stock = $${i++}`); values.push(req.body.stock); }
+    if (req.body.availableQuantity !== undefined || req.body.stockQuantity !== undefined) {
+      const qtyVal = Math.max(0, Number(req.body.availableQuantity ?? req.body.stockQuantity ?? 0));
+      updates.push(`available_quantity = $${i++}`);
+      values.push(qtyVal);
+    }
 
     if (updates.length === 0) {
       return res.status(400).json({ success: false, error: 'No fields provided to update' });
@@ -1954,6 +1961,7 @@ const handleProductUpdate = async (req: Request, res: Response) => {
       ...r,
       billingFrequency: r.billing_frequency,
       billingPeriod: r.billing_period,
+      availableQuantity: r.available_quantity ?? 100,
       organizationId: r.organization_id || r.tenant_id,
       features: typeof r.features === 'string' ? JSON.parse(r.features) : (r.features || []),
     };
@@ -2762,6 +2770,28 @@ app.patch(['/api/v1/tasks/:id', '/api/tasks/:id'], async (req: Request, res: Res
     const result = await pool.query(`UPDATE tasks SET ${updates.join(', ')}, updated_at = NOW() ${whereClause} RETURNING *`, values);
     if (result.rows.length === 0) return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Task not found' });
     res.json({ success: true, data: result.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete(['/api/v1/tasks/:id', '/api/tasks/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  const taskId = String(req.params.id);
+  const orgId = user.tenantId;
+  try {
+    const values: any[] = [taskId];
+    let whereClause = `WHERE id = $1`;
+    if (user.role !== UserRole.PLATFORM_ADMIN) {
+      whereClause += ` AND (organization_id = $2 OR tenant_id = $2)`;
+      values.push(orgId);
+    }
+    const result = await pool.query(`DELETE FROM tasks ${whereClause} RETURNING id`, values);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Task not found' });
+    }
+    res.json({ success: true, id: taskId, message: 'Task deleted' });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }

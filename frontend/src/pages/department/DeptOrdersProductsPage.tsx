@@ -76,19 +76,19 @@ export const DeptOrdersProductsPage: React.FC = () => {
         </div>
 
         <div className="relative z-10 flex items-center gap-2.5">
-          <div className="flex items-center bg-white/10 rounded-xl p-1 border border-white/20 text-xs">
+          <div className="flex items-center bg-slate-900/60 rounded-xl p-1 border border-white/25 text-xs">
             <button
               onClick={() => setActiveTab('ORDERS')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all ${
-                activeTab === 'ORDERS' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                activeTab === 'ORDERS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white'
               }`}
             >
               Orders ({orders.length})
             </button>
             <button
               onClick={() => setActiveTab('PRODUCTS')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-all ${
-                activeTab === 'PRODUCTS' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-300 hover:text-white'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                activeTab === 'PRODUCTS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white'
               }`}
             >
               Products ({products.length})
@@ -96,11 +96,11 @@ export const DeptOrdersProductsPage: React.FC = () => {
           </div>
 
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={loadData}
             disabled={isLoading}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh

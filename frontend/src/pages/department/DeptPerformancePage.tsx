@@ -100,23 +100,43 @@ export const DeptPerformancePage: React.FC = () => {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
+  const overrideKey = `arsp_dept_perf_overrides_${tenantId}_${deptName}`;
+
   const loadPerformance = async () => {
     setIsLoading(true);
     try {
+      let savedOverrides: { target?: number; reps?: Record<string, { target: number; actual: number; dealsWon: number; achievementPct: number }> } = {};
+      try {
+        const raw = localStorage.getItem(overrideKey);
+        if (raw) savedOverrides = JSON.parse(raw);
+      } catch {}
+
       const res = await departmentApi.getPerformance(deptName, tenantId);
       if (res && res.employeePerformance && res.employeePerformance.length > 0) {
-        setEmployees(res.employeePerformance.map((e: any) => ({
-          id: e.id || e.name,
-          name: e.name,
-          role: e.role || 'Sales Representative',
-          target: e.target || 120000,
-          actual: e.actual || 89000,
-          dealsWon: e.dealsWon || 2,
-          achievementPct: e.target > 0 ? Math.round((e.actual / e.target) * 100) : 74
-        })));
-        if (res.summary?.target) {
+        setEmployees(res.employeePerformance.map((e: any) => {
+          const id = e.id || e.name;
+          const ov = savedOverrides.reps?.[id];
+          const target = ov ? ov.target : (e.target || 120000);
+          const actual = ov ? ov.actual : (e.actual || 89000);
+          const dealsWon = ov ? ov.dealsWon : (e.dealsWon || 2);
+          const pct = ov ? ov.achievementPct : (target > 0 ? Math.round((actual / target) * 100) : 74);
+          return {
+            id,
+            name: e.name,
+            role: e.role || 'Sales Representative',
+            target,
+            actual,
+            dealsWon,
+            achievementPct: pct,
+          };
+        }));
+        if (savedOverrides.target !== undefined) {
+          setDepartmentTarget(savedOverrides.target);
+        } else if (res.summary?.target) {
           setDepartmentTarget(res.summary.target);
         }
+      } else if (savedOverrides.target !== undefined) {
+        setDepartmentTarget(savedOverrides.target);
       }
     } catch (err: any) {
       console.error(err);
@@ -137,8 +157,14 @@ export const DeptPerformancePage: React.FC = () => {
 
   const handleSaveTarget = (e: React.FormEvent) => {
     e.preventDefault();
-    setDepartmentTarget(Number(newTargetInput));
-    showToast(`Quarterly Department Target updated to $${Number(newTargetInput).toLocaleString()}!`);
+    const val = Number(newTargetInput);
+    setDepartmentTarget(val);
+    try {
+      const raw = localStorage.getItem(overrideKey);
+      const cur = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(overrideKey, JSON.stringify({ ...cur, target: val }));
+    } catch {}
+    showToast(`Quarterly Department Target updated to $${val.toLocaleString()}!`);
     setIsTargetModalOpen(false);
   };
 
@@ -158,15 +184,24 @@ export const DeptPerformancePage: React.FC = () => {
 
     const updatedTarget = Number(repForm.target);
     const updatedActual = Number(repForm.actual);
+    const updatedDeals = Number(repForm.dealsWon);
     const pct = updatedTarget > 0 ? Math.round((updatedActual / updatedTarget) * 100) : 100;
 
     setEmployees(prev => prev.map(e => e.id === editingRep.id ? {
       ...e,
       target: updatedTarget,
       actual: updatedActual,
-      dealsWon: Number(repForm.dealsWon),
+      dealsWon: updatedDeals,
       achievementPct: pct
     } : e));
+
+    try {
+      const raw = localStorage.getItem(overrideKey);
+      const cur = raw ? JSON.parse(raw) : {};
+      const reps = cur.reps || {};
+      reps[editingRep.id] = { target: updatedTarget, actual: updatedActual, dealsWon: updatedDeals, achievementPct: pct };
+      localStorage.setItem(overrideKey, JSON.stringify({ ...cur, reps }));
+    } catch {}
 
     showToast(`Quota performance updated for ${editingRep.name}!`);
     setEditingRep(null);

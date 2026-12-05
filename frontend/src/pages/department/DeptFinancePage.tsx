@@ -223,19 +223,19 @@ export const DeptFinancePage: React.FC = () => {
             disabled={expenses.length === 0}
           />
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={() => showToast('Exporting comprehensive financial report...')}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
           >
             Export Financials
           </Button>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={loadFinance}
             disabled={isLoading}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh Ledger

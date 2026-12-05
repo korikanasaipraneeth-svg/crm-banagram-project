@@ -183,7 +183,10 @@ export const ExecutiveActivitiesPage: React.FC = () => {
           <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
             Logged Activities ({activities.length})
           </h3>
-          <span className="text-xs text-slate-500">Live Cadence Feed</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live Cadence Feed
+          </span>
         </div>
 
         <div className="space-y-3 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent dark:before:via-slate-700">

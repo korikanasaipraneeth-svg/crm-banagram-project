@@ -581,6 +581,7 @@ export const LeadsPage: React.FC = () => {
           <Button
             variant="secondary"
             size="sm"
+            className="!bg-indigo-50 !text-indigo-700 !border-indigo-200 hover:!bg-indigo-100 dark:!bg-indigo-950/50 dark:!text-indigo-300 dark:!border-indigo-800/60"
             onClick={() => {
               setImportModalOpen(true);
               setImportError(null);

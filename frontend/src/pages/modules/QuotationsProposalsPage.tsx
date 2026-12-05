@@ -71,12 +71,17 @@ export const QuotationsProposalsPage: React.FC = () => {
       const [qRes, pRes, cRes, prodRes] = await Promise.all([
         quotationsApi.list(),
         quotationsApi.listProposals(),
-        fetch('/api/v1/customers', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/v1/customers/accounts?limit=200', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
         fetch('/api/v1/products', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
       ]);
       setQuotations(qRes.data || []);
       setProposals(pRes.data || []);
-      setCustomers(Array.isArray(cRes?.data) ? cRes.data : []);
+      const custRows = Array.isArray(cRes?.data)
+        ? cRes.data
+        : Array.isArray(cRes?.accounts)
+        ? cRes.accounts
+        : [];
+      setCustomers(custRows);
       setProducts(Array.isArray(prodRes?.data) ? prodRes.data : []);
     } catch (err: any) {
       setError(err?.message || 'Failed to load quotations from server.');

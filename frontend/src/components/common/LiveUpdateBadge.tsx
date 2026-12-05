@@ -17,10 +17,10 @@ export const LiveUpdateBadge: React.FC<LiveUpdateBadgeProps> = ({
 }) => {
   return (
     <div
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-300 ${
         isLiveUpdated
-          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 shadow-xs'
-          : 'bg-emerald-50/90 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-slate-700 hover:border-emerald-300'
+          ? 'bg-emerald-500 text-white border border-emerald-600 shadow-xs'
+          : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 hover:border-emerald-300'
       } ${className}`}
       title="Real-time Live Sync active via Server-Sent Events (SSE)"
     >

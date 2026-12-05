@@ -454,14 +454,28 @@ export const PurchasePage: React.FC = () => {
             <form onSubmit={handleCreatePO} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Vendor *</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold">Vendor *</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPOModal(false);
+                        setShowVendorModal(true);
+                      }}
+                      className="text-[11px] font-semibold text-brand-blue hover:underline"
+                    >
+                      + New Vendor
+                    </button>
+                  </div>
                   <select
                     required
                     value={selectedVendorId}
                     onChange={(e) => setSelectedVendorId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle"
                   >
-                    <option value="">-- Choose Vendor --</option>
+                    <option value="">
+                      {vendors.length === 0 ? '-- No Vendors Yet (Click + New Vendor) --' : '-- Choose Vendor --'}
+                    </option>
                     {vendors.map((v) => (
                       <option key={v.id} value={v.id}>{v.name}</option>
                     ))}

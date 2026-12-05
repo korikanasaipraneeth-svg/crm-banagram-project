@@ -190,7 +190,7 @@ export const SavedViewsToolbar: React.FC<SavedViewsToolbarProps> = ({
                   { fieldKey: allFilterFields[0]?.key || 'name', operator: 'contains', value: '' },
                 ])
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 transition-colors"
             >
               <Plus className="w-3 h-3" /> Add Condition
             </button>

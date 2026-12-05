@@ -9,7 +9,13 @@ import { pool } from '../db/client.js';
 
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 orgAdminRouter.use(authenticateToken);
-orgAdminRouter.use(requireRoles(...['Organization Admin', 'Platform Admin']));
+orgAdminRouter.use((req: Request, res: Response, next) => {
+  const isReadDirectory = req.method === 'GET' && (req.path === '/users' || req.path === '/departments');
+  const allowed = isReadDirectory
+    ? ['Organization Admin', 'Platform Admin', 'Department Head']
+    : ['Organization Admin', 'Platform Admin'];
+  return requireRoles(...allowed)(req, res, next);
+});
 orgAdminRouter.use(requireTenantIsolation);
 
 // Mutating Admin Action Audit Logger (records POST, PUT, PATCH, DELETE to platform_audit_logs)

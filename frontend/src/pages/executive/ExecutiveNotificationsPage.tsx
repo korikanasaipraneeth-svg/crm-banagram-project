@@ -121,11 +121,11 @@ export const ExecutiveNotificationsPage: React.FC = () => {
           </Button>
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="neutral"
+            variant="secondary"
             size="sm"
             onClick={loadNotifs}
             icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-            className="bg-slate-800/60 border-slate-700 text-white hover:bg-slate-700/80 backdrop-blur-sm"
+            className="!bg-white/15 !border-white/30 !text-white hover:!bg-white/25 backdrop-blur-sm"
           >
             Refresh
           </Button>

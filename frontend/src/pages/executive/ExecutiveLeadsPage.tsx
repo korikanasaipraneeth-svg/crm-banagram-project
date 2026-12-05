@@ -173,8 +173,8 @@ export const ExecutiveLeadsPage: React.FC = () => {
       </div>
 
       {/* Filter and Search */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative max-w-md flex-1 min-w-[240px]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md min-w-[180px]">
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
           <input
             type="text"

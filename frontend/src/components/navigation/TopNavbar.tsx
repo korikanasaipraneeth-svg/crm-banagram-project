@@ -207,7 +207,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         <button
           id="global-search-trigger"
           onClick={onOpenNLQuery}
-          className="w-full h-9 sm:h-9.5 md:h-10 flex items-center justify-between px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs min-w-0 overflow-hidden"
+          className="w-full min-w-[140px] h-9 sm:h-9.5 md:h-10 flex items-center justify-between gap-2 px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs overflow-hidden"
           title="Search CRM or ask Natural Language query (Press ⌘K or Ctrl+K)"
           aria-label="Search CRM records (Press ⌘K or Ctrl+K)"
           aria-haspopup="dialog"
@@ -223,10 +223,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 pl-1.5">
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-400 bg-white dark:bg-surface-dark rounded-md border border-slate-200 dark:border-border-dark shadow-2xs">
+            <kbd className="hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-400 bg-white dark:bg-surface-dark rounded-md border border-slate-200 dark:border-border-dark shadow-2xs">
               <Command className="w-2.5 h-2.5" />K
             </kbd>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:via-cyan-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/25 dark:border-cyan-500/30 text-[10px] font-semibold tracking-wide shadow-2xs group-hover:scale-105 transition-transform">
+            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:via-cyan-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/25 dark:border-cyan-500/30 text-[10px] font-semibold tracking-wide shadow-2xs group-hover:scale-105 transition-transform">
               <Sparkles className="w-2.5 h-2.5 text-brand-purple dark:text-cyan-400 animate-pulse" />
               AI
             </span>

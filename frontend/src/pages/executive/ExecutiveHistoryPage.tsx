@@ -79,9 +79,10 @@ export const ExecutiveHistoryPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={handleGenerateReport}
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<FileText className="w-3.5 h-3.5" />}
           >
             Report
