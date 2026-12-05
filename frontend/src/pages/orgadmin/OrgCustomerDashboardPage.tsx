@@ -251,7 +251,7 @@ export const OrgCustomerDashboardPage: React.FC = () => {
     {
       id: 'bulk-export',
       label: 'Export Selected',
-      variant: 'outline',
+      variant: 'secondary',
       icon: <Download className="w-3.5 h-3.5" />,
       onClick: handleBulkExport,
     },

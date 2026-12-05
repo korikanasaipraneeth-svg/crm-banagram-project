@@ -171,7 +171,12 @@ export const PipelinePage: React.FC = () => {
               List
             </button>
           </div>
-          <ExportButtons filename="arsp_pipeline" headers={dealExportHeaders} rows={dealExportRows} />
+          <ExportButtons
+            title="Sales Pipeline & Weighted Forecasting"
+            filename="arsp_pipeline"
+            headers={dealExportHeaders}
+            rows={dealExportRows}
+          />
         </div>
       </div>
 

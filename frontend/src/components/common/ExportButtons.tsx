@@ -58,8 +58,8 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
   const handleExportPdf = async () => {
     if (onExportPdf) {
       await onExportPdf();
-    } else if (title && headers && rows) {
-      exportToPdf(title, subtitle, headers, rows, filename || 'Export_Data');
+    } else if (headers && rows) {
+      exportToPdf(title || filename || 'CRM Data Export', subtitle, headers, rows, filename || 'Export_Data');
     }
   };
 

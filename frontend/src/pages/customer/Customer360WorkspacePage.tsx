@@ -169,6 +169,14 @@ export const Customer360WorkspacePage: React.FC = () => {
   const [ticketForm, setTicketForm] = useState({ subject: '', description: '', priority: 'High' as any, severity: 'Severity 2 (Degraded)' as any });
   const [orderForm, setOrderForm] = useState({ productsSummary: '', subtotal: 25000, discountAmount: 2500 });
   const [payForm, setPayForm] = useState({ amount: 0, paymentMethod: 'Wire Transfer' });
+  const [editAccountForm, setEditAccountForm] = useState({
+    name: '',
+    industry: '',
+    tier: 'Enterprise',
+    status: 'Active',
+    ownerName: '',
+    annualRevenue: 0,
+  });
   const [noteForm, setNoteForm] = useState({ title: '', content: '', isPinned: false });
   const [docForm, setDocForm] = useState({ name: '', category: 'Contracts' as any, accessLevel: 'Internal Only' as any });
 
@@ -1830,6 +1838,181 @@ export const Customer360WorkspacePage: React.FC = () => {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Button type="button" variant="neutral" size="sm" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
                 <Button type="submit" variant="primary" size="sm">Save Stakeholder</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Edit Organization Details Modal */}
+      {isEditAccountOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setIsEditAccountOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Edit Organization Details</h2>
+            <p className="text-xs text-slate-500 mt-0.5">{account.name}</p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await customerAccountApi.updateAccount(selectedAccountId, {
+                  name: editAccountForm.name || account.name,
+                  industry: editAccountForm.industry || account.industry,
+                  tier: (editAccountForm.tier || account.tier) as any,
+                  status: (editAccountForm.status || account.status) as any,
+                  ownerName: editAccountForm.ownerName || account.ownerName,
+                  annualRevenue: Number(editAccountForm.annualRevenue ?? account.annualRevenue),
+                });
+                setIsEditAccountOpen(false);
+                loadCustomer360();
+              }}
+              className="space-y-3 mt-4 text-xs"
+            >
+              <div>
+                <label className="block font-bold mb-1">Organization Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editAccountForm.name || account.name}
+                  onChange={(e) => setEditAccountForm({ ...editAccountForm, name: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Industry</label>
+                  <input
+                    type="text"
+                    value={editAccountForm.industry || account.industry}
+                    onChange={(e) => setEditAccountForm({ ...editAccountForm, industry: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Tier</label>
+                  <select
+                    value={editAccountForm.tier || account.tier}
+                    onChange={(e) => setEditAccountForm({ ...editAccountForm, tier: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  >
+                    <option value="Enterprise">Enterprise</option>
+                    <option value="Mid-Market">Mid-Market</option>
+                    <option value="Growth">Growth</option>
+                    <option value="Standard">Standard</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Status</label>
+                  <select
+                    value={editAccountForm.status || account.status}
+                    onChange={(e) => setEditAccountForm({ ...editAccountForm, status: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Onboarding">Onboarding</option>
+                    <option value="At-Risk">At-Risk</option>
+                    <option value="Hold">Hold</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Contract ARR ($)</label>
+                  <input
+                    type="number"
+                    value={editAccountForm.annualRevenue || account.annualRevenue || 0}
+                    onChange={(e) => setEditAccountForm({ ...editAccountForm, annualRevenue: Number(e.target.value) })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Account Owner</label>
+                <input
+                  type="text"
+                  value={editAccountForm.ownerName || account.ownerName || ''}
+                  onChange={(e) => setEditAccountForm({ ...editAccountForm, ownerName: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button type="button" variant="neutral" size="sm" onClick={() => setIsEditAccountOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" size="sm">Save Organization</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* New Commercial Order Modal */}
+      {isCreateOrderOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setIsCreateOrderOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Create Commercial Order</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Order for {account.name}</p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const totalAmount = Math.max(0, Number(orderForm.subtotal || 0) - Number(orderForm.discountAmount || 0));
+                await customerAccountApi.createOrder(selectedAccountId, {
+                  productsSummary: orderForm.productsSummary,
+                  subtotal: Number(orderForm.subtotal || 0),
+                  discountAmount: Number(orderForm.discountAmount || 0),
+                  totalAmount,
+                  status: 'Confirmed',
+                } as any);
+                setIsCreateOrderOpen(false);
+                setOrderForm({ productsSummary: '', subtotal: 25000, discountAmount: 2500 });
+                loadCustomer360();
+              }}
+              className="space-y-3 mt-4 text-xs"
+            >
+              <div>
+                <label className="block font-bold mb-1">Products / Line Summary *</label>
+                <input
+                  type="text"
+                  required
+                  value={orderForm.productsSummary}
+                  onChange={(e) => setOrderForm({ ...orderForm, productsSummary: e.target.value })}
+                  placeholder="e.g. Enterprise CRM License (25 Seats)"
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Subtotal ($)</label>
+                  <input
+                    type="number"
+                    required
+                    value={orderForm.subtotal}
+                    onChange={(e) => setOrderForm({ ...orderForm, subtotal: Number(e.target.value) })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Discount ($)</label>
+                  <input
+                    type="number"
+                    value={orderForm.discountAmount}
+                    onChange={(e) => setOrderForm({ ...orderForm, discountAmount: Number(e.target.value) })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button type="button" variant="neutral" size="sm" onClick={() => setIsCreateOrderOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" size="sm">Create Order</Button>
               </div>
             </form>
           </div>

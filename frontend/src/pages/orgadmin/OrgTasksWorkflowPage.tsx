@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { orgAdminApi } from '../../services/orgAdminApi';
+import { authApi } from '../../services/authApi';
 import { crmStorage } from '../../services/crmStorage';
 import { useCrmSync } from '../../hooks/useCrmSync';
 import {
@@ -77,19 +78,29 @@ export const OrgTasksWorkflowPage: React.FC = () => {
     setIsLoading(true);
     setErrorMsg('');
     try {
-      const res = await orgAdminApi.getTasksAndWorkflows(tenantId);
-      if (res && Array.isArray(res.tasks)) {
-        const mapped: TaskItem[] = res.tasks.map((t: any) => ({
+      const [res, tasksRes] = await Promise.all([
+        orgAdminApi.getTasksAndWorkflows(tenantId),
+        fetch('/api/v1/tasks', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
+      ]);
+      const dbTaskRows: any[] = Array.isArray(tasksRes?.data) ? tasksRes.data : [];
+      const orgTaskRows: any[] = res && Array.isArray(res.tasks) ? res.tasks : [];
+      const mergedById = new Map<string, TaskItem>();
+      for (const t of [...dbTaskRows, ...orgTaskRows]) {
+        if (!t?.id || mergedById.has(t.id)) continue;
+        mergedById.set(t.id, {
           id: t.id,
           title: t.title,
           type: t.type || 'Approval',
-          assignedTo: t.assignedTo || 'Unassigned',
+          assignedTo: t.assignedTo || t.assigneeName || t.assignee_name || 'Unassigned',
           priority: (t.priority ? String(t.priority).toUpperCase() : 'HIGH') as any,
-          dueDate: t.dueDate || new Date().toISOString().split('T')[0],
+          dueDate: (t.dueDate || t.due_date || new Date().toISOString()).split('T')[0],
           status: (t.status ? String(t.status).toUpperCase() : 'PENDING') as any,
-          description: t.description || ''
-        }));
-        setTasks(mapped);
+          description: t.description || '',
+          department: t.department || 'Executive Governance',
+        });
+      }
+      if (mergedById.size > 0) {
+        setTasks(Array.from(mergedById.values()));
       } else {
         // Default tasks matching Image 1
         setTasks([
@@ -198,8 +209,31 @@ export const OrgTasksWorkflowPage: React.FC = () => {
     });
     if (!confirmed) return;
 
+    let createdId = `tsk-${Date.now().toString(36)}`;
+    try {
+      const resp = await fetch('/api/v1/tasks', {
+        method: 'POST',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({
+          title: formData.title.trim(),
+          type: formData.type,
+          priority: formData.priority,
+          dueDate: formData.dueDate,
+          status: 'PENDING',
+          description: formData.description,
+          relatedEntity: formData.department,
+          relatedEntityType: 'Workflow',
+          assigneeName: formData.assignedTo,
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (resp.ok && json?.data?.id) {
+        createdId = json.data.id;
+      }
+    } catch {}
+
     const newTask: TaskItem = {
-      id: `tsk-${Math.floor(10 + Math.random() * 90)}`,
+      id: createdId,
       title: formData.title.trim(),
       type: formData.type,
       assignedTo: formData.assignedTo,

@@ -591,7 +591,12 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
           </Button>
 
           <Link to="/app/products">
-            <Button variant="premium" size="sm" icon={<Boxes className="w-3.5 h-3.5" />}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+              icon={<Boxes className="w-3.5 h-3.5" />}
+            >
               Product Catalog
             </Button>
           </Link>

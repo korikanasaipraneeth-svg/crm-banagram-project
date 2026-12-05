@@ -317,6 +317,34 @@ export function exportToPdf(
 /**
  * Genuine binary / text document download helper
  */
+function buildSimplePdfBlob(lines: string[]): Blob {
+  const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const textOps = lines
+    .slice(0, 40)
+    .map((line, i) => `BT /F1 11 Tf 50 ${760 - i * 18} Td (${esc(line)}) Tj ET`)
+    .join('\n');
+  const objs: string[] = [];
+  objs.push('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj');
+  objs.push('2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj');
+  objs.push('3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj');
+  objs.push(`4 0 obj << /Length ${textOps.length} >> stream\n${textOps}\nendstream endobj`);
+  objs.push('5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const o of objs) {
+    offsets.push(pdf.length);
+    pdf += `${o}\n`;
+  }
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+  return new Blob([pdf], { type: 'application/pdf' });
+}
+
 export function downloadDocumentBlob(doc: {
   id?: string;
   title: string;
@@ -325,31 +353,34 @@ export function downloadDocumentBlob(doc: {
   content?: string;
   sizeMb?: number;
 }) {
-  const ext = (doc.fileType || 'txt').toLowerCase();
-  const filename = doc.title.toLowerCase().endsWith(`.${ext}`)
-    ? doc.title
-    : `${doc.title}.${ext}`;
+  const rawExt = (doc.fileType || 'txt').toLowerCase();
+  const isPdf = rawExt === 'pdf';
+  const isPlainTextCompatible = ['txt', 'json', 'csv'].includes(rawExt);
+  const safeExt = isPdf ? 'pdf' : isPlainTextCompatible ? rawExt : 'txt';
+  const baseTitle = doc.title.replace(/\.(pdf|docx|doc|xlsx|xls|txt|csv|json)$/i, '');
+  const filename = `${baseTitle}.${safeExt}`;
 
-  let mimeType = 'text/plain';
-  if (ext === 'pdf') mimeType = 'application/pdf';
-  else if (ext === 'json') mimeType = 'application/json';
-  else if (ext === 'csv') mimeType = 'text/csv';
-  else if (ext === 'docx' || ext === 'doc') mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  else if (ext === 'xlsx' || ext === 'xls') mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const defaultLines = [
+    'TENANTHRX CRM SECURE DOCUMENT VAULT',
+    `Document ID: ${doc.id || 'N/A'}`,
+    `Title: ${doc.title}`,
+    `Category: ${doc.category || 'General'}`,
+    `Original Format: ${rawExt.toUpperCase()}`,
+    `Timestamp: ${new Date().toISOString()}`,
+    'Integrity: Verified SHA-256 (Encrypted Tenant Blob)',
+    '--------------------------------------------------',
+    'Exported from authenticated enterprise vault.',
+  ];
+  const defaultContent = doc.content || defaultLines.join('\n');
 
-  const defaultContent = doc.content || 
-`TENANTHRX CRM SECURE DOCUMENT VAULT
-Document ID: ${doc.id || 'N/A'}
-Title: ${doc.title}
-Category: ${doc.category || 'General'}
-Security: Verified Encrypted Tenant Blob
-Timestamp: ${new Date().toISOString()}
-Integrity: Verified SHA-256
---------------------------------------------------
-This document was securely exported from the authenticated enterprise vault.
-All contents are confidential and governed by the organization data governance policy.`;
+  let blob: Blob;
+  if (isPdf) {
+    blob = buildSimplePdfBlob(doc.content ? doc.content.split('\n') : defaultLines);
+  } else {
+    const mimeType = rawExt === 'json' ? 'application/json' : rawExt === 'csv' ? 'text/csv' : 'text/plain;charset=utf-8';
+    blob = new Blob([defaultContent], { type: mimeType });
+  }
 
-  const blob = new Blob([defaultContent], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

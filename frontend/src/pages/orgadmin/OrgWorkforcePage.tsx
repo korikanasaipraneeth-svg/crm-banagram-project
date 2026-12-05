@@ -195,11 +195,11 @@ export const OrgWorkforcePage: React.FC = () => {
           </Button>
 
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={loadWorkforce}
             disabled={isLoading}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Sync Workforce
