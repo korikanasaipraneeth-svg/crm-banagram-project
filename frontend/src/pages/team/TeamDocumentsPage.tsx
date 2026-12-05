@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { teamApi, TeamDocument } from '../../services/teamApi';
+import { authApi } from '../../services/authApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
@@ -34,6 +35,57 @@ export const TeamDocumentsPage: React.FC = () => {
     size: '1.4 MB',
   });
   const [liveSynced, setLiveSynced] = useState(false);
+  const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (file?: globalThis.File | null) => {
+    if (!file) return;
+    setSelectedFileName(file.name);
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'PDF';
+    const sizeLabel =
+      file.size >= 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    setNewDoc((prev) => ({
+      ...prev,
+      title: prev.title || file.name.replace(/\.[^/.]+$/, ''),
+      fileType: ['PDF', 'DOCX', 'XLSX', 'PPTX', 'PNG'].includes(ext) ? ext : prev.fileType,
+      size: sizeLabel,
+    }));
+  };
+
+  const handleDownload = async (doc: TeamDocument) => {
+    try {
+      let blob: Blob | null = null;
+      if (doc.downloadUrl && doc.downloadUrl !== '#') {
+        const res = await fetch(doc.downloadUrl, { headers: authApi.getAuthHeaders() });
+        if (res.ok) {
+          blob = await res.blob();
+        }
+      }
+      if (!blob) {
+        const content = [
+          `Title: ${doc.title}`,
+          `Category: ${doc.category}`,
+          `Format: ${doc.fileType}`,
+          `Size: ${doc.size}`,
+          `Uploaded By: ${doc.uploadedBy}`,
+          `Updated At: ${doc.updatedAt}`,
+        ].join('\n');
+        blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(doc.title || 'resource').replace(/[^a-zA-Z0-9._-]+/g, '_')}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading document:', err);
+    }
+  };
 
   const fetchDocs = async () => {
     try {
@@ -78,6 +130,7 @@ export const TeamDocumentsPage: React.FC = () => {
     try {
       await teamApi.uploadDocument(newDoc);
       setIsUploadModalOpen(false);
+      setSelectedFileName('');
       setNewDoc({
         title: '',
         category: 'Playbook',
@@ -229,14 +282,14 @@ export const TeamDocumentsPage: React.FC = () => {
                   <span>{doc.size}</span>
                   <span className="text-[10px]">by {doc.uploadedBy}</span>
                 </div>
-                <a
-                  href={doc.downloadUrl}
-                  download
+                <button
+                  type="button"
+                  onClick={() => handleDownload(doc)}
                   className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-elevated border border-slate-200 dark:border-border-dark hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-200 dark:hover:border-amber-500/30 text-slate-600 dark:text-slate-300 transition-all shadow-sm"
                   title="Download resource"
                 >
                   <Download className="w-4 h-4" />
-                </a>
+                </button>
               </div>
             </div>
           ))}
@@ -303,11 +356,36 @@ export const TeamDocumentsPage: React.FC = () => {
               </div>
               
               <div className="pt-2">
-                <div className="border-2 border-dashed border-slate-200 dark:border-border-dark rounded-xl p-8 flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-surface-dark-elevated/50 hover:bg-slate-50 dark:hover:bg-surface-dark-elevated transition-colors cursor-pointer group">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+                />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleFileChange(e.dataTransfer.files?.[0] || null);
+                  }}
+                  className="border-2 border-dashed border-slate-200 dark:border-border-dark rounded-xl p-8 flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-surface-dark-elevated/50 hover:bg-slate-50 dark:hover:bg-surface-dark-elevated transition-colors cursor-pointer group"
+                >
                   <div className="p-3 bg-amber-500/10 rounded-full group-hover:scale-110 transition-transform">
                     <UploadCloud className="w-6 h-6 text-amber-500" />
                   </div>
-                  <span className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">Click to browse or drag file here</span>
+                  <span className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">
+                    {selectedFileName ? `Selected: ${selectedFileName}` : 'Click to browse or drag file here'}
+                  </span>
                   <span className="mt-1 text-xs text-slate-500">Supports PDF, DOCX, XLSX, PPTX</span>
                 </div>
               </div>

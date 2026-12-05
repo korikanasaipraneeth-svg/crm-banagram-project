@@ -424,6 +424,31 @@ export class ChatterService {
     }
   }
 
+  static async deleteMessage(user: SecurityUserContext, messageId: string) {
+    requireDbOnline('chatter.deleteMessage');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const existing = await client.query(
+        `SELECT id, author_id FROM chatter_messages WHERE id = $1 AND tenant_id = $2`,
+        [messageId, user.tenantId]
+      );
+      if (existing.rows.length === 0) {
+        throw { status: 404, code: 'NOT_FOUND', message: 'Chatter message not found.' };
+      }
+      const row = existing.rows[0];
+      const isAdmin = ['Platform Admin', 'Organization Admin', 'Department Head', 'Team Lead', 'Team Manager'].includes(user.role);
+      if (row.author_id !== user.id && !isAdmin) {
+        throw { status: 403, code: 'FORBIDDEN', message: 'You can only delete your own chatter messages.' };
+      }
+      await client.query(`DELETE FROM chatter_messages WHERE id = $1 AND tenant_id = $2`, [messageId, user.tenantId]);
+      return { deleted: true, id: messageId };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
   static async uploadAttachments(
     user: SecurityUserContext,
     entityTypeRaw: string,

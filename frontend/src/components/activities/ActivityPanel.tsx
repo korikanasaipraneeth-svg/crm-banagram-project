@@ -224,7 +224,10 @@ export const ActivityPanel: React.FC<ActivityPanelProps> = ({ entityType, entity
           <button
             key={tab.key}
             type="button"
-            onClick={() => setBucket(tab.key)}
+            onClick={() => {
+              setBucket(tab.key);
+              setError(null);
+            }}
             className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
               bucket === tab.key
                 ? 'bg-brand-navy text-white dark:bg-brand-blue'

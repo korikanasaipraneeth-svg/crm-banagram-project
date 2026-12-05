@@ -107,6 +107,18 @@ chatterRouter.patch('/messages/:messageId', async (req: Request, res: Response) 
   }
 });
 
+chatterRouter.delete('/messages/:messageId', async (req: Request, res: Response) => {
+  const user = extractSecurityContext(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
+
+  try {
+    const result = await ChatterService.deleteMessage(user, String(req.params.messageId));
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
 chatterRouter.get('/:entityType/:entityId/followers', async (req: Request, res: Response) => {
   const user = extractSecurityContext(req);
   if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });

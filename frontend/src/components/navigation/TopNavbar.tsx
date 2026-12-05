@@ -35,6 +35,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, switchRole, allDemoUsers, logout } = useAuth();
+  const isCustomer = ['Customer / Client', 'Customer Account', 'Customer', 'Client'].includes(
+    String(currentUser?.role || '')
+  );
   const { isConnected, isConnecting, reconnect, lastEventId } = useCRMRealtime();
 
   const hasInAppHistory =
@@ -86,7 +89,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
 
   // Auto-trigger notifications for Today's due To-Do tasks and Calendar activities
   useEffect(() => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || isCustomer) return;
     const todayStr = new Date().toISOString().slice(0, 10);
     const dedupKey = `arsp_today_due_notified_${currentUser.id}_${todayStr}`;
     let alreadyNotified: string[] = [];
@@ -157,7 +160,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
     };
 
     checkDueToday();
-  }, [currentUser?.id]);
+  }, [currentUser?.id, isCustomer]);
 
   return (
     <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-slate-200/80 dark:border-border-dark bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 flex items-center justify-between transition-all select-none">
@@ -173,19 +176,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         </button>
 
         {/* Workspace 9-dot App Switcher */}
-        <button
-          type="button"
-          onClick={() => navigate('/app/apps')}
-          className={`p-1.5 sm:p-2 mr-1 rounded-lg transition-colors focus:outline-none shrink-0 ${
-            location.pathname === '/app/apps'
-              ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-400'
-              : 'text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated'
-          }`}
-          aria-label="Open Workspace Apps Launcher"
-          title="Workspace Apps"
-        >
-          <LayoutGrid className="w-5 h-5" />
-        </button>
+        {!isCustomer && (
+          <button
+            type="button"
+            onClick={() => navigate('/app/apps')}
+            className={`p-1.5 sm:p-2 mr-1 rounded-lg transition-colors focus:outline-none shrink-0 ${
+              location.pathname === '/app/apps'
+                ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-400'
+                : 'text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:text-slate-400 dark:hover:text-cyan-400 dark:hover:bg-surface-dark-elevated'
+            }`}
+            aria-label="Open Workspace Apps Launcher"
+            title="Workspace Apps"
+          >
+            <LayoutGrid className="w-5 h-5" />
+          </button>
+        )}
 
         {/* Page-to-Page Back Navigation Button */}
         <button
@@ -461,7 +466,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
                       <div
                         key={n.id}
                         onClick={() => {
-                          openNotification(n);
+                          if (isCustomer) {
+                            markAsRead(n.id);
+                            navigate('/app/dashboard?tab=tickets');
+                          } else {
+                            openNotification(n);
+                          }
                           setNotifDropdownOpen(false);
                         }}
                         className={`group/card p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex flex-col gap-1.5 relative ${
@@ -527,6 +537,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
                         ? '/app/regional/notifications'
                         : currentUser?.role === 'Team Lead' || currentUser?.role === 'Team Manager'
                         ? '/app/team/notifications'
+                        : isCustomer
+                        ? '/app/dashboard?tab=tickets'
                         : '/app/sales/notifications'
                     }
                     onClick={() => setNotifDropdownOpen(false)}

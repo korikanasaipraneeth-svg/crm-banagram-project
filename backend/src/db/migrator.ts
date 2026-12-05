@@ -203,6 +203,11 @@ export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );`,
     `ALTER TABLE products ADD COLUMN IF NOT EXISTS available_quantity INTEGER NOT NULL DEFAULT 100;`,
+    `ALTER TABLE deals ADD COLUMN IF NOT EXISTS utm_source VARCHAR(255);`,
+    `ALTER TABLE deals ADD COLUMN IF NOT EXISTS utm_medium VARCHAR(255);`,
+    `ALTER TABLE deals ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(255);`,
+    `ALTER TABLE deals ADD COLUMN IF NOT EXISTS utm_term VARCHAR(255);`,
+    `ALTER TABLE deals ADD COLUMN IF NOT EXISTS utm_content VARCHAR(255);`,
     `CREATE TABLE IF NOT EXISTS custom_field_definitions (
       id VARCHAR(128) PRIMARY KEY,
       tenant_id VARCHAR(128) NOT NULL,

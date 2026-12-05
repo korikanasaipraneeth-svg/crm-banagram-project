@@ -1292,7 +1292,7 @@ export const RoleSidebar: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className={isActive ? 'text-white' : 'text-slate-400'}>
+                        <span className={isActive ? 'text-white [&_svg]:text-white' : 'text-slate-400'}>
                           {item.icon}
                         </span>
                         <span>{item.name}</span>

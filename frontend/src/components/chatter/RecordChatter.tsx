@@ -63,7 +63,18 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
   const [showFollowers, setShowFollowers] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
-  const isFollowing = followers.some((f) => f.userId === currentUser?.id);
+  const getFollowerUserId = (f: any) => f?.userId || f?.user_id || '';
+  const dedupeFollowers = (list: RecordFollower[]): RecordFollower[] => {
+    const seen = new Set<string>();
+    return (list || []).filter((f: any) => {
+      const uid = getFollowerUserId(f) || f?.id;
+      if (!uid || seen.has(uid)) return false;
+      seen.add(uid);
+      return true;
+    });
+  };
+
+  const isFollowing = followers.some((f) => getFollowerUserId(f) === currentUser?.id);
 
   const fetchChatter = useCallback(async () => {
     if (!entityId) return;
@@ -76,7 +87,7 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
       ]);
       setMessages(msgRes.data || []);
       setTotal(msgRes.pagination?.total ?? (msgRes.data?.length || 0));
-      setFollowers(folRes.data || []);
+      setFollowers(dedupeFollowers(folRes.data || []));
     } catch (err: any) {
       setError(err?.message || 'Failed to load chatter history.');
     } finally {
@@ -174,7 +185,7 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
       setAttachments([]);
       if (!isFollowing && currentUser) {
         const folRes = await chatterApi.getFollowers(entityType, entityId);
-        setFollowers(folRes.data || []);
+        setFollowers(dedupeFollowers(folRes.data || []));
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to post message.');
@@ -202,6 +213,17 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
     }
   };
 
+  const handleDeleteMessage = async (messageId: string) => {
+    setError(null);
+    try {
+      await chatterApi.deleteMessage(messageId);
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setTotal((t) => Math.max(0, t - 1));
+    } catch (err: any) {
+      setError(err?.message || 'Failed to delete message.');
+    }
+  };
+
   const handleToggleFollow = async () => {
     if (followLoading) return;
     setFollowLoading(true);
@@ -209,10 +231,10 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
     try {
       if (isFollowing) {
         await chatterApi.unfollow(entityType, entityId);
-        setFollowers((prev) => prev.filter((f) => f.userId !== currentUser?.id));
+        setFollowers((prev) => prev.filter((f) => getFollowerUserId(f) !== currentUser?.id));
       } else {
         const res = await chatterApi.follow(entityType, entityId);
-        setFollowers((prev) => [...prev, res.data]);
+        setFollowers((prev) => dedupeFollowers([...prev, res.data]));
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to update follower status.');
@@ -269,10 +291,10 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
                 <p className="text-xs text-slate-500">No followers yet.</p>
               ) : (
                 <ul className="space-y-1.5 max-h-40 overflow-y-auto">
-                  {followers.map((f) => (
-                    <li key={f.id} className="text-xs text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                      <span className="font-medium truncate">{f.userName}</span>
-                      {f.userEmail && <span className="text-[10px] text-slate-400 truncate ml-2">{f.userEmail}</span>}
+                  {followers.map((f: any) => (
+                    <li key={f.id || getFollowerUserId(f)} className="text-xs text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                      <span className="font-medium truncate">{f.userName || f.user_name}</span>
+                      {(f.userEmail || f.user_email) && <span className="text-[10px] text-slate-400 truncate ml-2">{f.userEmail || f.user_email}</span>}
                     </li>
                   ))}
                 </ul>
@@ -421,17 +443,27 @@ export const RecordChatter: React.FC<RecordChatterProps> = ({ entityType, entity
                   <div className="flex items-center gap-2 text-[11px] text-slate-500">
                     <span>{new Date(msg.createdAt).toLocaleString()}</span>
                     {canEdit && !isEditing && (
-                      <button
-                        type="button"
-                        aria-label="Edit message"
-                        onClick={() => {
-                          setEditingId(msg.id);
-                          setEditBody(msg.body);
-                        }}
-                        className="hover:text-brand-blue"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Edit message"
+                          onClick={() => {
+                            setEditingId(msg.id);
+                            setEditBody(msg.body);
+                          }}
+                          className="hover:text-brand-blue"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete message"
+                          onClick={() => handleDeleteMessage(msg.id)}
+                          className="hover:text-red-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
                     )}
                     {msg.editHistory?.length > 0 && (
                       <button

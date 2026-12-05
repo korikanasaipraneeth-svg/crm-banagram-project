@@ -99,8 +99,11 @@ export const LeadIntelligencePanel: React.FC<LeadIntelligencePanelProps> = ({ le
     }
   };
 
+  const [selectedFeedback, setSelectedFeedback] = useState<'HELPFUL' | 'NOT_HELPFUL' | 'INCORRECT' | 'MISSING_CONTEXT' | null>(null);
+
   const handleFeedback = async (rating: 'HELPFUL' | 'NOT_HELPFUL' | 'INCORRECT' | 'MISSING_CONTEXT') => {
     try {
+      setSelectedFeedback(rating);
       await leadIntelligenceApi.submitFeedback(leadId, {
         insightId: dashboard?.summary?.id || dashboard?.qualification?.id,
         rating,
@@ -349,13 +352,40 @@ export const LeadIntelligencePanel: React.FC<LeadIntelligencePanelProps> = ({ le
         </div>
         <div className="flex items-center gap-1.5">
           <span>Feedback:</span>
-          <button type="button" onClick={() => handleFeedback('HELPFUL')} className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:text-emerald-600">
+          <button
+            type="button"
+            onClick={() => handleFeedback('HELPFUL')}
+            aria-pressed={selectedFeedback === 'HELPFUL'}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border transition-colors ${
+              selectedFeedback === 'HELPFUL'
+                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-semibold'
+                : 'border-slate-200 dark:border-slate-700 hover:text-emerald-600'
+            }`}
+          >
             <ThumbsUp className="w-3 h-3" /> Helpful
           </button>
-          <button type="button" onClick={() => handleFeedback('NOT_HELPFUL')} className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:text-rose-600">
+          <button
+            type="button"
+            onClick={() => handleFeedback('NOT_HELPFUL')}
+            aria-pressed={selectedFeedback === 'NOT_HELPFUL'}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border transition-colors ${
+              selectedFeedback === 'NOT_HELPFUL'
+                ? 'bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-300 font-semibold'
+                : 'border-slate-200 dark:border-slate-700 hover:text-rose-600'
+            }`}
+          >
             <ThumbsDown className="w-3 h-3" /> Not Helpful
           </button>
-          <button type="button" onClick={() => handleFeedback('INCORRECT')} className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:text-amber-600">
+          <button
+            type="button"
+            onClick={() => handleFeedback('INCORRECT')}
+            aria-pressed={selectedFeedback === 'INCORRECT'}
+            className={`px-2 py-0.5 rounded border transition-colors ${
+              selectedFeedback === 'INCORRECT'
+                ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 font-semibold'
+                : 'border-slate-200 dark:border-slate-700 hover:text-amber-600'
+            }`}
+          >
             Incorrect
           </button>
         </div>

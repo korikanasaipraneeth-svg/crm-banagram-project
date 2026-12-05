@@ -14,7 +14,7 @@ interface AppMenuGroup {
   appName: string;
   icon: React.ReactNode;
   prefixes: string[];
-  links: Array<{ label: string; path: string; allowedRoles?: string[] }>;
+  links: Array<{ label: string; path: string }>;
 }
 
 const APP_MENUS: AppMenuGroup[] = [
@@ -29,7 +29,7 @@ const APP_MENUS: AppMenuGroup[] = [
       { label: 'Customers', path: '/app/customers' },
       { label: 'WhatsApp', path: '/app/whatsapp' },
       { label: 'Email Marketing', path: '/app/email-marketing' },
-      { label: 'Automation', path: '/app/workflows', allowedRoles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager'] },
+      { label: 'Automation', path: '/app/workflows' },
       { label: 'Reporting', path: '/app/performance' },
     ],
   },
@@ -70,7 +70,7 @@ const APP_MENUS: AppMenuGroup[] = [
     icon: <UserCheck className="w-3.5 h-3.5 text-fuchsia-500" />,
     prefixes: ['/app/employees', '/app/timesheets', '/app/time-off', '/app/dashboard', '/app/analytics', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
     links: [
-      { label: 'Employees', path: '/app/employees', allowedRoles: ['Organization Admin', 'Platform Admin'] },
+      { label: 'Employees', path: '/app/employees' },
       { label: 'Timesheets', path: '/app/timesheets' },
       { label: 'Time Off', path: '/app/time-off' },
       { label: 'Dashboard', path: '/app/dashboard' },
@@ -83,15 +83,16 @@ const APP_MENUS: AppMenuGroup[] = [
 export const WorkspaceAppMenuBar: React.FC = () => {
   const location = useLocation();
   const { currentUser } = useAuth();
+  const isCustomer = ['Customer / Client', 'Customer Account', 'Customer', 'Client'].includes(
+    String(currentUser?.role || '')
+  );
+  if (isCustomer) return null;
+
   const activeGroup = APP_MENUS.find((g) =>
     g.prefixes.some((p) => location.pathname.startsWith(p))
   );
 
   if (!activeGroup) return null;
-
-  const visibleLinks = activeGroup.links.filter(
-    (item) => !item.allowedRoles || (currentUser?.role && item.allowedRoles.includes(currentUser.role))
-  );
 
   return (
     <nav
@@ -104,7 +105,7 @@ export const WorkspaceAppMenuBar: React.FC = () => {
           <span className="tracking-tight">{activeGroup.appName}</span>
         </div>
         <div className="flex items-center gap-1">
-          {visibleLinks.map((item) => {
+          {activeGroup.links.map((item) => {
             const isActive = location.pathname.startsWith(item.path);
             return (
               <Link

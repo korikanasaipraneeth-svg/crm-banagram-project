@@ -164,20 +164,20 @@ export const TeamReportsPage: React.FC = () => {
         <>
           {/* AI Executive Intelligence Result */}
           {aiReport && (
-            <div className="p-6 rounded-2xl bg-gradient-to-r from-blue-900/40 via-indigo-900/30 to-purple-900/40 border border-blue-500/30 shadow-lg space-y-3 animate-in fade-in duration-300">
+            <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/40 shadow-lg space-y-3 animate-in fade-in duration-300 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Zap className="w-5 h-5 text-amber-400" />
                   <h3 className="font-bold text-base text-white">AI Executive Velocity Synthesis</h3>
                   <Badge variant="gold" size="sm">Confidence: {Math.round((aiReport.confidence || 0.94) * 100)}%</Badge>
                 </div>
-                <button onClick={() => setAiReport(null)} className="text-slate-400 hover:text-white text-xs">
+                <button onClick={() => setAiReport(null)} className="text-slate-300 hover:text-white text-xs">
                   Dismiss
                 </button>
               </div>
               <p className="text-xs text-slate-200 leading-relaxed font-sans">{aiReport.response}</p>
               {aiReport.recommendedAction && (
-                <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-xs text-cyan-200 font-medium">
+                <div className="p-3 rounded-xl bg-white/10 border border-white/15 text-xs text-cyan-200 font-medium">
                   <strong>Recommended Action:</strong> {aiReport.recommendedAction}
                 </div>
               )}

@@ -270,9 +270,9 @@ export const TeamCustomersPage: React.FC = () => {
                   {flw.objective || 'No objective provided.'}
                 </p>
 
-                {flw.notes && (
+                {(flw.notes || flw.objective) && (
                   <div className="bg-slate-50 dark:bg-surface-dark-elevated border border-slate-100 dark:border-border-dark rounded-lg p-3 text-xs text-slate-600 dark:text-slate-400 italic">
-                    "{flw.notes}"
+                    "{flw.notes || flw.objective}"
                   </div>
                 )}
 
@@ -415,7 +415,7 @@ export const TeamCustomersPage: React.FC = () => {
                   rows={3}
                   placeholder="Reason for touchpoint..."
                   value={newFollowup.objective}
-                  onChange={(e) => setNewFollowup({ ...newFollowup, objective: e.target.value })}
+                  onChange={(e) => setNewFollowup({ ...newFollowup, objective: e.target.value, notes: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-elevated text-slate-900 dark:text-white border border-slate-200 dark:border-border-dark focus:ring-2 focus:ring-brand-blue outline-none transition-all resize-none"
                 />
               </div>

@@ -231,6 +231,14 @@ export const chatterApi = {
     return handleApiResponse(res);
   },
 
+  async deleteMessage(messageId: string): Promise<{ data: { deleted: boolean; id: string } }> {
+    const res = await fetch(`/api/v1/chatter/messages/${encodeURIComponent(messageId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(false),
+    });
+    return handleApiResponse(res);
+  },
+
   async getFollowers(entityType: ChatterEntityType, entityId: string): Promise<{ data: RecordFollower[] }> {
     const res = await fetch(`/api/v1/chatter/${entityType}/${encodeURIComponent(entityId)}/followers`, {
       headers: getHeaders(false),

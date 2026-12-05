@@ -331,7 +331,15 @@ export const teamApi = {
 
   // 2. Tasks
   async getTasks(params?: { assigneeId?: string; priority?: string; status?: string }): Promise<TeamTask[]> {
-    const query = new URLSearchParams(params as any).toString();
+    const cleanParams: Record<string, string> = {};
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') {
+          cleanParams[k] = String(v);
+        }
+      });
+    }
+    const query = new URLSearchParams(cleanParams).toString();
     const res = await fetch(`/api/v1/team/tasks${query ? `?${query}` : ''}`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to load squad tasks');
     const json = await res.json();
