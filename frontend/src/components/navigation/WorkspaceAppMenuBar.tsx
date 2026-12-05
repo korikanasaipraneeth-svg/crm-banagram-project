@@ -70,7 +70,7 @@ const APP_MENUS: AppMenuGroup[] = [
     icon: <UserCheck className="w-3.5 h-3.5 text-fuchsia-500" />,
     prefixes: ['/app/employees', '/app/timesheets', '/app/time-off', '/app/dashboard', '/app/analytics', '/app/ai-command-center', '/app/ai-agents', '/app/rag-knowledge'],
     links: [
-      { label: 'Employees', path: '/app/employees' },
+      { label: 'Employees', path: '/app/employees', allowedRoles: ['Organization Admin', 'Platform Admin'] },
       { label: 'Timesheets', path: '/app/timesheets' },
       { label: 'Time Off', path: '/app/time-off' },
       { label: 'Dashboard', path: '/app/dashboard' },
