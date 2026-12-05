@@ -1214,7 +1214,18 @@ export const SalesExecutiveDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={tkt.priority === 'High' ? 'warning' : 'neutral'} size="sm">
+                  <Badge
+                    variant={
+                      tkt.priority === 'Critical'
+                        ? 'danger'
+                        : tkt.priority === 'High'
+                        ? 'warning'
+                        : tkt.priority === 'Medium'
+                        ? 'info'
+                        : 'neutral'
+                    }
+                    size="sm"
+                  >
                     {tkt.priority}
                   </Badge>
                   <Badge variant={tkt.status === 'Open' ? 'info' : 'success'} size="sm">

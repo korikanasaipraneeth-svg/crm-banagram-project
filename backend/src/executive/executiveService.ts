@@ -1152,7 +1152,9 @@ export class ExecutiveService {
       };
     });
 
-    const memTasks = memoryExecTasks.filter(t => (t.organizationId === tenantId || (t as any).tenantId === tenantId) && (t.assignedToId === userId || !userId));
+    const tenantMemTasks = memoryExecTasks.filter(t => t.organizationId === tenantId || (t as any).tenantId === tenantId);
+    const userMemTasks = tenantMemTasks.filter(t => t.assignedToId === userId || !userId);
+    const memTasks = mappedDb.length === 0 && userMemTasks.length === 0 ? tenantMemTasks : userMemTasks;
     const combined: ExecTask[] = [...(mappedDb as any)];
     for (const mem of memTasks) {
       if (!combined.some(c => c.id === mem.id)) {

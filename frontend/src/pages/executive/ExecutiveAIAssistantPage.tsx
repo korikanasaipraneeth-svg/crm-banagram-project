@@ -158,13 +158,23 @@ export const ExecutiveAIAssistantPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
-          <Button variant="outline" size="sm" onClick={handleSaveSession} icon={<Save className="w-3.5 h-3.5" />}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSaveSession}
+            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+            icon={<Save className="w-3.5 h-3.5" />}
+          >
             Save
           </Button>
           <Button variant="danger" size="sm" onClick={handleClearChat} icon={<Trash2 className="w-3.5 h-3.5" />}>
             Clear
           </Button>
-          <Badge variant="ai" size="sm">
+          <Badge
+            variant="ai"
+            size="sm"
+            className="!bg-white/15 !text-white !border-white/30 backdrop-blur-sm font-semibold"
+          >
             Strict {currentUser?.name || 'Executive'} Scope
           </Badge>
         </div>
@@ -182,9 +192,21 @@ export const ExecutiveAIAssistantPage: React.FC = () => {
                   : 'bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark mr-8 sm:mr-24 text-slate-800 dark:text-slate-200'
               }`}
             >
-              <div className="flex items-center justify-between font-bold text-[11px] opacity-75">
-                <span>{msg.sender === 'user' ? (currentUser?.name || 'You') : 'AI Sales Copilot'}</span>
-                {msg.conf !== undefined && <span>Confidence: {msg.conf}%</span>}
+              <div className="flex items-center justify-between font-bold text-[11px]">
+                <span className={msg.sender === 'user' ? 'text-white/90' : 'text-slate-600 dark:text-slate-300'}>
+                  {msg.sender === 'user' ? (currentUser?.name || 'You') : 'AI Sales Copilot'}
+                </span>
+                {msg.conf !== undefined && (
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide tabular-nums border ${
+                      msg.sender === 'user'
+                        ? 'bg-white/15 text-white border-white/25'
+                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                    }`}
+                  >
+                    Confidence: {msg.conf}%
+                  </span>
+                )}
               </div>
               <p className="whitespace-pre-line leading-relaxed">{msg.text}</p>
               {msg.recs && msg.recs.length > 0 && (

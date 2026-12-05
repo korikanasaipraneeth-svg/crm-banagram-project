@@ -135,6 +135,16 @@ export const ExecutiveTasksPage: React.FC = () => {
         </h3>
 
         <div className="space-y-3">
+          {tasks.length === 0 && (
+            <div className="py-12 text-center space-y-2 text-xs text-slate-500 dark:text-slate-400">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">
+                {loading ? 'Loading follow-up tasks...' : 'No follow-up tasks assigned yet.'}
+              </p>
+              {!loading && (
+                <p>Click &ldquo;Create Task&rdquo; above to schedule a follow-up or SLA reminder.</p>
+              )}
+            </div>
+          )}
           {tasks.map(task => (
             <div
               key={task.id}
