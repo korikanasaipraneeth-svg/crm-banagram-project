@@ -612,7 +612,7 @@ export const AppsLauncherPage: React.FC = () => {
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropOutside}
-      className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-[#060b19] text-white"
+      className="min-h-full relative overflow-hidden flex flex-col items-center py-5 px-4 sm:px-6 bg-[#060b19] text-white"
     >
       {/* Optical / Iridescent Oil-Slick Aurora Background */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.22),transparent_55%),radial-gradient(ellipse_at_top_right,rgba(168,85,247,0.20),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.24),transparent_55%)]" />
@@ -620,15 +620,15 @@ export const AppsLauncherPage: React.FC = () => {
       <div className="pointer-events-none absolute top-1/3 right-[-6rem] w-[28rem] h-[28rem] rounded-full bg-fuchsia-500/15 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-28 left-1/3 w-[32rem] h-[32rem] rounded-full bg-indigo-500/25 blur-[120px]" />
 
-      <div className="relative z-10 w-full max-w-6xl space-y-6">
+      <div className="relative z-10 w-full max-w-6xl space-y-4">
         {/* Flagship Workspace Pulse Header */}
-        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-[28px] border border-white/20 bg-white/[0.08] backdrop-blur-2xl px-6 py-4 shadow-xl">
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-white/20 bg-white/[0.08] backdrop-blur-2xl px-5 py-3 shadow-xl">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-300/90">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-300/90">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>{currentUser?.role || 'Workspace'} · Live OS</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white mt-0.5">
               {greeting}, {firstName}
             </h1>
           </div>
@@ -690,7 +690,7 @@ export const AppsLauncherPage: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search apps or press / (Enter to launch)"
               aria-label="Search App Library"
-              className="w-full pl-11 pr-10 py-2.5 rounded-full border border-white/25 bg-white/15 backdrop-blur-2xl text-sm text-white placeholder:text-white/70 shadow-lg focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
+              className="w-full pl-10 pr-9 py-2 rounded-full border border-white/25 bg-white/15 backdrop-blur-2xl text-xs text-white placeholder:text-white/70 shadow-lg focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
             />
             {query && (
               <button
