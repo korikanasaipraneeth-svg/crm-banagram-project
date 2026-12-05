@@ -884,9 +884,30 @@ export const LeadsPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                Upload .csv file (max 500 rows, 2 MB) or paste CSV below
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                  Upload .csv file (max 500 rows, 2 MB) or paste CSV below
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const template =
+                      'firstName,lastName,company,email,phone,source,notes\n' +
+                      'Jane,Doe,Acme Corp,jane.doe@acme.com,+1 (555) 123-4567,Website,Interested in enterprise plan\n';
+                    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'leads_import_template.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-brand-blue/30 bg-brand-blue/10 text-brand-blue hover:bg-brand-blue/20 text-[11px] font-semibold transition-colors"
+                >
+                  <Download className="w-3 h-3" />
+                  Download CSV Template
+                </button>
+              </div>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -1181,6 +1202,11 @@ export const LeadsPage: React.FC = () => {
         lead={scoreModalLead}
         isOpen={!!scoreModalLead}
         onClose={() => setScoreModalLead(null)}
+        onTakeAction={() => {
+          if (scoreModalLead) {
+            setDetailLead(scoreModalLead);
+          }
+        }}
       />
 
       {/* Transactional Lead Conversion Modal */}

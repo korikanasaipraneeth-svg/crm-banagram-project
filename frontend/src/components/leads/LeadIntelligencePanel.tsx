@@ -195,13 +195,37 @@ export const LeadIntelligencePanel: React.FC<LeadIntelligencePanelProps> = ({ le
 
       {/* AI Unavailable Fallback Notice */}
       {summaryUnavailable && (
-        <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-xs space-y-1">
-          <div className="font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5" /> External AI Summary Unavailable ({summaryUnavailable.errorCategory})
+        <div
+          className={`p-3 rounded-lg border text-xs space-y-1 ${
+            summaryUnavailable.errorCategory === 'CREDENTIALS_NOT_CONFIGURED'
+              ? 'border-cyan-200 dark:border-cyan-800 bg-cyan-50/70 dark:bg-cyan-950/30'
+              : 'border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30'
+          }`}
+        >
+          <div
+            className={`font-semibold flex items-center gap-1.5 ${
+              summaryUnavailable.errorCategory === 'CREDENTIALS_NOT_CONFIGURED'
+                ? 'text-cyan-800 dark:text-cyan-200'
+                : 'text-amber-800 dark:text-amber-200'
+            }`}
+          >
+            {summaryUnavailable.errorCategory === 'CREDENTIALS_NOT_CONFIGURED' ? (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                CRM Lead Intelligence Summary
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="w-3.5 h-3.5" />
+                External AI Summary Unavailable ({summaryUnavailable.errorCategory})
+              </>
+            )}
           </div>
-          <p className="text-amber-700 dark:text-amber-300">{summaryUnavailable.message}</p>
+          {summaryUnavailable.errorCategory !== 'CREDENTIALS_NOT_CONFIGURED' && (
+            <p className="text-amber-700 dark:text-amber-300">{summaryUnavailable.message}</p>
+          )}
           {Array.isArray(summaryUnavailable.recordedFacts) && (
-            <ul className="list-disc pl-4 text-slate-700 dark:text-slate-300">
+            <ul className="list-disc pl-4 text-slate-700 dark:text-slate-300 space-y-0.5">
               {summaryUnavailable.recordedFacts.map((f: string, i: number) => <li key={i}>{f}</li>)}
             </ul>
           )}

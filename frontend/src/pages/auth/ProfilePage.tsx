@@ -64,21 +64,21 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto pb-12 animate-fade-in relative z-10 w-full">
       {/* Banner Area */}
-      <div className="h-48 md:h-64 w-full rounded-b-[2.5rem] bg-gradient-to-r from-brand-blue via-indigo-600 to-purple-700 relative overflow-hidden shadow-2xl mb-8">
+      <div className="h-44 md:h-52 w-full rounded-3xl bg-gradient-to-r from-brand-navy via-brand-blue to-indigo-600 relative overflow-hidden shadow-xl">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20" />
         <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-10 rounded-full blur-3xl transform translate-x-32 -translate-y-32" />
       </div>
 
-      <div className="px-4 md:px-10 -mt-24 relative z-20">
+      <div className="px-4 md:px-8 -mt-16 relative z-20">
         {/* Header Action Row */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
-          <div className="flex items-end gap-6">
-            <div className="relative group">
-              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 md:border-[6px] border-white dark:border-[#07111F] shadow-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center transition-transform hover:scale-105 duration-300">
+        <div className="bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md border border-slate-200/80 dark:border-border-dark rounded-3xl p-5 md:p-6 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+          <div className="flex items-center gap-5">
+            <div className="relative group shrink-0">
+              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white dark:border-[#07111F] shadow-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center transition-transform hover:scale-105 duration-300">
                 {profilePicture ? (
                   <img src={profilePicture} alt={currentUser.name} className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-16 h-16 md:w-20 md:h-20 text-slate-400" />
+                  <User className="w-12 h-12 md:w-14 md:h-14 text-slate-400" />
                 )}
               </div>
               

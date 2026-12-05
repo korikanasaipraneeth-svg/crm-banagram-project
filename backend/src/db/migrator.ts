@@ -123,8 +123,28 @@ export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
     `CREATE TABLE IF NOT EXISTS vendors (
       id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, name VARCHAR(255) NOT NULL,
       email VARCHAR(255), phone VARCHAR(64), category VARCHAR(128) DEFAULT 'General',
+      payment_terms VARCHAR(128) DEFAULT 'Net 30',
       status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE', created_by VARCHAR(255),
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`,
+    `ALTER TABLE vendors ADD COLUMN IF NOT EXISTS payment_terms VARCHAR(128) DEFAULT 'Net 30';`,
+    `CREATE TABLE IF NOT EXISTS customer_renewals (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      customer_id VARCHAR(128) NOT NULL,
+      renewal_name VARCHAR(255) NOT NULL,
+      renewal_type VARCHAR(64) NOT NULL DEFAULT 'Annual',
+      status VARCHAR(64) NOT NULL DEFAULT 'Upcoming',
+      start_date DATE,
+      renewal_date DATE,
+      contract_value NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      currency VARCHAR(16) NOT NULL DEFAULT 'USD',
+      owner_user_id VARCHAR(128),
+      notes TEXT,
+      created_by VARCHAR(255),
+      updated_by VARCHAR(255),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );`,
     `CREATE TABLE IF NOT EXISTS purchase_orders (
       id VARCHAR(128) PRIMARY KEY, tenant_id VARCHAR(128) NOT NULL, po_number VARCHAR(64) NOT NULL,

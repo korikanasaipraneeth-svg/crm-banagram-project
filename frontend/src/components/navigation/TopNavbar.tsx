@@ -548,8 +548,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           <button
             type="button"
             onClick={() => navigate('/app/profile')}
-            title="View Profile"
-            className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+            title="View & Edit Profile"
+            className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-surface-dark-subtle transition-colors cursor-pointer"
           >
             <img
               src={currentUser?.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}

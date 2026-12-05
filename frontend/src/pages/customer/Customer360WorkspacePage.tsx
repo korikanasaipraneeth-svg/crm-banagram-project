@@ -531,7 +531,7 @@ export const Customer360WorkspacePage: React.FC = () => {
       </div>
 
             {/* Redesigned Professional Navigation Tabs */}
-      <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-2 shadow-sm mb-6 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-2 shadow-sm mb-6 flex flex-wrap items-center gap-2">
         {[
           { id: 'overview', label: 'Overview', icon: <Activity className="w-4 h-4" /> },
           { id: 'details', label: 'Profile', icon: <Building2 className="w-4 h-4" /> },
@@ -829,10 +829,10 @@ export const Customer360WorkspacePage: React.FC = () => {
             {/* Legal & Tax */}
             <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-3">
               <h3 className="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">Legal & Tax</h3>
-              <div><span className="text-slate-400">Tax / VAT ID:</span> <span className="font-mono text-slate-800 dark:text-slate-200">{account.taxId}</span></div>
-              <div><span className="text-slate-400">Registration Number:</span> <span className="font-mono text-slate-800 dark:text-slate-200">{account.registrationNumber}</span></div>
-              <div><span className="text-slate-400">Jurisdiction:</span> <span className="text-slate-800 dark:text-slate-200">{account.address.country}</span></div>
-              <div><span className="text-slate-400">Billing Address:</span> <span className="text-slate-800 dark:text-slate-200">{account.address.street}, {account.address.city}, {account.address.state}</span></div>
+              <div><span className="text-slate-400">Tax / VAT ID:</span> <span className="font-mono text-slate-800 dark:text-slate-200">{account.taxId || 'N/A'}</span></div>
+              <div><span className="text-slate-400">Registration Number:</span> <span className="font-mono text-slate-800 dark:text-slate-200">{account.registrationNumber || 'N/A'}</span></div>
+              <div><span className="text-slate-400">Jurisdiction:</span> <span className="text-slate-800 dark:text-slate-200">{account.address?.country || 'N/A'}</span></div>
+              <div><span className="text-slate-400">Billing Address:</span> <span className="text-slate-800 dark:text-slate-200">{[account.address?.street, account.address?.city, account.address?.state].filter(Boolean).join(', ') || 'N/A'}</span></div>
             </div>
           </div>
 
@@ -1721,6 +1721,115 @@ export const Customer360WorkspacePage: React.FC = () => {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Button type="button" variant="neutral" size="sm" onClick={() => setIsPayInvoiceOpen(null)}>Cancel</Button>
                 <Button type="submit" variant="primary" size="sm">Confirm Payment</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Add Stakeholder Modal */}
+      {isAddContactOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setIsAddContactOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Add Customer Stakeholder</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Register an authorized contact for {account.name}</p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await customerAccountApi.createContact(selectedAccountId, contactForm as any);
+                setIsAddContactOpen(false);
+                setContactForm({
+                  name: '',
+                  designation: '',
+                  department: 'Operations',
+                  contactType: 'Decision Maker' as any,
+                  isDecisionMaker: true,
+                  email: '',
+                  phone: '',
+                  isPrimary: false,
+                });
+                loadCustomer360();
+              }}
+              className="space-y-3 mt-4 text-xs"
+            >
+              <div>
+                <label className="block font-bold mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={contactForm.name}
+                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                  placeholder="e.g. Elena Rostova"
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Title / Designation</label>
+                  <input
+                    type="text"
+                    value={contactForm.designation}
+                    onChange={(e) => setContactForm({ ...contactForm, designation: e.target.value })}
+                    placeholder="VP of Engineering"
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={contactForm.department}
+                    onChange={(e) => setContactForm({ ...contactForm, department: e.target.value })}
+                    placeholder="Technology"
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Role Type</label>
+                  <select
+                    value={contactForm.contactType}
+                    onChange={(e) => setContactForm({ ...contactForm, contactType: e.target.value as any })}
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  >
+                    <option value="Decision Maker">Decision Maker</option>
+                    <option value="Technical Owner">Technical Owner</option>
+                    <option value="Procurement">Procurement</option>
+                    <option value="Executive Sponsor">Executive Sponsor</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Phone</label>
+                  <input
+                    type="text"
+                    value={contactForm.phone}
+                    onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                    placeholder="+1 (555) 234-5678"
+                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={contactForm.email}
+                  onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                  placeholder="elena@company.com"
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <Button type="button" variant="neutral" size="sm" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" size="sm">Save Stakeholder</Button>
               </div>
             </form>
           </div>

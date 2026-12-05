@@ -442,7 +442,23 @@ export const PipelinePage: React.FC = () => {
                 <tr key={c.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0F1C2E]/60">
                   <td className="p-3 font-semibold">{c.title}</td>
                   <td className="p-3 text-slate-500">{c.customerName}</td>
-                  <td className="p-3">{c.stage}</td>
+                  <td className="p-3">
+                    <select
+                      aria-label={`Change stage for ${c.title}`}
+                      value={c.stage}
+                      onChange={(e) => {
+                        const targetCol = columns.find((col) => col.stage === e.target.value);
+                        if (targetCol) handleStageTarget(c, targetCol);
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0F1C2E] text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-blue"
+                    >
+                      {columns.map((col) => (
+                        <option key={col.stage} value={col.stage}>
+                          {col.stage}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td className="p-3 font-mono">${c.expectedRevenue.toLocaleString()}</td>
                   <td className="p-3">{c.probability}%</td>
                   <td className="p-3 font-mono text-brand-blue dark:text-cyan-400">${c.weightedRevenue.toLocaleString()}</td>

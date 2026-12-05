@@ -24,11 +24,14 @@ export function isValidEmail(email: string): boolean {
 
 export function isValidPhone(phone: string): boolean {
   if (!phone || typeof phone !== 'string') return false;
-  const trimmed = phone.trim();
-  const digits = trimmed.replace(/[^0-9]/g, '');
+  const normalized = phone
+    .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ')
+    .replace(/^'+/, '')
+    .trim();
+  const digits = normalized.replace(/[^0-9]/g, '');
   if (digits.length < 7 || digits.length > 15) return false;
-  const phoneRegex = /^[+]?[0-9\s().-]{7,25}$/;
-  return phoneRegex.test(trimmed);
+  const phoneRegex = /^[+]?[0-9\s().-]{7,30}$/;
+  return phoneRegex.test(normalized);
 }
 
 export interface SanitizeOptions {

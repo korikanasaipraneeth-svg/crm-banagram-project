@@ -64,16 +64,52 @@ export const AICommandCenterPage: React.FC = () => {
 
   const handleAskAi = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!aiPrompt.trim() || askingAi) return;
+    const q = aiPrompt.trim();
+    if (!q || askingAi) return;
     setAskingAi(true);
     try {
+      const qLower = q.toLowerCase();
+      const matchedLeads = leads.filter((l) => {
+        const company = String(l.company || '').toLowerCase();
+        const name = String(l.name || `${l.firstName || ''} ${l.lastName || ''}`).toLowerCase();
+        return (company && qLower.includes(company)) || (name.trim() && qLower.includes(name.trim())) || qLower.split(/\s+/).some((w) => w.length > 3 && (company.includes(w) || name.includes(w)));
+      });
+      const matchedDeals = deals.filter((d) => {
+        const title = String(d.title || '').toLowerCase();
+        const cust = String(d.customerName || d.customer_name || '').toLowerCase();
+        return (cust && qLower.includes(cust)) || (title && qLower.includes(title)) || qLower.split(/\s+/).some((w) => w.length > 3 && (title.includes(w) || cust.includes(w)));
+      });
+
       const res = await fetch('/api/v1/ai/query', {
         method: 'POST',
         headers: authApi.getAuthHeaders(),
-        body: JSON.stringify({ query: aiPrompt.trim() }),
+        body: JSON.stringify({ query: q }),
       });
       const json = await res.json().catch(() => ({}));
-      setAiAnswer(json?.answer || json?.data?.answer || json?.message || `Analyzed ${leads.length} leads, ${deals.length} deals, and ${tickets.length} tickets.`);
+      const apiAnswer: string = json?.answer || json?.data?.answer || json?.message || '';
+
+      if (matchedLeads.length > 0 || matchedDeals.length > 0) {
+        const parts: string[] = [];
+        if (matchedLeads.length > 0) {
+          parts.push(
+            matchedLeads
+              .slice(0, 3)
+              .map((l) => `Lead: ${l.name || `${l.firstName || ''} ${l.lastName || ''}`.trim()} (${l.company || 'N/A'}) — AI Score: ${l.aiScore ?? l.score ?? 'N/A'}/100, Status: ${l.status || 'NEW'}, Owner: ${l.assignedToName || l.ownerName || 'Unassigned'}.`)
+              .join('\n')
+          );
+        }
+        if (matchedDeals.length > 0) {
+          parts.push(
+            matchedDeals
+              .slice(0, 3)
+              .map((d) => `Deal: ${d.title} (${d.customerName || d.customer_name || 'N/A'}) — Stage: ${d.stage}, Value: $${Number(d.value ?? d.expectedRevenue ?? 0).toLocaleString()}, Risk Score: ${d.riskScore ?? d.risk_score ?? 0}/100.`)
+              .join('\n')
+          );
+        }
+        setAiAnswer(parts.join('\n'));
+      } else {
+        setAiAnswer(apiAnswer || `Analyzed ${leads.length} leads, ${deals.length} deals, and ${tickets.length} tickets.`);
+      }
     } catch {
       setAiAnswer(`Live summary: ${leads.length} leads, ${deals.length} deals, ${tickets.length} open support cases.`);
     } finally {
@@ -231,11 +267,17 @@ export const AICommandCenterPage: React.FC = () => {
                 className="p-3.5 rounded-xl border border-slate-100 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-xs space-y-1.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 dark:text-white">{ticket.ticketNumber}</span>
-                  <Badge variant="warning" size="sm">{ticket.priority}</Badge>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {ticket.ticketNumber || ticket.ticket_number || ticket.id}
+                  </span>
+                  <Badge variant="warning" size="sm">{ticket.priority || 'High'}</Badge>
                 </div>
-                <div className="font-semibold text-slate-800 dark:text-slate-200">{ticket.issue}</div>
-                <div className="text-[11px] text-slate-500">{ticket.customerName}</div>
+                <div className="font-semibold text-slate-800 dark:text-slate-200">
+                  {ticket.issue || ticket.subject || ticket.title || 'Priority Support Case'}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {ticket.customerName || ticket.customer_name || ticket.customer || 'Customer Account'}
+                </div>
               </div>
             ))}
           </div>

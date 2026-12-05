@@ -236,7 +236,12 @@ export const CustomerAccountListPage: React.FC = () => {
           <Button
             variant="neutral"
             size="sm"
-            onClick={loadAccounts}
+            onClick={async () => {
+              setSearchTerm('');
+              setSelectedTier('All');
+              setSelectedStatus('All');
+              await loadAccounts();
+            }}
             disabled={isLoading}
             className="flex items-center gap-1.5"
           >

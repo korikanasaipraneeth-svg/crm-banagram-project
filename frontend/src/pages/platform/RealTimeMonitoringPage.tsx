@@ -272,7 +272,7 @@ export const RealTimeMonitoringPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Active Connected Users */}
-        <div className="lg:col-span-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-12 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Globe className="w-4 h-4 text-brand-blue" />
@@ -369,52 +369,6 @@ export const RealTimeMonitoringPage: React.FC = () => {
               );
             }) : (
               <div className="text-center py-12 text-slate-400 text-xs">No active users currently.</div>
-            )}
-          </div>
-        </div>
-
-        {/* Real-time Push Stream */}
-        <div className="lg:col-span-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B1628] p-6 shadow-xs space-y-4 flex flex-col">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Radio className={`w-4 h-4 ${isStreamPaused ? 'text-amber-500' : 'text-emerald-500 animate-pulse'}`} />
-              <span>Live SSE Event Dispatch Stream</span>
-            </h3>
-            {isStreamPaused && (
-              <span className="text-xs font-semibold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Paused</span>
-            )}
-          </div>
-
-          <div className="flex-1 space-y-2 max-h-[440px] overflow-y-auto font-mono text-xs pr-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
-            {liveStreamEvents.length > 0 ? (
-              liveStreamEvents.map((evt, idx) => (
-                <div key={evt.id} className={`p-3 rounded-xl border flex items-start justify-between gap-3 text-[11px] transition-all duration-500 ${
-                  idx === 0 && !isStreamPaused ? 'bg-brand-blue/5 border-brand-blue/20 dark:bg-brand-blue/10' : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800'
-                }`}>
-                  <div>
-                    <span className={`font-bold flex items-center gap-1 ${
-                      evt.type?.includes('BLOCKED') ? 'text-rose-500' : 'text-brand-blue dark:text-cyan-400'
-                    }`}>
-                      {evt.type?.includes('BLOCKED') ? <AlertTriangle className="w-3 h-3" /> : <Zap className="w-3 h-3" />}
-                      {evt.type || 'UNKNOWN_EVENT'}
-                    </span>
-                    <div className="text-slate-500 text-[10px] mt-1 break-all bg-white dark:bg-slate-950/50 p-1.5 rounded-md border border-slate-100 dark:border-slate-800/50">
-                      {JSON.stringify(evt.data || {})}
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0 flex flex-col items-end gap-1">
-                    {evt.receivedAt}
-                    {idx === 0 && !isStreamPaused && (
-                      <span className="px-1.5 py-0.5 bg-brand-blue/10 text-brand-blue dark:text-cyan-400 rounded text-[9px] font-bold">NEW</span>
-                    )}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs py-12">
-                <Radio className={`w-8 h-8 mb-3 opacity-20 ${isStreamPaused ? '' : 'animate-ping'}`} />
-                {isStreamPaused ? 'Stream is paused.' : 'Listening for real-time SSE events on /api/v1/platform-admin/events...'}
-              </div>
             )}
           </div>
         </div>

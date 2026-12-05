@@ -8,8 +8,22 @@ import { ShoppingBag, Plus, Minus, RefreshCw, CheckCircle2 } from 'lucide-react'
 export const EcommercePage: React.FC = () => {
   const [products, setProducts] = useState<any[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
-  const [cart, setCart] = useState<Array<{ product: any; qty: number }>>([]);
-  const [customerId, setCustomerId] = useState('');
+  const [cart, setCart] = useState<Array<{ product: any; qty: number }>>(() => {
+    try {
+      const saved = localStorage.getItem('arsp_ecommerce_cart');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [customerId, setCustomerId] = useState(() => {
+    try {
+      return localStorage.getItem('arsp_ecommerce_customer_id') || '';
+    } catch {
+      return '';
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [checkingOut, setCheckingOut] = useState(false);
 
@@ -41,6 +55,18 @@ export const EcommercePage: React.FC = () => {
   useEffect(() => {
     loadStore();
   }, [loadStore]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('arsp_ecommerce_cart', JSON.stringify(cart));
+    } catch {}
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('arsp_ecommerce_customer_id', customerId);
+    } catch {}
+  }, [customerId]);
 
   const addToCart = (product: any) => {
     setCart((prev) => {
