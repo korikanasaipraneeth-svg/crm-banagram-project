@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { isCustomerRole } from '../../utils/roleUtils';
@@ -350,6 +350,16 @@ export const AppsLauncherPage: React.FC = () => {
   const [busyApp, setBusyApp] = useState<string | null>(null);
   const [dragInfo, setDragInfo] = useState<{ appId: string; from: 'home' | AppCategory } | null>(null);
   const [overZone, setOverZone] = useState<'home' | 'library' | AppCategory | null>(null);
+  const [pulse, setPulse] = useState<{
+    leads: number;
+    pipelineValue: number;
+    openTickets: number;
+    openTasks: number;
+    deals: number;
+    customers: number;
+    products: number;
+  } | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const storageKey = `arsp_apps_home_${currentUser?.id || 'default'}`;
   const shellStorageKey = `arsp_apps_shells_${currentUser?.id || 'default'}`;
@@ -400,7 +410,64 @@ export const AppsLauncherPage: React.FC = () => {
         if (json?.success && json.data) setAppState(json.data);
       })
       .catch(() => {});
+
+    fetch('/api/v1/operations/analytics', { headers: authApi.getAuthHeaders() })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data) {
+          const d = json.data;
+          setPulse({
+            leads: Number(d.leads?.total || 0),
+            pipelineValue: Number(d.deals?.pipeline_value || 0),
+            openTickets: Number(d.tickets?.open_tickets || 0),
+            openTasks: Math.max(0, Number(d.tasks?.total || 0) - Number(d.tasks?.completed || 0)),
+            deals: Number(d.deals?.total || 0),
+            customers: Number(d.customers?.total || 0),
+            products: Number(d.products?.total || 0),
+          });
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const appBadges = useMemo<Record<string, number>>(() => {
+    if (!pulse) return {} as Record<string, number>;
+    return {
+      leads: pulse.leads,
+      crm: pulse.deals,
+      helpdesk: pulse.openTickets,
+      todo: pulse.openTasks,
+      contacts: pulse.customers,
+      products: pulse.products,
+    };
+  }, [pulse]);
+
+  const greeting = useMemo(() => {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good morning';
+    if (hr < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+  const firstName = (currentUser?.name || 'Workspace').split(' ')[0];
+  const formatCompactCurrency = (v: number) =>
+    v >= 1_000_000
+      ? `$${(v / 1_000_000).toFixed(1)}M`
+      : v >= 1_000
+      ? `$${(v / 1_000).toFixed(0)}K`
+      : `$${v}`;
 
   const isAppEnabled = (appId: string) => appState[appId] !== false;
 
@@ -551,20 +618,89 @@ export const AppsLauncherPage: React.FC = () => {
       <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl" />
 
-      <div className="relative z-10 w-full max-w-5xl space-y-8">
+      <div className="relative z-10 w-full max-w-6xl space-y-6">
+        {/* Flagship Workspace Pulse Header */}
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-[28px] border border-white/20 bg-white/[0.08] backdrop-blur-2xl px-6 py-4 shadow-xl">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-300/90">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{currentUser?.role || 'Workspace'} · Live OS</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
+              {greeting}, {firstName}
+            </h1>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/app/leads')}
+              className="text-left px-3.5 py-2 rounded-2xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.16] transition-colors"
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/65">Leads</div>
+              <div className="text-base font-extrabold text-white">{pulse ? pulse.leads : '—'}</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/app/pipeline')}
+              className="text-left px-3.5 py-2 rounded-2xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.16] transition-colors"
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/65">Pipeline</div>
+              <div className="text-base font-extrabold text-cyan-300">
+                {pulse ? formatCompactCurrency(pulse.pipelineValue) : '—'}
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/app/support')}
+              className="text-left px-3.5 py-2 rounded-2xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.16] transition-colors"
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/65">Open Tickets</div>
+              <div className="text-base font-extrabold text-amber-300">{pulse ? pulse.openTickets : '—'}</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/app/todo')}
+              className="text-left px-3.5 py-2 rounded-2xl border border-white/15 bg-white/[0.08] hover:bg-white/[0.16] transition-colors"
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-white/65">Open Tasks</div>
+              <div className="text-base font-extrabold text-emerald-300">{pulse ? pulse.openTasks : '—'}</div>
+            </button>
+          </div>
+        </header>
+
         {/* Top Frosted Pill Search & Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <div className="relative w-full max-w-md">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (visibleApps.length > 0 && query.trim()) {
+                navigate(visibleApps[0].path);
+              }
+            }}
+            className="relative w-full max-w-md"
+          >
             <Search className="w-4 h-4 text-white/75 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
+              ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="App Library"
+              placeholder="Search apps or press / (Enter to launch)"
               aria-label="Search App Library"
-              className="w-full pl-11 pr-4 py-2.5 rounded-full border border-white/25 bg-white/15 backdrop-blur-2xl text-sm text-white placeholder:text-white/75 shadow-lg focus:outline-none focus:ring-2 focus:ring-cyan-300/60"
+              className="w-full pl-11 pr-10 py-2.5 rounded-full border border-white/25 bg-white/15 backdrop-blur-2xl text-sm text-white placeholder:text-white/70 shadow-lg focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
             />
-          </div>
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </form>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -666,17 +802,23 @@ export const AppsLauncherPage: React.FC = () => {
                   )}
                   <button
                     type="button"
+                    title={app.subtitle}
                     onClick={() => {
                       if (!organizeMode) navigate(app.path);
                     }}
-                    className="flex flex-col items-center gap-1.5 focus:outline-none"
+                    className="relative flex flex-col items-center gap-1.5 focus:outline-none"
                   >
+                    {!organizeMode && appBadges[app.id] > 0 && (
+                      <span className="absolute -top-1.5 -right-1 z-10 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md ring-2 ring-[#0f294a]">
+                        {appBadges[app.id] > 99 ? '99+' : appBadges[app.id]}
+                      </span>
+                    )}
                     <div
-                      className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                      className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/35 ring-1 ring-inset ring-white/30 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
                     >
                       {app.icon}
                     </div>
-                    <span className="text-[11px] font-semibold text-white/95 truncate max-w-[72px]">
+                    <span className="text-[11px] leading-tight font-semibold text-white/95 line-clamp-2 max-w-[80px]">
                       {app.name}
                     </span>
                   </button>
@@ -759,6 +901,7 @@ export const AppsLauncherPage: React.FC = () => {
                             )}
                             <button
                               type="button"
+                              title={app.subtitle}
                               onClick={() => {
                                 if (manageMode) {
                                   if (!locked && busyApp !== app.id) handleToggleApp(app.id, !enabled);
@@ -766,14 +909,19 @@ export const AppsLauncherPage: React.FC = () => {
                                   navigate(app.path);
                                 }
                               }}
-                              className="flex flex-col items-center gap-1.5 focus:outline-none"
+                              className="relative flex flex-col items-center gap-1.5 focus:outline-none"
                             >
+                              {!manageMode && !organizeMode && appBadges[app.id] > 0 && (
+                                <span className="absolute -top-1.5 -right-1 z-10 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md ring-2 ring-[#0f294a]">
+                                  {appBadges[app.id] > 99 ? '99+' : appBadges[app.id]}
+                                </span>
+                              )}
                               <div
-                                className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/25 ring-1 ring-white/25 group-hover:-translate-y-0.5 group-hover:scale-105 transition-all duration-150`}
+                                className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-inset ring-white/30 group-hover:-translate-y-0.5 group-hover:scale-105 transition-all duration-150`}
                               >
                                 {app.icon}
                               </div>
-                              <span className="text-[11px] font-semibold text-white/95 truncate max-w-[76px]">
+                              <span className="text-[11px] leading-tight font-semibold text-white/95 line-clamp-2 max-w-[82px]">
                                 {app.name}
                               </span>
                             </button>

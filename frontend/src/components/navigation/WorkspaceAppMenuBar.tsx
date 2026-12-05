@@ -90,12 +90,12 @@ export const WorkspaceAppMenuBar: React.FC = () => {
   return (
     <nav
       aria-label={`${activeGroup.appName} module navigation`}
-      className="h-10 border-b border-slate-200/80 dark:border-border-dark bg-slate-50/90 dark:bg-[#0B1628]/90 px-3 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto shrink-0 text-xs"
+      className="h-11 border-b border-slate-200/80 dark:border-border-dark bg-white/85 dark:bg-[#0B1628]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto shrink-0 text-xs shadow-2xs"
     >
-      <div className="flex items-center gap-4 min-w-0">
-        <div className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-white shrink-0 pr-3 border-r border-slate-200 dark:border-slate-700">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white shrink-0 pr-3 border-r border-slate-200 dark:border-slate-700/80">
           {activeGroup.icon}
-          <span>{activeGroup.appName}</span>
+          <span className="tracking-tight">{activeGroup.appName}</span>
         </div>
         <div className="flex items-center gap-1">
           {activeGroup.links.map((item) => {
@@ -104,10 +104,11 @@ export const WorkspaceAppMenuBar: React.FC = () => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`px-2.5 py-1 rounded-lg font-medium whitespace-nowrap transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-all ${
                   isActive
-                    ? 'bg-brand-blue/10 text-brand-blue dark:bg-cyan-500/15 dark:text-cyan-300 font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                    ? 'bg-brand-blue text-white shadow-sm shadow-brand-blue/25 dark:bg-cyan-500 dark:text-slate-950 font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {item.label}
@@ -119,7 +120,7 @@ export const WorkspaceAppMenuBar: React.FC = () => {
 
       <Link
         to="/app/apps"
-        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-brand-blue dark:text-slate-400 dark:hover:text-cyan-400 shrink-0"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-700 hover:text-brand-blue hover:border-brand-blue/40 dark:text-slate-200 dark:hover:text-cyan-300 shrink-0 transition-colors"
       >
         <LayoutGrid className="w-3.5 h-3.5" />
         <span className="hidden sm:inline">All Apps</span>
