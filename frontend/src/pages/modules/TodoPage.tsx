@@ -152,6 +152,7 @@ export const TodoPage: React.FC = () => {
           <option value="Medium">Medium</option>
           <option value="High">High</option>
           <option value="Urgent">Urgent</option>
+          <option value="Critical">Critical</option>
         </select>
         <input
           type="date"
@@ -209,7 +210,18 @@ export const TodoPage: React.FC = () => {
                   </span>
                 </button>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant={item.priority === 'Urgent' || item.priority === 'High' ? 'danger' : 'neutral'} size="sm">
+                  <Badge
+                    variant={
+                      item.priority === 'Critical' || item.priority === 'Urgent'
+                        ? 'danger'
+                        : item.priority === 'High'
+                        ? 'warning'
+                        : item.priority === 'Medium'
+                        ? 'info'
+                        : 'neutral'
+                    }
+                    size="sm"
+                  >
                     {item.priority}
                   </Badge>
                   <span className="text-[11px] text-slate-400 inline-flex items-center gap-1 font-mono">

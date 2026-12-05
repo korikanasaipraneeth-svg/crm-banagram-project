@@ -245,18 +245,35 @@ export const PlanningPage: React.FC = () => {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {(['all', 'feature', 'task'] as const).map((t) => (
+              {([
+                {
+                  key: 'all',
+                  label: 'All Plans',
+                  active: 'bg-indigo-600 text-white shadow-sm border-indigo-600',
+                  inactive: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100',
+                },
+                {
+                  key: 'feature',
+                  label: 'Features',
+                  active: 'bg-cyan-600 text-white shadow-sm border-cyan-600',
+                  inactive: 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100',
+                },
+                {
+                  key: 'task',
+                  label: 'Tasks',
+                  active: 'bg-emerald-600 text-white shadow-sm border-emerald-600',
+                  inactive: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+                },
+              ] as const).map((tab) => (
                 <button
-                  key={t}
+                  key={tab.key}
                   type="button"
-                  onClick={() => setTypeFilter(t)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition ${
-                    typeFilter === t
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  onClick={() => setTypeFilter(tab.key)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
+                    typeFilter === tab.key ? tab.active : tab.inactive
                   }`}
                 >
-                  {t === 'all' ? 'All Plans' : `${t}s`}
+                  {tab.label}
                 </button>
               ))}
             </div>

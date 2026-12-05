@@ -18,14 +18,19 @@ export const EcommercePage: React.FC = () => {
     try {
       const [pRes, cRes] = await Promise.all([
         fetch('/api/v1/products', { headers: authApi.getAuthHeaders() }),
-        fetch('/api/v1/customers', { headers: authApi.getAuthHeaders() }),
+        fetch('/api/v1/customers/accounts?limit=200', { headers: authApi.getAuthHeaders() }),
       ]);
       const [pJson, cJson] = await Promise.all([
         pRes.json().catch(() => ({})),
         cRes.json().catch(() => ({})),
       ]);
       setProducts(Array.isArray(pJson?.data) ? pJson.data.filter((p: any) => p.status !== 'DISCONTINUED') : []);
-      setCustomers(Array.isArray(cJson?.data) ? cJson.data : []);
+      const customerRows = Array.isArray(cJson?.data)
+        ? cJson.data
+        : Array.isArray(cJson?.accounts)
+        ? cJson.accounts
+        : [];
+      setCustomers(customerRows);
     } catch {
       appToast.error('Failed to load storefront catalog.');
     } finally {

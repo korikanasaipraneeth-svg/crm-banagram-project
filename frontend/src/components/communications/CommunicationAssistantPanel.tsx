@@ -165,7 +165,19 @@ export const CommunicationAssistantPanel: React.FC = () => {
               >
                 <div className="flex items-center justify-between font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 text-cyan-500" /> {c.label}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{c.info?.deliveryStatus}</span>
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full border ${
+                      c.info?.deliveryStatus === 'READY'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                        : c.info?.deliveryStatus === 'NOT_CONFIGURED'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                        : c.info?.deliveryStatus === 'NOT_IMPLEMENTED'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+                        : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                    }`}
+                  >
+                    {c.info?.deliveryStatus}
+                  </span>
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1">
                   {c.info?.notes || (c.info?.outboundConfigured ? 'Inbound + Outbound SMTP ready' : 'Inbound active; Outbound SMTP unconfigured (Draft-only)')}
@@ -315,7 +327,21 @@ export const CommunicationAssistantPanel: React.FC = () => {
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {d.subject || '(No Subject)'} • <span className="text-slate-500">{d.recipient || 'No recipient'}</span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">{d.status}</span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border font-mono font-bold text-[10px] uppercase tracking-wide ${
+                    d.status === 'APPROVED' || d.status === 'SENT'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                      : d.status === 'REVIEWED'
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800'
+                      : d.status === 'DRAFT'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                      : d.status === 'FAILED' || d.status === 'DELIVERY_UNAVAILABLE'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+                      : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {d.status}
+                </span>
               </div>
               <textarea
                 rows={3}
@@ -331,11 +357,19 @@ export const CommunicationAssistantPanel: React.FC = () => {
                 <span className="text-[11px] text-slate-400">Tone: {d.tone} • Sources: {(d.source_refs || []).length}</span>
                 {d.status !== 'SENT' && (
                   <div className="flex flex-wrap gap-1.5">
-                    <button type="button" onClick={() => handleDraftAction(d.id)} className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => handleDraftAction(d.id)}
+                      className="px-3 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold transition-colors"
+                    >
                       Save Edit
                     </button>
                     {d.status === 'DRAFT' && (
-                      <button type="button" onClick={() => handleDraftAction(d.id, 'REVIEW')} className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => handleDraftAction(d.id, 'REVIEW')}
+                        className="px-3 py-1 rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-semibold transition-colors"
+                      >
                         Mark Reviewed
                       </button>
                     )}
