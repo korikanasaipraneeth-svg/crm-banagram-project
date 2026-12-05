@@ -34,6 +34,8 @@ import { automationRouter } from './automation/automationRoutes.js';
 import { purchaseRouter } from './purchase/purchaseRoutes.js';
 import { timesheetRouter } from './hr/timesheetRoutes.js';
 import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
+import { marketingRouter } from './marketing/marketingRoutes.js';
+import { operationsRouter } from './operations/operationsRoutes.js';
 import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
 import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
@@ -400,6 +402,8 @@ app.use(['/api/v1/automation', '/api/automation'], authenticateToken, requireTen
 app.use(['/api/v1/purchase', '/api/purchase'], authenticateToken, requireTenantIsolation, purchaseRouter);
 app.use(['/api/v1/hr', '/api/hr'], authenticateToken, requireTenantIsolation, timesheetRouter);
 app.use(['/api/v1/apps', '/api/apps'], authenticateToken, requireTenantIsolation, appManagerRouter);
+app.use(['/api/v1/marketing', '/api/marketing'], authenticateToken, requireTenantIsolation, marketingRouter);
+app.use(['/api/v1/operations', '/api/operations'], authenticateToken, requireTenantIsolation, operationsRouter);
 app.use(['/api/v1/custom-fields', '/api/custom-fields'], authenticateToken, requireTenantIsolation, customFieldRouter);
 app.use(['/api/v1/saved-views', '/api/saved-views'], authenticateToken, requireTenantIsolation, savedViewsRouter);
 app.use(['/api/v1/ai/lead-intelligence', '/api/ai/lead-intelligence'], authenticateToken, requireTenantIsolation, leadIntelligenceRouter);

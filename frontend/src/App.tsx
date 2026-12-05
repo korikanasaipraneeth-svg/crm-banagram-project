@@ -79,6 +79,13 @@ const PurchasePage = React.lazy(() => import('./pages/modules/PurchasePage').the
 const TimesheetsPage = React.lazy(() => import('./pages/modules/TimesheetsPage').then(m => ({ default: m.TimesheetsPage })));
 const TimeOffPage = React.lazy(() => import('./pages/modules/TimeOffPage').then(m => ({ default: m.TimeOffPage })));
 const TodoPage = React.lazy(() => import('./pages/modules/TodoPage').then(m => ({ default: m.TodoPage })));
+const WhatsAppPage = React.lazy(() => import('./pages/modules/WhatsAppPage').then(m => ({ default: m.WhatsAppPage })));
+const EmailMarketingPage = React.lazy(() => import('./pages/modules/EmailMarketingPage').then(m => ({ default: m.EmailMarketingPage })));
+const SubscriptionsPage = React.lazy(() => import('./pages/modules/SubscriptionsPage').then(m => ({ default: m.SubscriptionsPage })));
+const EcommercePage = React.lazy(() => import('./pages/modules/EcommercePage').then(m => ({ default: m.EcommercePage })));
+const DocSignsPage = React.lazy(() => import('./pages/modules/DocSignsPage').then(m => ({ default: m.DocSignsPage })));
+const AnalyticsPage = React.lazy(() => import('./pages/modules/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const PlanningPage = React.lazy(() => import('./pages/modules/PlanningPage').then(m => ({ default: m.PlanningPage })));
 
 // Platform Admin 14 Responsibilities Pages
 const ApplicationFunctionalityPage = React.lazy(() => import('./pages/platform/ApplicationFunctionalityPage').then(m => ({ default: m.ApplicationFunctionalityPage })));
@@ -469,6 +476,13 @@ export const App: React.FC = () => {
           <Route path="timesheets" element={<TimesheetsPage />} />
           <Route path="time-off" element={<TimeOffPage />} />
           <Route path="todo" element={<TodoPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
+          <Route path="email-marketing" element={<EmailMarketingPage />} />
+          <Route path="subscriptions" element={<SubscriptionsPage />} />
+          <Route path="ecommerce" element={<EcommercePage />} />
+          <Route path="doc-signs" element={<DocSignsPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="planning" element={<PlanningPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
         </Route>
