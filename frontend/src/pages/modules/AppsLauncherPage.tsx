@@ -27,7 +27,11 @@ import {
   ShoppingCart,
   Clock,
   Umbrella,
+  X,
+  Plus,
 } from 'lucide-react';
+
+type AppCategory = 'CRM & Pipeline' | 'Sales & Finance' | 'Operations & Desk' | 'HR & Workspace';
 
 interface AppTile {
   id: string;
@@ -35,9 +39,19 @@ interface AppTile {
   subtitle: string;
   path: string;
   gradient: string;
+  category: AppCategory;
   icon: React.ReactNode;
   roles?: string[];
 }
+
+const CATEGORIES: AppCategory[] = [
+  'CRM & Pipeline',
+  'Sales & Finance',
+  'Operations & Desk',
+  'HR & Workspace',
+];
+
+const DEFAULT_HOME_IDS = ['crm', 'leads', 'sales', 'project', 'helpdesk', 'employees'];
 
 const APP_TILES: AppTile[] = [
   {
@@ -45,32 +59,45 @@ const APP_TILES: AppTile[] = [
     name: 'CRM',
     subtitle: 'Pipeline & Deals',
     path: '/app/pipeline',
-    gradient: 'from-cyan-500 to-blue-600',
-    icon: <Handshake className="w-8 h-8 text-white" />,
+    category: 'CRM & Pipeline',
+    gradient: 'from-cyan-400 to-blue-600',
+    icon: <Handshake className="w-7 h-7 text-white" />,
   },
   {
     id: 'leads',
     name: 'Leads',
     subtitle: 'Prospects & Scoring',
     path: '/app/leads',
+    category: 'CRM & Pipeline',
     gradient: 'from-indigo-500 to-purple-600',
-    icon: <Target className="w-8 h-8 text-white" />,
+    icon: <Target className="w-7 h-7 text-white" />,
   },
   {
     id: 'contacts',
     name: 'Contacts',
     subtitle: 'Customers & 360',
     path: '/app/customers',
-    gradient: 'from-teal-500 to-emerald-600',
-    icon: <Users className="w-8 h-8 text-white" />,
+    category: 'CRM & Pipeline',
+    gradient: 'from-emerald-400 to-teal-600',
+    icon: <Users className="w-7 h-7 text-white" />,
+  },
+  {
+    id: 'performance',
+    name: 'Reporting',
+    subtitle: 'Sales Performance',
+    path: '/app/performance',
+    category: 'CRM & Pipeline',
+    gradient: 'from-rose-500 to-red-600',
+    icon: <TrendingUp className="w-7 h-7 text-white" />,
   },
   {
     id: 'sales',
     name: 'Sales',
     subtitle: 'Quotations & Quotes',
     path: '/app/quotations',
-    gradient: 'from-orange-500 to-rose-500',
-    icon: <FileText className="w-8 h-8 text-white" />,
+    category: 'Sales & Finance',
+    gradient: 'from-orange-400 to-rose-500',
+    icon: <FileText className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative'],
   },
   {
@@ -78,32 +105,36 @@ const APP_TILES: AppTile[] = [
     name: 'Products',
     subtitle: 'Catalog & SKUs',
     path: '/app/products',
-    gradient: 'from-amber-500 to-orange-600',
-    icon: <Boxes className="w-8 h-8 text-white" />,
+    category: 'Sales & Finance',
+    gradient: 'from-amber-400 to-orange-600',
+    icon: <Boxes className="w-7 h-7 text-white" />,
   },
   {
     id: 'inventory',
     name: 'Inventory',
     subtitle: 'Stock & Warehouses',
     path: '/app/inventory',
-    gradient: 'from-teal-500 to-cyan-600',
-    icon: <PackageCheck className="w-8 h-8 text-white" />,
+    category: 'Sales & Finance',
+    gradient: 'from-teal-400 to-cyan-600',
+    icon: <PackageCheck className="w-7 h-7 text-white" />,
   },
   {
     id: 'purchase',
     name: 'Purchase',
     subtitle: 'POs & Vendors',
     path: '/app/purchase',
-    gradient: 'from-emerald-600 to-green-700',
-    icon: <ShoppingCart className="w-8 h-8 text-white" />,
+    category: 'Sales & Finance',
+    gradient: 'from-blue-500 to-indigo-600',
+    icon: <ShoppingCart className="w-7 h-7 text-white" />,
   },
   {
     id: 'accounting',
     name: 'Accounting',
     subtitle: 'Orders & Invoices',
     path: '/app/orders',
+    category: 'Sales & Finance',
     gradient: 'from-fuchsia-500 to-pink-600',
-    icon: <CreditCard className="w-8 h-8 text-white" />,
+    icon: <CreditCard className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative'],
   },
   {
@@ -111,72 +142,81 @@ const APP_TILES: AppTile[] = [
     name: 'Project',
     subtitle: 'Tasks & Delivery',
     path: '/app/projects',
-    gradient: 'from-sky-500 to-indigo-600',
-    icon: <FolderKanban className="w-8 h-8 text-white" />,
-  },
-  {
-    id: 'timesheets',
-    name: 'Timesheets',
-    subtitle: 'Hours & Attendance',
-    path: '/app/timesheets',
-    gradient: 'from-cyan-500 to-sky-600',
-    icon: <Clock className="w-8 h-8 text-white" />,
-  },
-  {
-    id: 'timeoff',
-    name: 'Time Off',
-    subtitle: 'Leave & Approvals',
-    path: '/app/time-off',
-    gradient: 'from-teal-400 to-emerald-600',
-    icon: <Umbrella className="w-8 h-8 text-white" />,
-  },
-  {
-    id: 'helpdesk',
-    name: 'Helpdesk',
-    subtitle: 'Support & SLA',
-    path: '/app/support',
-    gradient: 'from-emerald-500 to-teal-600',
-    icon: <LifeBuoy className="w-8 h-8 text-white" />,
+    category: 'Operations & Desk',
+    gradient: 'from-sky-400 to-indigo-600',
+    icon: <FolderKanban className="w-7 h-7 text-white" />,
   },
   {
     id: 'calendar',
     name: 'Calendar',
     subtitle: 'Meetings & Schedule',
     path: '/app/calendar',
-    gradient: 'from-rose-500 to-orange-500',
-    icon: <Calendar className="w-8 h-8 text-white" />,
+    category: 'Operations & Desk',
+    gradient: 'from-rose-400 to-orange-500',
+    icon: <Calendar className="w-7 h-7 text-white" />,
+  },
+  {
+    id: 'helpdesk',
+    name: 'Helpdesk',
+    subtitle: 'Support & SLA',
+    path: '/app/support',
+    category: 'Operations & Desk',
+    gradient: 'from-emerald-500 to-teal-600',
+    icon: <LifeBuoy className="w-7 h-7 text-white" />,
   },
   {
     id: 'discuss',
     name: 'Discuss',
     subtitle: 'Communications',
     path: '/app/communications',
-    gradient: 'from-amber-400 to-orange-500',
-    icon: <MessageSquare className="w-8 h-8 text-white" />,
+    category: 'Operations & Desk',
+    gradient: 'from-green-400 to-emerald-600',
+    icon: <MessageSquare className="w-7 h-7 text-white" />,
   },
   {
     id: 'documents',
     name: 'Documents',
     subtitle: 'Files & Contracts',
     path: '/app/documents',
-    gradient: 'from-yellow-500 to-amber-600',
-    icon: <FolderOpen className="w-8 h-8 text-white" />,
+    category: 'Operations & Desk',
+    gradient: 'from-yellow-400 to-amber-600',
+    icon: <FolderOpen className="w-7 h-7 text-white" />,
   },
   {
     id: 'employees',
     name: 'Employees',
     subtitle: 'HR Directory & Staff',
     path: '/app/employees',
+    category: 'HR & Workspace',
     gradient: 'from-violet-500 to-fuchsia-600',
-    icon: <UserCheck className="w-8 h-8 text-white" />,
+    icon: <UserCheck className="w-7 h-7 text-white" />,
+  },
+  {
+    id: 'timesheets',
+    name: 'Timesheets',
+    subtitle: 'Hours & Attendance',
+    path: '/app/timesheets',
+    category: 'HR & Workspace',
+    gradient: 'from-cyan-500 to-sky-600',
+    icon: <Clock className="w-7 h-7 text-white" />,
+  },
+  {
+    id: 'timeoff',
+    name: 'Time Off',
+    subtitle: 'Leave & Approvals',
+    path: '/app/time-off',
+    category: 'HR & Workspace',
+    gradient: 'from-teal-400 to-emerald-600',
+    icon: <Umbrella className="w-7 h-7 text-white" />,
   },
   {
     id: 'automation',
     name: 'Automation',
     subtitle: 'Workflows & Rules',
     path: '/app/workflows',
+    category: 'HR & Workspace',
     gradient: 'from-violet-500 to-purple-700',
-    icon: <GitBranch className="w-8 h-8 text-white" />,
+    icon: <GitBranch className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager'],
   },
   {
@@ -184,32 +224,27 @@ const APP_TILES: AppTile[] = [
     name: 'Dashboards',
     subtitle: 'Executive KPIs',
     path: '/app/dashboard',
+    category: 'HR & Workspace',
     gradient: 'from-blue-500 to-indigo-700',
-    icon: <LayoutDashboard className="w-8 h-8 text-white" />,
+    icon: <LayoutDashboard className="w-7 h-7 text-white" />,
   },
   {
     id: 'ai',
     name: 'AI Studio',
     subtitle: 'Command Center',
     path: '/app/ai-command-center',
+    category: 'HR & Workspace',
     gradient: 'from-purple-600 to-pink-600',
-    icon: <Cpu className="w-8 h-8 text-white" />,
-  },
-  {
-    id: 'performance',
-    name: 'Reporting',
-    subtitle: 'Sales Performance',
-    path: '/app/performance',
-    gradient: 'from-rose-500 to-red-600',
-    icon: <TrendingUp className="w-8 h-8 text-white" />,
+    icon: <Cpu className="w-7 h-7 text-white" />,
   },
   {
     id: 'settings',
     name: 'Settings',
     subtitle: 'Profile & Preferences',
     path: '/app/profile',
+    category: 'HR & Workspace',
     gradient: 'from-slate-600 to-slate-800',
-    icon: <Settings className="w-8 h-8 text-white" />,
+    icon: <Settings className="w-7 h-7 text-white" />,
   },
 ];
 
@@ -218,8 +253,29 @@ export const AppsLauncherPage: React.FC = () => {
   const { currentUser } = useAuth();
   const [query, setQuery] = useState('');
   const [manageMode, setManageMode] = useState(false);
+  const [organizeMode, setOrganizeMode] = useState(false);
   const [appState, setAppState] = useState<Record<string, boolean>>({});
   const [busyApp, setBusyApp] = useState<string | null>(null);
+  const [dragInfo, setDragInfo] = useState<{ appId: string; from: 'home' | 'library' } | null>(null);
+  const [overZone, setOverZone] = useState<'home' | 'library' | null>(null);
+
+  const storageKey = `arsp_apps_home_${currentUser?.id || 'default'}`;
+  const [homeIds, setHomeIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return DEFAULT_HOME_IDS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(homeIds));
+    } catch {}
+  }, [homeIds, storageKey]);
 
   const isAdmin = ['Platform Admin', 'Organization Admin'].includes(currentUser?.role || '');
 
@@ -266,91 +322,293 @@ export const AppsLauncherPage: React.FC = () => {
       if (app.roles && !app.roles.includes(role)) return false;
       if (!manageMode && !isAppEnabled(app.id)) return false;
       if (!q) return true;
-      return app.name.toLowerCase().includes(q) || app.subtitle.toLowerCase().includes(q);
+      return (
+        app.name.toLowerCase().includes(q) ||
+        app.subtitle.toLowerCase().includes(q) ||
+        app.category.toLowerCase().includes(q)
+      );
     });
   }, [currentUser?.role, query, manageMode, appState]);
 
+  const homeApps = useMemo(
+    () =>
+      homeIds
+        .map((id) => visibleApps.find((a) => a.id === id))
+        .filter((a): a is AppTile => Boolean(a)),
+    [homeIds, visibleApps]
+  );
+
+  const pinToHome = (appId: string, targetIndex?: number) => {
+    setHomeIds((prev) => {
+      const filtered = prev.filter((id) => id !== appId);
+      if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex <= filtered.length) {
+        filtered.splice(targetIndex, 0, appId);
+        return filtered;
+      }
+      return [...filtered, appId];
+    });
+  };
+
+  const removeFromHome = (appId: string) => {
+    setHomeIds((prev) => prev.filter((id) => id !== appId));
+  };
+
+  const handleDropOnHome = (e: React.DragEvent, targetIndex?: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
+    if (droppedId) {
+      pinToHome(droppedId, targetIndex);
+    }
+    setDragInfo(null);
+    setOverZone(null);
+  };
+
+  const handleDropOnLibrary = (e: React.DragEvent) => {
+    e.preventDefault();
+    const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
+    if (droppedId && dragInfo?.from === 'home') {
+      removeFromHome(droppedId);
+    }
+    setDragInfo(null);
+    setOverZone(null);
+  };
+
   return (
-    <div className="min-h-full flex flex-col items-center justify-center py-10 px-4 bg-gradient-to-br from-[#1b1f32] via-[#171d2f] to-[#111524] text-white">
-      <div className="w-full max-w-4xl space-y-10">
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
+    <div className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-gradient-to-br from-[#0f294a] via-[#1b4b7a] to-[#0d192e] text-white">
+      {/* Subtle iOS ambient wallpaper glow */}
+      <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl" />
+
+      <div className="relative z-10 w-full max-w-5xl space-y-8">
+        {/* Top Frosted Pill Search & Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <div className="relative w-full max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-white/75 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search internal apps (CRM, Sales, Employees, Project...)"
-              aria-label="Search workspace apps"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/15 bg-white/10 backdrop-blur-md text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+              placeholder="App Library"
+              aria-label="Search App Library"
+              className="w-full pl-11 pr-4 py-2.5 rounded-full border border-white/25 bg-white/15 backdrop-blur-2xl text-sm text-white placeholder:text-white/75 shadow-lg focus:outline-none focus:ring-2 focus:ring-cyan-300/60"
             />
           </div>
-          {isAdmin && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setManageMode((m) => !m)}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
-                manageMode
-                  ? 'bg-cyan-500 text-slate-950 border-cyan-400'
-                  : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/15'
+              onClick={() => {
+                setOrganizeMode((v) => !v);
+                setManageMode(false);
+              }}
+              className={`px-4 py-2 rounded-full text-xs font-semibold border backdrop-blur-xl transition-all ${
+                organizeMode
+                  ? 'bg-white text-slate-900 border-white shadow-md'
+                  : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
               }`}
             >
-              {manageMode ? 'Done Managing' : 'Manage Apps'}
+              {organizeMode ? 'Done' : 'Organize Home'}
             </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6 sm:gap-8">
-          {visibleApps.map((app) => {
-            const enabled = isAppEnabled(app.id);
-            const locked = app.id === 'crm' || app.id === 'settings';
-            return (
-              <div key={app.id} className="flex flex-col items-center gap-2 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (manageMode) {
-                      if (!locked && busyApp !== app.id) handleToggleApp(app.id, !enabled);
-                    } else {
-                      navigate(app.path);
-                    }
-                  }}
-                  className={`group flex flex-col items-center gap-2.5 text-center focus:outline-none ${
-                    !enabled ? 'opacity-45' : ''
-                  }`}
-                >
-                  <div
-                    className={`w-[72px] h-[72px] rounded-2xl bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-xl shadow-black/40 ring-1 ring-white/15 group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-cyan-400 transition-all duration-150`}
-                  >
-                    {app.icon}
-                  </div>
-                  <div className="text-xs font-semibold text-slate-100 group-hover:text-cyan-300 transition-colors">
-                    {app.name}
-                  </div>
-                </button>
-                {manageMode && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      locked
-                        ? 'bg-slate-700 text-slate-300'
-                        : enabled
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-rose-500/20 text-rose-300'
-                    }`}
-                  >
-                    {locked ? 'Core' : enabled ? 'Active' : 'Disabled'}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {visibleApps.length === 0 && (
-          <div className="py-8 text-center text-xs text-slate-400">
-            No internal apps match "{query}".
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setManageMode((m) => !m);
+                  setOrganizeMode(false);
+                }}
+                className={`px-4 py-2 rounded-full text-xs font-semibold border backdrop-blur-xl transition-all ${
+                  manageMode
+                    ? 'bg-cyan-400 text-slate-950 border-cyan-300 shadow-md'
+                    : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
+                }`}
+              >
+                {manageMode ? 'Done Managing' : 'Manage Apps'}
+              </button>
+            )}
           </div>
-        )}
+        </div>
+
+        {/* Home Screen / Pinned Dock Dropzone */}
+        <section
+          aria-label="Home Screen Pinned Apps"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOverZone('home');
+          }}
+          onDragLeave={() => setOverZone((z) => (z === 'home' ? null : z))}
+          onDrop={(e) => handleDropOnHome(e)}
+          className={`rounded-[30px] border backdrop-blur-2xl p-5 transition-all ${
+            overZone === 'home'
+              ? 'border-cyan-300 bg-white/25 ring-2 ring-cyan-300/50'
+              : 'border-white/20 bg-white/10'
+          }`}
+        >
+          <div className="flex items-center justify-between mb-4 px-1">
+            <span className="text-xs font-bold tracking-wide uppercase text-white/80">
+              Home Screen ({homeApps.length})
+            </span>
+            <span className="text-[11px] text-white/65">
+              Drag apps here from folders below, or drag out to remove
+            </span>
+          </div>
+
+          {homeApps.length === 0 ? (
+            <div className="py-8 text-center text-xs text-white/70 border border-dashed border-white/25 rounded-2xl">
+              Drag any app icon from the App Library below to pin it to Home.
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-4">
+              {homeApps.map((app, index) => (
+                <div
+                  key={`home-${app.id}`}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/plain', app.id);
+                    setDragInfo({ appId: app.id, from: 'home' });
+                  }}
+                  onDragEnd={() => {
+                    setDragInfo(null);
+                    setOverZone(null);
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => handleDropOnHome(e, index)}
+                  className="relative group flex flex-col items-center gap-1.5 text-center cursor-grab active:cursor-grabbing"
+                >
+                  {organizeMode && (
+                    <button
+                      type="button"
+                      onClick={() => removeFromHome(app.id)}
+                      aria-label={`Remove ${app.name} from Home`}
+                      className="absolute -top-1.5 -right-1 z-20 w-5 h-5 rounded-full bg-slate-900/90 text-white border border-white/40 flex items-center justify-center hover:bg-rose-500 transition-colors"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!organizeMode) navigate(app.path);
+                    }}
+                    className="flex flex-col items-center gap-1.5 focus:outline-none"
+                  >
+                    <div
+                      className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                    >
+                      {app.icon}
+                    </div>
+                    <span className="text-[11px] font-semibold text-white/95 truncate max-w-[72px]">
+                      {app.name}
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* iOS-Style App Library Category Pods */}
+        <section
+          aria-label="App Library Categories"
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (dragInfo?.from === 'home') setOverZone('library');
+          }}
+          onDragLeave={() => setOverZone((z) => (z === 'library' ? null : z))}
+          onDrop={handleDropOnLibrary}
+          className={`rounded-[30px] transition-all ${
+            overZone === 'library' ? 'ring-2 ring-rose-300/60 bg-rose-500/10 p-2 -m-2' : ''
+          }`}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {CATEGORIES.map((category) => {
+              const catApps = visibleApps.filter((a) => a.category === category);
+              if (catApps.length === 0) return null;
+              return (
+                <div key={category} className="flex flex-col items-center gap-2.5">
+                  <div className="w-full rounded-[28px] border border-white/25 bg-white/15 backdrop-blur-2xl p-4 shadow-xl">
+                    <div className="grid grid-cols-2 gap-3.5">
+                      {catApps.map((app) => {
+                        const enabled = isAppEnabled(app.id);
+                        const locked = app.id === 'crm' || app.id === 'settings';
+                        const inHome = homeIds.includes(app.id);
+                        return (
+                          <div
+                            key={app.id}
+                            draggable={!manageMode}
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData('text/plain', app.id);
+                              setDragInfo({ appId: app.id, from: 'library' });
+                            }}
+                            onDragEnd={() => {
+                              setDragInfo(null);
+                              setOverZone(null);
+                            }}
+                            className={`relative group flex flex-col items-center gap-1.5 text-center ${
+                              !manageMode ? 'cursor-grab active:cursor-grabbing' : ''
+                            } ${!enabled ? 'opacity-45' : ''}`}
+                          >
+                            {organizeMode && !inHome && (
+                              <button
+                                type="button"
+                                onClick={() => pinToHome(app.id)}
+                                aria-label={`Add ${app.name} to Home`}
+                                className="absolute -top-1.5 right-1 z-20 w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center shadow hover:bg-cyan-400"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (manageMode) {
+                                  if (!locked && busyApp !== app.id) handleToggleApp(app.id, !enabled);
+                                } else {
+                                  navigate(app.path);
+                                }
+                              }}
+                              className="flex flex-col items-center gap-1.5 focus:outline-none"
+                            >
+                              <div
+                                className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/25 ring-1 ring-white/25 group-hover:-translate-y-0.5 group-hover:scale-105 transition-all duration-150`}
+                              >
+                                {app.icon}
+                              </div>
+                              <span className="text-[11px] font-semibold text-white/95 truncate max-w-[76px]">
+                                {app.name}
+                              </span>
+                            </button>
+                            {manageMode && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                  locked
+                                    ? 'bg-slate-800/80 text-slate-300'
+                                    : enabled
+                                    ? 'bg-emerald-400/25 text-emerald-200'
+                                    : 'bg-rose-400/25 text-rose-200'
+                                }`}
+                              >
+                                {locked ? 'Core' : enabled ? 'Active' : 'Disabled'}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-white/90 tracking-tight">
+                    {category}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {visibleApps.length === 0 && (
+            <div className="py-10 text-center text-xs text-white/75">
+              No internal apps match "{query}".
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
