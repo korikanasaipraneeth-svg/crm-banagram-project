@@ -58,6 +58,19 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       setPreviewError(null);
       setTextPreview(null);
       try {
+        const localDataUrl = (doc as any).fileDataUrl || (doc as any).dataUrl || (doc as any).url;
+        if (localDataUrl && typeof localDataUrl === 'string') {
+          const ext = (doc.fileType || '').toLowerCase();
+          if (localDataUrl.startsWith('data:text/') || ['txt', 'csv', 'json', 'md', 'log'].includes(ext)) {
+            const res = await fetch(localDataUrl);
+            const text = await res.text();
+            if (!cancelled) setTextPreview(text);
+          } else {
+            if (!cancelled) setPreviewUrl(localDataUrl);
+          }
+          return;
+        }
+
         const token = authApi.getToken();
         const tenantId = authApi.getTenantId() || 'tenant-acme';
         const res = await fetch(`/api/v1/documents/${doc.id}/download`, {
