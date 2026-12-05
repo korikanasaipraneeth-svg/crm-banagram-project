@@ -15,6 +15,7 @@ export interface ExportButtonsProps {
   disabled?: boolean;
   className?: string;
   compact?: boolean;
+  onDark?: boolean;
 }
 
 export const ExportButtons: React.FC<ExportButtonsProps> = ({
