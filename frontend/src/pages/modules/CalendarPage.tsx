@@ -17,12 +17,24 @@ interface CalendarItem {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function getLocalDateStr(input: Date | string = new Date()): string {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}/.test(input)) {
+    return input.slice(0, 10);
+  }
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return getLocalDateStr(new Date());
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export const CalendarPage: React.FC = () => {
   const [cursor, setCursor] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => getLocalDateStr());
   const [items, setItems] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,9 +43,15 @@ export const CalendarPage: React.FC = () => {
   const [form, setForm] = useState({
     summary: '',
     activityType: 'Meeting',
-    dueDate: new Date().toISOString().slice(0, 10),
+    dueDate: getLocalDateStr(),
     note: '',
   });
+
+  const jumpToToday = useCallback(() => {
+    const now = new Date();
+    setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDate(getLocalDateStr(now));
+  }, []);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
@@ -58,7 +76,7 @@ export const CalendarPage: React.FC = () => {
           source: 'activity',
           title: a.summary || a.activity_type || 'Activity',
           type: a.activityType || a.activity_type || 'Follow-up',
-          date: new Date(d).toISOString().slice(0, 10),
+          date: getLocalDateStr(d),
           status: a.status || 'PLANNED',
           entityType: a.entityType || a.entity_type,
         });
@@ -73,7 +91,7 @@ export const CalendarPage: React.FC = () => {
           source: 'task',
           title: t.title || 'Task',
           type: 'Task',
-          date: new Date(d).toISOString().slice(0, 10),
+          date: getLocalDateStr(d),
           status: t.status || 'Pending',
           entityType: t.relatedEntityType || t.related_entity_type,
         });
@@ -117,7 +135,7 @@ export const CalendarPage: React.FC = () => {
   }, [items]);
 
   const selectedItems = itemsByDate.get(selectedDate) || [];
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateStr();
 
   const handleSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +160,9 @@ export const CalendarPage: React.FC = () => {
       }
       appToast.success('Activity scheduled.');
       setShowModal(false);
-      setForm({ summary: '', activityType: 'Meeting', dueDate: selectedDate, note: '' });
+      const today = getLocalDateStr();
+      setForm({ summary: '', activityType: 'Meeting', dueDate: today, note: '' });
+      jumpToToday();
       await loadCalendar();
     } catch (err: any) {
       appToast.error(err?.message || 'Failed to schedule.');
@@ -198,11 +218,7 @@ export const CalendarPage: React.FC = () => {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => {
-              const now = new Date();
-              setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
-              setSelectedDate(now.toISOString().slice(0, 10));
-            }}
+            onClick={jumpToToday}
           >
             Today
           </Button>
@@ -214,7 +230,15 @@ export const CalendarPage: React.FC = () => {
           >
             Next
           </Button>
-          <Button variant="secondary" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadCalendar}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
+            onClick={() => {
+              jumpToToday();
+              loadCalendar();
+            }}
+          >
             Refresh
           </Button>
           <Button
