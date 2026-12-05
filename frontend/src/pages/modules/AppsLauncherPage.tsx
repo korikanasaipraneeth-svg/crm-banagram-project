@@ -39,7 +39,15 @@ import {
   CalendarRange,
 } from 'lucide-react';
 
-type AppCategory = 'CRM & Pipeline' | 'Sales & Finance' | 'Operations & Desk' | 'HR & Workspace';
+type AppCategory =
+  | 'CRM & Pipeline'
+  | 'Marketing & Outreach'
+  | 'Sales & Commerce'
+  | 'Billing & Supply'
+  | 'Projects & Planning'
+  | 'Desk & Docs'
+  | 'HR & Time'
+  | 'AI & Workspace';
 
 interface AppTile {
   id: string;
@@ -54,9 +62,13 @@ interface AppTile {
 
 const CATEGORIES: AppCategory[] = [
   'CRM & Pipeline',
-  'Sales & Finance',
-  'Operations & Desk',
-  'HR & Workspace',
+  'Marketing & Outreach',
+  'Sales & Commerce',
+  'Billing & Supply',
+  'Projects & Planning',
+  'Desk & Docs',
+  'HR & Time',
+  'AI & Workspace',
 ];
 
 const DEFAULT_HOME_IDS = ['crm', 'leads', 'sales', 'project', 'helpdesk', 'employees'];
@@ -103,7 +115,7 @@ const APP_TILES: AppTile[] = [
     name: 'Sales',
     subtitle: 'Quotations & Quotes',
     path: '/app/quotations',
-    category: 'Sales & Finance',
+    category: 'Sales & Commerce',
     gradient: 'from-orange-400 to-rose-500',
     icon: <FileText className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative'],
@@ -113,7 +125,7 @@ const APP_TILES: AppTile[] = [
     name: 'Products',
     subtitle: 'Catalog & SKUs',
     path: '/app/products',
-    category: 'Sales & Finance',
+    category: 'Sales & Commerce',
     gradient: 'from-amber-400 to-orange-600',
     icon: <Boxes className="w-7 h-7 text-white" />,
   },
@@ -122,7 +134,7 @@ const APP_TILES: AppTile[] = [
     name: 'Inventory',
     subtitle: 'Stock & Warehouses',
     path: '/app/inventory',
-    category: 'Sales & Finance',
+    category: 'Billing & Supply',
     gradient: 'from-teal-400 to-cyan-600',
     icon: <PackageCheck className="w-7 h-7 text-white" />,
   },
@@ -131,7 +143,7 @@ const APP_TILES: AppTile[] = [
     name: 'Purchase',
     subtitle: 'POs & Vendors',
     path: '/app/purchase',
-    category: 'Sales & Finance',
+    category: 'Billing & Supply',
     gradient: 'from-blue-500 to-indigo-600',
     icon: <ShoppingCart className="w-7 h-7 text-white" />,
   },
@@ -140,7 +152,7 @@ const APP_TILES: AppTile[] = [
     name: 'Accounting',
     subtitle: 'Orders & Invoices',
     path: '/app/orders',
-    category: 'Sales & Finance',
+    category: 'Billing & Supply',
     gradient: 'from-fuchsia-500 to-pink-600',
     icon: <CreditCard className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative'],
@@ -150,7 +162,7 @@ const APP_TILES: AppTile[] = [
     name: 'Project',
     subtitle: 'Tasks & Delivery',
     path: '/app/projects',
-    category: 'Operations & Desk',
+    category: 'Projects & Planning',
     gradient: 'from-sky-400 to-indigo-600',
     icon: <FolderKanban className="w-7 h-7 text-white" />,
   },
@@ -159,7 +171,7 @@ const APP_TILES: AppTile[] = [
     name: 'To-Do',
     subtitle: 'Checklist & Tasks',
     path: '/app/todo',
-    category: 'Operations & Desk',
+    category: 'Projects & Planning',
     gradient: 'from-indigo-400 to-blue-600',
     icon: <CheckSquare className="w-7 h-7 text-white" />,
   },
@@ -168,7 +180,7 @@ const APP_TILES: AppTile[] = [
     name: 'Calendar',
     subtitle: 'Meetings & Schedule',
     path: '/app/calendar',
-    category: 'Operations & Desk',
+    category: 'Projects & Planning',
     gradient: 'from-rose-400 to-orange-500',
     icon: <Calendar className="w-7 h-7 text-white" />,
   },
@@ -177,7 +189,7 @@ const APP_TILES: AppTile[] = [
     name: 'Helpdesk',
     subtitle: 'Support & SLA',
     path: '/app/support',
-    category: 'Operations & Desk',
+    category: 'Desk & Docs',
     gradient: 'from-emerald-500 to-teal-600',
     icon: <LifeBuoy className="w-7 h-7 text-white" />,
   },
@@ -186,7 +198,7 @@ const APP_TILES: AppTile[] = [
     name: 'Discuss',
     subtitle: 'Communications',
     path: '/app/communications',
-    category: 'Operations & Desk',
+    category: 'Marketing & Outreach',
     gradient: 'from-green-400 to-emerald-600',
     icon: <MessageSquare className="w-7 h-7 text-white" />,
   },
@@ -195,7 +207,7 @@ const APP_TILES: AppTile[] = [
     name: 'Documents',
     subtitle: 'Files & Contracts',
     path: '/app/documents',
-    category: 'Operations & Desk',
+    category: 'Desk & Docs',
     gradient: 'from-yellow-400 to-amber-600',
     icon: <FolderOpen className="w-7 h-7 text-white" />,
   },
@@ -204,7 +216,7 @@ const APP_TILES: AppTile[] = [
     name: 'Employees',
     subtitle: 'HR Directory & Staff',
     path: '/app/employees',
-    category: 'HR & Workspace',
+    category: 'HR & Time',
     gradient: 'from-violet-500 to-fuchsia-600',
     icon: <UserCheck className="w-7 h-7 text-white" />,
   },
@@ -213,7 +225,7 @@ const APP_TILES: AppTile[] = [
     name: 'Timesheets',
     subtitle: 'Hours & Attendance',
     path: '/app/timesheets',
-    category: 'HR & Workspace',
+    category: 'HR & Time',
     gradient: 'from-cyan-500 to-sky-600',
     icon: <Clock className="w-7 h-7 text-white" />,
   },
@@ -222,7 +234,7 @@ const APP_TILES: AppTile[] = [
     name: 'Time Off',
     subtitle: 'Leave & Approvals',
     path: '/app/time-off',
-    category: 'HR & Workspace',
+    category: 'HR & Time',
     gradient: 'from-teal-400 to-emerald-600',
     icon: <Umbrella className="w-7 h-7 text-white" />,
   },
@@ -231,7 +243,7 @@ const APP_TILES: AppTile[] = [
     name: 'Automation',
     subtitle: 'Workflows & Rules',
     path: '/app/workflows',
-    category: 'HR & Workspace',
+    category: 'Marketing & Outreach',
     gradient: 'from-violet-500 to-purple-700',
     icon: <GitBranch className="w-7 h-7 text-white" />,
     roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager'],
@@ -241,7 +253,7 @@ const APP_TILES: AppTile[] = [
     name: 'Dashboards',
     subtitle: 'Executive KPIs',
     path: '/app/dashboard',
-    category: 'HR & Workspace',
+    category: 'AI & Workspace',
     gradient: 'from-blue-500 to-indigo-700',
     icon: <LayoutDashboard className="w-7 h-7 text-white" />,
   },
@@ -250,7 +262,7 @@ const APP_TILES: AppTile[] = [
     name: 'AI Studio',
     subtitle: 'Command Center',
     path: '/app/ai-command-center',
-    category: 'HR & Workspace',
+    category: 'AI & Workspace',
     gradient: 'from-purple-600 to-pink-600',
     icon: <Cpu className="w-7 h-7 text-white" />,
   },
@@ -259,7 +271,7 @@ const APP_TILES: AppTile[] = [
     name: 'WhatsApp',
     subtitle: 'Client Messaging',
     path: '/app/whatsapp',
-    category: 'CRM & Pipeline',
+    category: 'Marketing & Outreach',
     gradient: 'from-emerald-500 to-green-600',
     icon: <MessageCircle className="w-7 h-7 text-white" />,
   },
@@ -268,7 +280,7 @@ const APP_TILES: AppTile[] = [
     name: 'Email Marketing',
     subtitle: 'Campaigns & Blasts',
     path: '/app/email-marketing',
-    category: 'CRM & Pipeline',
+    category: 'Marketing & Outreach',
     gradient: 'from-pink-500 to-rose-600',
     icon: <Mail className="w-7 h-7 text-white" />,
   },
@@ -277,7 +289,7 @@ const APP_TILES: AppTile[] = [
     name: 'Subscriptions',
     subtitle: 'Recurring Plans & MRR',
     path: '/app/subscriptions',
-    category: 'Sales & Finance',
+    category: 'Sales & Commerce',
     gradient: 'from-indigo-500 to-blue-700',
     icon: <Repeat className="w-7 h-7 text-white" />,
   },
@@ -286,7 +298,7 @@ const APP_TILES: AppTile[] = [
     name: 'E-Commerce',
     subtitle: 'Storefront Catalog',
     path: '/app/ecommerce',
-    category: 'Sales & Finance',
+    category: 'Sales & Commerce',
     gradient: 'from-amber-500 to-orange-600',
     icon: <ShoppingBag className="w-7 h-7 text-white" />,
   },
@@ -295,7 +307,7 @@ const APP_TILES: AppTile[] = [
     name: 'Doc Signs',
     subtitle: 'E-Signatures',
     path: '/app/doc-signs',
-    category: 'Operations & Desk',
+    category: 'Desk & Docs',
     gradient: 'from-sky-500 to-indigo-600',
     icon: <FileSignature className="w-7 h-7 text-white" />,
   },
@@ -304,7 +316,7 @@ const APP_TILES: AppTile[] = [
     name: 'Planning',
     subtitle: 'Tasks & Feature Plans',
     path: '/app/planning',
-    category: 'Operations & Desk',
+    category: 'Projects & Planning',
     gradient: 'from-teal-500 to-cyan-600',
     icon: <CalendarRange className="w-7 h-7 text-white" />,
   },
@@ -313,7 +325,7 @@ const APP_TILES: AppTile[] = [
     name: 'Analytics',
     subtitle: 'App-Wide Insights',
     path: '/app/analytics',
-    category: 'HR & Workspace',
+    category: 'Desk & Docs',
     gradient: 'from-blue-600 to-violet-700',
     icon: <BarChart3 className="w-7 h-7 text-white" />,
   },
@@ -322,7 +334,7 @@ const APP_TILES: AppTile[] = [
     name: 'Settings',
     subtitle: 'Profile & Preferences',
     path: '/app/profile',
-    category: 'HR & Workspace',
+    category: 'AI & Workspace',
     gradient: 'from-slate-600 to-slate-800',
     icon: <Settings className="w-7 h-7 text-white" />,
   },
@@ -336,10 +348,11 @@ export const AppsLauncherPage: React.FC = () => {
   const [organizeMode, setOrganizeMode] = useState(false);
   const [appState, setAppState] = useState<Record<string, boolean>>({});
   const [busyApp, setBusyApp] = useState<string | null>(null);
-  const [dragInfo, setDragInfo] = useState<{ appId: string; from: 'home' | 'library' } | null>(null);
-  const [overZone, setOverZone] = useState<'home' | 'library' | null>(null);
+  const [dragInfo, setDragInfo] = useState<{ appId: string; from: 'home' | AppCategory } | null>(null);
+  const [overZone, setOverZone] = useState<'home' | 'library' | AppCategory | null>(null);
 
   const storageKey = `arsp_apps_home_${currentUser?.id || 'default'}`;
+  const shellStorageKey = `arsp_apps_shells_${currentUser?.id || 'default'}`;
   const [homeIds, setHomeIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -351,11 +364,28 @@ export const AppsLauncherPage: React.FC = () => {
     return DEFAULT_HOME_IDS;
   });
 
+  const [shellOverrides, setShellOverrides] = useState<Record<string, AppCategory | null>>(() => {
+    try {
+      const saved = localStorage.getItem(shellStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {}
+    return {};
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(homeIds));
     } catch {}
   }, [homeIds, storageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(shellStorageKey, JSON.stringify(shellOverrides));
+    } catch {}
+  }, [shellOverrides, shellStorageKey]);
 
   const isAdmin = ['Platform Admin', 'Organization Admin'].includes(currentUser?.role || '');
 
@@ -418,7 +448,14 @@ export const AppsLauncherPage: React.FC = () => {
     [homeIds, visibleApps]
   );
 
-  const pinToHome = (appId: string, targetIndex?: number) => {
+  const getEffectiveCategory = (app: AppTile): AppCategory | null => {
+    if (Object.prototype.hasOwnProperty.call(shellOverrides, app.id)) {
+      return shellOverrides[app.id];
+    }
+    return app.category;
+  };
+
+  const pinToHome = (appId: string, targetIndex?: number, removeFromShell = false) => {
     setHomeIds((prev) => {
       const filtered = prev.filter((id) => id !== appId);
       if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex <= filtered.length) {
@@ -427,10 +464,32 @@ export const AppsLauncherPage: React.FC = () => {
       }
       return [...filtered, appId];
     });
+    if (removeFromShell) {
+      setShellOverrides((prev) => ({ ...prev, [appId]: null }));
+    }
   };
 
-  const removeFromHome = (appId: string) => {
+  const removeFromHome = (appId: string, targetCategory?: AppCategory) => {
     setHomeIds((prev) => prev.filter((id) => id !== appId));
+    setShellOverrides((prev) => {
+      const next = { ...prev };
+      if (targetCategory) {
+        next[appId] = targetCategory;
+      } else {
+        delete next[appId];
+      }
+      return next;
+    });
+  };
+
+  const moveToShell = (appId: string, targetCategory: AppCategory) => {
+    setHomeIds((prev) => prev.filter((id) => id !== appId));
+    setShellOverrides((prev) => ({ ...prev, [appId]: targetCategory }));
+  };
+
+  const resetLayout = () => {
+    setHomeIds(DEFAULT_HOME_IDS);
+    setShellOverrides({});
   };
 
   const handleDropOnHome = (e: React.DragEvent, targetIndex?: number) => {
@@ -438,7 +497,18 @@ export const AppsLauncherPage: React.FC = () => {
     e.stopPropagation();
     const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
     if (droppedId) {
-      pinToHome(droppedId, targetIndex);
+      pinToHome(droppedId, targetIndex, dragInfo?.from !== 'home');
+    }
+    setDragInfo(null);
+    setOverZone(null);
+  };
+
+  const handleDropOnShell = (e: React.DragEvent, category: AppCategory) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
+    if (droppedId) {
+      moveToShell(droppedId, category);
     }
     setDragInfo(null);
     setOverZone(null);
@@ -446,16 +516,37 @@ export const AppsLauncherPage: React.FC = () => {
 
   const handleDropOnLibrary = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
-    if (droppedId && dragInfo?.from === 'home') {
-      removeFromHome(droppedId);
+    if (droppedId) {
+      if (dragInfo?.from === 'home') {
+        removeFromHome(droppedId);
+      } else if (dragInfo?.from) {
+        // Dragged out of a shell onto open library area -> move out onto Home Screen
+        pinToHome(droppedId, undefined, true);
+      }
+    }
+    setDragInfo(null);
+    setOverZone(null);
+  };
+
+  const handleDropOutside = (e: React.DragEvent) => {
+    e.preventDefault();
+    const droppedId = e.dataTransfer.getData('text/plain') || dragInfo?.appId;
+    if (droppedId && dragInfo?.from && dragInfo.from !== 'home') {
+      // Dragged out of a shell onto the outer canvas -> move out onto Home Screen
+      pinToHome(droppedId, undefined, true);
     }
     setDragInfo(null);
     setOverZone(null);
   };
 
   return (
-    <div className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-gradient-to-br from-[#0f294a] via-[#1b4b7a] to-[#0d192e] text-white">
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDropOutside}
+      className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-gradient-to-br from-[#0f294a] via-[#1b4b7a] to-[#0d192e] text-white"
+    >
       {/* Subtle iOS ambient wallpaper glow */}
       <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl" />
@@ -489,6 +580,15 @@ export const AppsLauncherPage: React.FC = () => {
             >
               {organizeMode ? 'Done' : 'Organize Home'}
             </button>
+            {organizeMode && (
+              <button
+                type="button"
+                onClick={resetLayout}
+                className="px-4 py-2 rounded-full text-xs font-semibold border border-white/25 bg-white/15 text-white hover:bg-white/25 backdrop-blur-xl transition-all"
+              >
+                Reset Layout
+              </button>
+            )}
             {isAdmin && (
               <button
                 type="button"
@@ -601,11 +701,31 @@ export const AppsLauncherPage: React.FC = () => {
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {CATEGORIES.map((category) => {
-              const catApps = visibleApps.filter((a) => a.category === category);
-              if (catApps.length === 0) return null;
+              const catApps = visibleApps.filter((a) => getEffectiveCategory(a) === category);
+              if (catApps.length === 0 && !dragInfo) return null;
+              const isOverShell = overZone === category;
               return (
-                <div key={category} className="flex flex-col items-center gap-2.5">
-                  <div className="w-full rounded-[28px] border border-white/25 bg-white/15 backdrop-blur-2xl p-4 shadow-xl">
+                <div
+                  key={category}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (dragInfo) setOverZone(category);
+                  }}
+                  onDragLeave={(e) => {
+                    e.stopPropagation();
+                    setOverZone((z) => (z === category ? null : z));
+                  }}
+                  onDrop={(e) => handleDropOnShell(e, category)}
+                  className="flex flex-col items-center gap-2.5"
+                >
+                  <div
+                    className={`w-full rounded-[28px] border backdrop-blur-2xl p-4 shadow-xl transition-all ${
+                      isOverShell
+                        ? 'border-cyan-300 bg-white/25 ring-2 ring-cyan-300/50'
+                        : 'border-white/25 bg-white/15'
+                    }`}
+                  >
                     <div className="grid grid-cols-2 gap-3.5">
                       {catApps.map((app) => {
                         const enabled = isAppEnabled(app.id);
@@ -617,7 +737,7 @@ export const AppsLauncherPage: React.FC = () => {
                             draggable={!manageMode}
                             onDragStart={(e) => {
                               e.dataTransfer.setData('text/plain', app.id);
-                              setDragInfo({ appId: app.id, from: 'library' });
+                              setDragInfo({ appId: app.id, from: category });
                             }}
                             onDragEnd={() => {
                               setDragInfo(null);
@@ -630,8 +750,8 @@ export const AppsLauncherPage: React.FC = () => {
                             {organizeMode && !inHome && (
                               <button
                                 type="button"
-                                onClick={() => pinToHome(app.id)}
-                                aria-label={`Add ${app.name} to Home`}
+                                onClick={() => pinToHome(app.id, undefined, true)}
+                                aria-label={`Move ${app.name} out to Home`}
                                 className="absolute -top-1.5 right-1 z-20 w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center shadow hover:bg-cyan-400"
                               >
                                 <Plus className="w-3 h-3" />
