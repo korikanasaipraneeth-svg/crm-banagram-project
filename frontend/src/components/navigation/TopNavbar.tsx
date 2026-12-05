@@ -84,6 +84,81 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
     openNotification,
   } = useUniversalNotifications();
 
+  // Auto-trigger notifications for Today's due To-Do tasks and Calendar activities
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const dedupKey = `arsp_today_due_notified_${currentUser.id}_${todayStr}`;
+    let alreadyNotified: string[] = [];
+    try {
+      const saved = localStorage.getItem(dedupKey);
+      if (saved) alreadyNotified = JSON.parse(saved);
+    } catch {}
+
+    const checkDueToday = async () => {
+      try {
+        const [tRes, aRes] = await Promise.all([
+          fetch('/api/v1/tasks', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+          fetch('/api/v1/activities', { headers: authApi.getAuthHeaders() }).then((r) => r.json()).catch(() => ({ data: [] })),
+        ]);
+        const tasks = Array.isArray(tRes?.data) ? tRes.data : [];
+        const activities = Array.isArray(aRes?.data) ? aRes.data : [];
+        const newlyTriggered: string[] = [];
+
+        for (const t of tasks) {
+          const due = String(t.dueDate || t.due_date || '').slice(0, 10);
+          const done = ['completed', 'done', 'cancelled'].includes(String(t.status || '').toLowerCase());
+          const key = `task:${t.id}`;
+          if (due === todayStr && !done && !alreadyNotified.includes(key)) {
+            newlyTriggered.push(key);
+            await fetch('/api/v1/notifications', {
+              method: 'POST',
+              headers: authApi.getAuthHeaders(),
+              body: JSON.stringify({
+                title: `To-Do Due Today: ${t.title}`,
+                message: `Your To-Do task "${t.title}" is scheduled for today (${todayStr}).`,
+                type: 'TASK_DUE_TODAY',
+                entityType: 'task',
+                entityId: t.id,
+                actionUrl: '/app/todo',
+              }),
+            }).catch(() => {});
+          }
+        }
+
+        for (const a of activities) {
+          const due = String(a.dueDate || a.due_date || '').slice(0, 10);
+          const done = ['done', 'completed', 'cancelled'].includes(String(a.status || '').toLowerCase());
+          const key = `act:${a.id}`;
+          if (due === todayStr && !done && !alreadyNotified.includes(key)) {
+            newlyTriggered.push(key);
+            await fetch('/api/v1/notifications', {
+              method: 'POST',
+              headers: authApi.getAuthHeaders(),
+              body: JSON.stringify({
+                title: `Calendar Reminder Today: ${a.summary}`,
+                message: `Scheduled today (${todayStr}): ${a.summary}`,
+                type: 'CALENDAR_DUE_TODAY',
+                entityType: 'activity',
+                entityId: a.id,
+                actionUrl: '/app/calendar',
+              }),
+            }).catch(() => {});
+          }
+        }
+
+        if (newlyTriggered.length > 0) {
+          try {
+            localStorage.setItem(dedupKey, JSON.stringify([...alreadyNotified, ...newlyTriggered]));
+          } catch {}
+          appToast.info(`${newlyTriggered.length} reminder(s) scheduled for today triggered in Notifications.`);
+        }
+      } catch {}
+    };
+
+    checkDueToday();
+  }, [currentUser?.id]);
+
   return (
     <header className="sticky top-0 z-30 h-14 sm:h-16 border-b border-slate-200/80 dark:border-border-dark bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 flex items-center justify-between transition-all select-none">
       <div className="flex items-center flex-1 min-w-0 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg mr-2 sm:mr-3">

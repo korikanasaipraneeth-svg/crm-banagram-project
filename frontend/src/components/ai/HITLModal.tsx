@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HITLApproval } from '../../types/ai';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../services/authApi';
 import { crmStorage } from '../../services/crmStorage';
 import { ShieldCheck, CheckCircle2, XCircle, Edit3, X, AlertTriangle } from 'lucide-react';
 import { Button } from '../common/Button';
@@ -33,8 +34,16 @@ export const HITLModal: React.FC<HITLModalProps> = ({
 
   if (!isOpen || !approval) return null;
 
-  const handleDecision = (choice: 'APPROVED' | 'REJECTED' | 'MODIFIED') => {
+  const handleDecision = async (choice: 'APPROVED' | 'REJECTED' | 'MODIFIED') => {
     if (!currentUser) return;
+    const action = choice === 'REJECTED' ? 'reject' : 'approve';
+    try {
+      await fetch(`/api/v1/approvals/${encodeURIComponent(approval.id)}/${action}`, {
+        method: 'POST',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({ notes: reviewNotes }),
+      });
+    } catch {}
     crmStorage.resolveHITLApproval(approval.id, choice, currentUser, reviewNotes);
     onResolved();
     onClose();

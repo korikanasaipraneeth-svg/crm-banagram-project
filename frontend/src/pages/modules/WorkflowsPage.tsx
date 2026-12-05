@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { GitBranch, Play, Zap, Shield, Plus, RefreshCw, History, RotateCcw, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { appToast } from '../../context/ToastContext';
+import { useCRMEventListener } from '../../services/realtimeClient';
 import { automationApi } from '../../services/phase3cApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -48,7 +49,7 @@ export const WorkflowsPage: React.FC = () => {
   const [requiresApproval, setRequiresApproval] = useState(false);
   const [sweeping, setSweeping] = useState(false);
 
-  const canManage = ['Platform Admin', 'Org Admin', 'Regional Manager', 'Department Head', 'Sales Manager', 'Team Lead'].includes(currentUser?.role || '');
+  const canManage = ['Platform Admin', 'Organization Admin', 'Org Admin', 'Regional Manager', 'Department Head', 'Sales Manager', 'Team Lead'].includes(currentUser?.role || '');
 
   const loadAll = async () => {
     setLoading(true);
@@ -71,6 +72,10 @@ export const WorkflowsPage: React.FC = () => {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useCRMEventListener(['LEAD_CREATED', 'LEAD_UPDATED', 'DEAL_STAGE_CHANGED', 'ACTIVITY_CREATED', 'APPROVAL_ACTIONED', '*'], () => {
+    loadAll();
+  });
 
   const handleCreateRule = async (e: React.FormEvent) => {
     e.preventDefault();

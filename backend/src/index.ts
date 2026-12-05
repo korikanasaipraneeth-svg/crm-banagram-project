@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import cors from 'cors';
 import helmet from 'helmet';
 import { getDbStatus, pool, isDbOnline, setDbQueryListener, withTenantTransaction } from './db/client.js';
+import { ensureLatestModuleSchemas } from './db/migrator.js';
 import { logger } from './logging/logger.js';
 import { ALERT_RULES } from './observability/alerts.js';
 import { env, validateEnv } from './config/env.js';
@@ -37,6 +38,7 @@ import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
 import { marketingRouter } from './marketing/marketingRoutes.js';
 import { marketingEventEmitter } from './marketing/marketingService.js';
 import { operationsRouter } from './operations/operationsRoutes.js';
+import { operationsEventEmitter } from './operations/operationsService.js';
 import { AutomationService } from './automation/automationService.js';
 import { customFieldRouter } from './customFields/customFieldRoutes.js';
 import { savedViewsRouter } from './customFields/savedViewsRoutes.js';
@@ -102,6 +104,7 @@ registerRoleEmitter('regional', regionalEventEmitter);
 registerRoleEmitter('orgadmin', orgAdminEventEmitter);
 registerRoleEmitter('platform', platformEventEmitter);
 registerRoleEmitter('marketing', marketingEventEmitter);
+registerRoleEmitter('operations', operationsEventEmitter);
 
 // Connect database query instrumentation to ObservabilityService (O7)
 setDbQueryListener((durationMs, snippet) => {
@@ -198,6 +201,20 @@ const envAllowedOrigins = process.env.ALLOWED_ORIGINS
   : [];
 
 const allowedOrigins = new Set([...defaultAllowedOrigins, ...envAllowedOrigins]);
+
+let schemaEnsurePromise: Promise<void> | null = null;
+app.use(async (_req: Request, _res: Response, next) => {
+  if (process.env.NODE_ENV !== 'test' && isDbOnline()) {
+    if (!schemaEnsurePromise) {
+      schemaEnsurePromise = ensureLatestModuleSchemas(pool).catch((err) => {
+        console.warn('[MIGRATOR] Cold-start schema ensure warning:', err?.message || err);
+        schemaEnsurePromise = null;
+      });
+    }
+    await schemaEnsurePromise;
+  }
+  next();
+});
 
 app.use(
   cors({
@@ -4051,6 +4068,7 @@ if (process.env.NODE_ENV !== 'test') {
   }
 
   DynamicService.initSchema().catch(console.error);
+  ensureLatestModuleSchemas(pool).catch(console.error);
   initRevocationsFromDb().catch(console.error);
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[SERVER] TENANTHRX CRM Backend API server listening on http://0.0.0.0:${PORT}`);

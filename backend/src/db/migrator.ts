@@ -104,6 +104,33 @@ export async function runMigrationsUp(
   return { applied, skipped };
 }
 
+/**
+ * Ensures all recent module tables (024-032) and users.phone exist on any connected PostgreSQL DB,
+ * even on serverless cold starts where CLI migrate was not run manually.
+ */
+export async function ensureLatestModuleSchemas(pool: pg.Pool): Promise<void> {
+  try {
+    await runMigrationsUp(pool);
+    return;
+  } catch (err: any) {
+    console.warn('[MIGRATOR] Full runMigrationsUp skipped/warn:', err?.message || err);
+  }
+
+  // Fallback: apply 024-032 migrations individually if earlier 001-023 tables were provisioned outside schema_migrations
+  const recentPrefixes = ['024_', '025_', '026_', '027_', '028_', '029_', '030_', '031_', '032_'];
+  const migrations = listUpMigrations().filter((m) =>
+    recentPrefixes.some((p) => m.name.startsWith(p))
+  );
+  for (const mig of migrations) {
+    try {
+      const sql = fs.readFileSync(mig.filePath, 'utf8');
+      await pool.query(sql);
+    } catch (e: any) {
+      console.warn(`[MIGRATOR] Idempotent ensure warning for ${mig.name}:`, e?.message || e);
+    }
+  }
+}
+
 export async function runMigrationDown(
   pool: pg.Pool,
   migrationsDir: string = MIGRATIONS_DIR

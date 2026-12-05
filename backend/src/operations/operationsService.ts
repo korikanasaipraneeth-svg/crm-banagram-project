@@ -1,5 +1,9 @@
+import { EventEmitter } from 'events';
 import { pool, requireDbOnline } from '../db/client.js';
 import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
+
+export const operationsEventEmitter = new EventEmitter();
+operationsEventEmitter.setMaxListeners(100);
 
 export class OperationsService {
   private static assertInternalUser(user: SecurityUserContext) {
@@ -181,6 +185,190 @@ export class OperationsService {
         tasks: taskRes.rows[0],
         products: prodRes.rows[0],
       };
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async listSubscriptions(user: SecurityUserContext) {
+    this.assertInternalUser(user);
+    requireDbOnline('operations.listSubscriptions');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const res = await client.query(
+        `SELECT * FROM subscriptions WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 200`,
+        [user.tenantId]
+      );
+      return res.rows;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async createSubscription(
+    user: SecurityUserContext,
+    input: { customerId?: string; customerName: string; planName: string; billingCycle?: string; amount: number; nextBillingDate?: string }
+  ) {
+    this.assertInternalUser(user);
+    if (!input.customerName?.trim() || !input.planName?.trim()) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'customerName and planName are required.' };
+    }
+    const amount = Number(input.amount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'amount must be a valid non-negative number.' };
+    }
+    const cycle = ['MONTHLY', 'QUARTERLY', 'ANNUAL'].includes(String(input.billingCycle || '').toUpperCase())
+      ? String(input.billingCycle).toUpperCase()
+      : 'MONTHLY';
+    requireDbOnline('operations.createSubscription');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const id = `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const nextDate = input.nextBillingDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      const res = await client.query(
+        `INSERT INTO subscriptions (
+          id, tenant_id, customer_id, customer_name, plan_name, billing_cycle, amount, status, next_billing_date, created_by
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,'ACTIVE',$8,$9) RETURNING *`,
+        [id, user.tenantId, input.customerId || null, input.customerName.trim(), input.planName.trim(), cycle, amount, nextDate, user.name]
+      );
+      const row = res.rows[0];
+      operationsEventEmitter.emit('update', { type: 'SUBSCRIPTION_UPDATED', organizationId: user.tenantId, subscription: row });
+      return row;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async updateSubscriptionStatus(user: SecurityUserContext, id: string, status: string) {
+    this.assertInternalUser(user);
+    const normalized = String(status || '').trim().toUpperCase();
+    if (!['ACTIVE', 'PAUSED', 'CANCELLED', 'RENEWED'].includes(normalized)) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid subscription status.' };
+    }
+    requireDbOnline('operations.updateSubscriptionStatus');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const nextStatus = normalized === 'RENEWED' ? 'ACTIVE' : normalized;
+      const res = await client.query(
+        `UPDATE subscriptions
+         SET status = $1,
+             next_billing_date = CASE WHEN $2 = 'RENEWED' THEN (next_billing_date + INTERVAL '30 days')::date ELSE next_billing_date END,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $3 AND tenant_id = $4 RETURNING *`,
+        [nextStatus, normalized, id, user.tenantId]
+      );
+      if (res.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Subscription not found.' };
+      const row = res.rows[0];
+      operationsEventEmitter.emit('update', { type: 'SUBSCRIPTION_UPDATED', organizationId: user.tenantId, subscription: row });
+      return row;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async listOrgRooms(user: SecurityUserContext) {
+    this.assertInternalUser(user);
+    requireDbOnline('operations.listOrgRooms');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      let res = await client.query(
+        `SELECT * FROM org_chat_rooms WHERE tenant_id = $1 ORDER BY created_at ASC LIMIT 100`,
+        [user.tenantId]
+      );
+      if (res.rows.length === 0) {
+        await client.query(
+          `INSERT INTO org_chat_rooms (id, tenant_id, name, room_type, members, created_by)
+           VALUES ($1, $2, '#general', 'CHANNEL', $3::jsonb, $4),
+                  ($5, $2, '#org-updates', 'CHANNEL', $3::jsonb, $4)
+           ON CONFLICT (id) DO NOTHING`,
+          [`room-gen-${user.tenantId}`, user.tenantId, JSON.stringify([user.name]), user.name, `room-upd-${user.tenantId}`]
+        );
+        res = await client.query(
+          `SELECT * FROM org_chat_rooms WHERE tenant_id = $1 ORDER BY created_at ASC LIMIT 100`,
+          [user.tenantId]
+        );
+      }
+      return res.rows;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async createOrgRoom(user: SecurityUserContext, input: { name: string; roomType?: string; members?: string[] }) {
+    this.assertInternalUser(user);
+    if (!input.name?.trim()) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Room name is required.' };
+    }
+    requireDbOnline('operations.createOrgRoom');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const id = `room-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const roomType = input.roomType === 'DIRECT' ? 'DIRECT' : 'CHANNEL';
+      const members = Array.from(new Set([user.name, ...(Array.isArray(input.members) ? input.members : [])]));
+      const res = await client.query(
+        `INSERT INTO org_chat_rooms (id, tenant_id, name, room_type, members, created_by)
+         VALUES ($1,$2,$3,$4,$5::jsonb,$6) RETURNING *`,
+        [id, user.tenantId, input.name.trim(), roomType, JSON.stringify(members), user.name]
+      );
+      const row = res.rows[0];
+      operationsEventEmitter.emit('update', { type: 'ORG_CHAT_ROOM_CREATED', organizationId: user.tenantId, room: row });
+      return row;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async listOrgRoomMessages(user: SecurityUserContext, roomId: string) {
+    this.assertInternalUser(user);
+    requireDbOnline('operations.listOrgRoomMessages');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const res = await client.query(
+        `SELECT * FROM org_chat_messages WHERE tenant_id = $1 AND room_id = $2 ORDER BY created_at ASC LIMIT 200`,
+        [user.tenantId, roomId]
+      );
+      return res.rows;
+    } finally {
+      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+      client.release();
+    }
+  }
+
+  static async postOrgRoomMessage(user: SecurityUserContext, roomId: string, body: string) {
+    this.assertInternalUser(user);
+    if (!body?.trim()) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Message body is required.' };
+    }
+    requireDbOnline('operations.postOrgRoomMessage');
+    const client = await pool.connect();
+    try {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const id = `omsg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const res = await client.query(
+        `INSERT INTO org_chat_messages (id, tenant_id, room_id, sender_id, sender_name, body)
+         VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+        [id, user.tenantId, roomId, user.id, user.name, body.trim()]
+      );
+      const row = res.rows[0];
+      operationsEventEmitter.emit('update', {
+        type: 'ORG_CHAT_MESSAGE_CREATED',
+        organizationId: user.tenantId,
+        roomId,
+        message: row,
+      });
+      return row;
     } finally {
       await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
       client.release();

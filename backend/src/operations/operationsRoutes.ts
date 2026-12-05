@@ -82,3 +82,73 @@ operationsRouter.get('/analytics', async (req: Request, res: Response) => {
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }
 });
+
+operationsRouter.get('/subscriptions', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.listSubscriptions(user);
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.post('/subscriptions', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.createSubscription(user, req.body || {});
+    res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.patch('/subscriptions/:id', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.updateSubscriptionStatus(user, String(req.params.id), String(req.body?.status || 'ACTIVE'));
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.get('/org-rooms', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.listOrgRooms(user);
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.post('/org-rooms', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.createOrgRoom(user, req.body || {});
+    res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.get('/org-rooms/:id/messages', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.listOrgRoomMessages(user, String(req.params.id));
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});
+
+operationsRouter.post('/org-rooms/:id/messages', async (req: Request, res: Response) => {
+  const user = getUser(req, res); if (!user) return;
+  try {
+    const data = await OperationsService.postOrgRoomMessage(user, String(req.params.id), String(req.body?.body || ''));
+    res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
+  }
+});

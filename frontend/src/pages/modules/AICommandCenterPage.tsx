@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authApi } from '../../services/authApi';
 import { appToast } from '../../context/ToastContext';
+import { useCRMEventListener } from '../../services/realtimeClient';
 import { AIInsightCard } from '../../components/cards/AIInsightCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -53,6 +54,13 @@ export const AICommandCenterPage: React.FC = () => {
   useEffect(() => {
     loadCommandData();
   }, [loadCommandData]);
+
+  useCRMEventListener(
+    ['LEAD_CREATED', 'LEAD_UPDATED', 'DEAL_CREATED', 'DEAL_STAGE_CHANGED', 'TICKET_CREATED', 'APPROVAL_ACTIONED', 'APPROVAL_REQUESTED'],
+    () => {
+      loadCommandData();
+    }
+  );
 
   const handleAskAi = async (e: React.FormEvent) => {
     e.preventDefault();
