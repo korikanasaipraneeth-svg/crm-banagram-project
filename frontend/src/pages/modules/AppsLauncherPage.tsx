@@ -816,7 +816,7 @@ export const AppsLauncherPage: React.FC = () => {
                       </span>
                     )}
                     <div
-                      className={`relative overflow-hidden w-14 h-14 rounded-[15px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                      className={`relative overflow-hidden w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
                     >
                       <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
                       <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
@@ -846,54 +846,28 @@ export const AppsLauncherPage: React.FC = () => {
             overZone === 'library' ? 'ring-2 ring-rose-300/60 bg-rose-500/10 p-2 -m-2' : ''
           }`}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {CATEGORIES.map((category) => {
-              const catApps = visibleApps.filter((a) => getEffectiveCategory(a) === category);
-              if (catApps.length === 0 && !dragInfo) return null;
-              const isOverShell = overZone === category;
+          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-x-5 gap-y-7 sm:gap-x-8 sm:gap-y-8 py-2">
+            {visibleApps.map((app) => {
+              const category = getEffectiveCategory(app);
+              const enabled = isAppEnabled(app.id);
+              const locked = app.id === 'crm' || app.id === 'settings';
+              const inHome = homeIds.includes(app.id);
               return (
                 <div
-                  key={category}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (dragInfo) setOverZone(category);
+                  key={app.id}
+                  draggable={!manageMode}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/plain', app.id);
+                    setDragInfo({ appId: app.id, from: category || app.category });
                   }}
-                  onDragLeave={(e) => {
-                    e.stopPropagation();
-                    setOverZone((z) => (z === category ? null : z));
+                  onDragEnd={() => {
+                    setDragInfo(null);
+                    setOverZone(null);
                   }}
-                  onDrop={(e) => handleDropOnShell(e, category)}
-                  className="flex flex-col items-center gap-2.5"
+                  className={`relative group flex flex-col items-center gap-1.5 text-center ${
+                    !manageMode ? 'cursor-grab active:cursor-grabbing' : ''
+                  } ${!enabled ? 'opacity-45' : ''}`}
                 >
-                  <div
-                    className={`w-full rounded-[28px] border backdrop-blur-2xl p-4 shadow-xl transition-all ${
-                      isOverShell
-                        ? 'border-cyan-300 bg-white/25 ring-2 ring-cyan-300/50'
-                        : 'border-white/25 bg-white/15'
-                    }`}
-                  >
-                    <div className="grid grid-cols-2 gap-3.5">
-                      {catApps.map((app) => {
-                        const enabled = isAppEnabled(app.id);
-                        const locked = app.id === 'crm' || app.id === 'settings';
-                        const inHome = homeIds.includes(app.id);
-                        return (
-                          <div
-                            key={app.id}
-                            draggable={!manageMode}
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData('text/plain', app.id);
-                              setDragInfo({ appId: app.id, from: category });
-                            }}
-                            onDragEnd={() => {
-                              setDragInfo(null);
-                              setOverZone(null);
-                            }}
-                            className={`relative group flex flex-col items-center gap-1.5 text-center ${
-                              !manageMode ? 'cursor-grab active:cursor-grabbing' : ''
-                            } ${!enabled ? 'opacity-45' : ''}`}
-                          >
                             {organizeMode && !inHome && (
                               <button
                                 type="button"
@@ -922,7 +896,7 @@ export const AppsLauncherPage: React.FC = () => {
                                 </span>
                               )}
                               <div
-                                className={`relative overflow-hidden w-14 h-14 rounded-[15px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                                className={`relative overflow-hidden w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-md shadow-black/35 ring-1 ring-inset ring-white/25 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
                               >
                                 <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
                                 <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
@@ -946,14 +920,6 @@ export const AppsLauncherPage: React.FC = () => {
                                 {locked ? 'Core' : enabled ? 'Active' : 'Disabled'}
                               </span>
                             )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-white/90 tracking-tight">
-                    {category}
-                  </span>
                 </div>
               );
             })}
