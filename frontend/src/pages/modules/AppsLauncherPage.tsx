@@ -775,7 +775,7 @@ export const AppsLauncherPage: React.FC = () => {
               Drag any app icon from the App Library below to pin it to Home.
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-4">
+            <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-4">
               {homeApps.map((app, index) => (
                 <div
                   key={`home-${app.id}`}
@@ -846,7 +846,7 @@ export const AppsLauncherPage: React.FC = () => {
             overZone === 'library' ? 'ring-2 ring-rose-300/60 bg-rose-500/10 p-2 -m-2' : ''
           }`}
         >
-          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-x-5 gap-y-7 sm:gap-x-8 sm:gap-y-8 py-2">
+          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-x-5 gap-y-7 sm:gap-x-8 sm:gap-y-8 py-2">
             {visibleApps.map((app) => {
               const category = getEffectiveCategory(app);
               const enabled = isAppEnabled(app.id);
