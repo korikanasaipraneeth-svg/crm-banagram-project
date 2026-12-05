@@ -426,7 +426,7 @@ export const Customer360WorkspacePage: React.FC = () => {
               {health.status}
             </div>
           </div>
-          <div className="text-[10px] text-slate-400">View 5 telemetries &rarr;</div>
+          <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">View 5 telemetries &rarr;</div>
         </div>
 
         {/* KPI 2: Contract ARR */}
@@ -456,7 +456,7 @@ export const Customer360WorkspacePage: React.FC = () => {
         >
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[11px] font-medium">
             <span>Subscriptions</span>
-            <Layers className="w-3.5 h-3.5 text-blue-500" />
+            <Layers className="w-3.5 h-3.5 text-violet-500" />
           </div>
           <div>
             <div className="text-xl font-black text-slate-900 dark:text-white">
@@ -466,7 +466,7 @@ export const Customer360WorkspacePage: React.FC = () => {
               {products.length} Products owned
             </div>
           </div>
-          <div className="text-[10px] text-blue-500 font-semibold">Plans & Seats &rarr;</div>
+          <div className="text-[10px] text-violet-600 dark:text-violet-400 font-semibold">Plans &amp; Seats &rarr;</div>
         </div>
 
         {/* KPI 4: Support Issues */}

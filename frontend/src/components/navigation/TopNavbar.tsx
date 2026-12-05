@@ -207,12 +207,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         <button
           id="global-search-trigger"
           onClick={onOpenNLQuery}
-          className="w-full h-9 sm:h-9.5 md:h-10 flex items-center justify-between px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs min-w-0"
+          className="w-full h-9 sm:h-9.5 md:h-10 flex items-center justify-between px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs min-w-0 overflow-hidden"
           title="Search CRM or ask Natural Language query (Press ⌘K or Ctrl+K)"
           aria-label="Search CRM records (Press ⌘K or Ctrl+K)"
           aria-haspopup="dialog"
         >
-          <div className="flex items-center gap-2 truncate">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <Search className="w-4 h-4 text-slate-400 group-hover:text-brand-blue dark:group-hover:text-cyan-400 transition-colors shrink-0" />
             <span className="truncate font-medium text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
               Search CRM or ask AI...

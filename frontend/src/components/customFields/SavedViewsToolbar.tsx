@@ -284,9 +284,13 @@ export const SavedViewsToolbar: React.FC<SavedViewsToolbarProps> = ({
                 onClick={() => {
                   setFilters([]);
                   setActiveViewId('');
+                  setViewName('');
+                  setFilterLogic('AND');
+                  setBuilderOpen(false);
                   onApplyResults(null);
+                  appToast.info('Pipeline filters reset.');
                 }}
-                className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                className="px-2.5 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Reset
               </button>

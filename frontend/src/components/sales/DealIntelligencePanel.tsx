@@ -230,7 +230,7 @@ export const DealIntelligencePanel: React.FC<DealIntelligencePanelProps> = ({ de
                       type="button"
                       onClick={() => handleDecision(act.id, 'DISMISS')}
                       disabled={loading !== null}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 transition-colors"
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       Dismiss

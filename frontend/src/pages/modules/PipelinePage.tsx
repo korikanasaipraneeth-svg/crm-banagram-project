@@ -238,7 +238,11 @@ export const PipelinePage: React.FC = () => {
         onApplyResults={(rows, viewName) => {
           if (!rows) {
             setSavedViewNote(null);
-            loadBoard();
+            if (search) {
+              setSearch('');
+            } else {
+              loadBoard();
+            }
             return;
           }
           const matchedIds = new Set(rows.map((r: any) => r.id));
