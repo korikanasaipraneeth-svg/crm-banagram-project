@@ -612,11 +612,13 @@ export const AppsLauncherPage: React.FC = () => {
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropOutside}
-      className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-gradient-to-br from-[#0f294a] via-[#1b4b7a] to-[#0d192e] text-white"
+      className="min-h-full relative overflow-hidden flex flex-col items-center py-8 px-4 sm:px-6 bg-[#060b19] text-white"
     >
-      {/* Subtle iOS ambient wallpaper glow */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl" />
+      {/* Optical / Iridescent Oil-Slick Aurora Background */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.22),transparent_55%),radial-gradient(ellipse_at_top_right,rgba(168,85,247,0.20),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.24),transparent_55%)]" />
+      <div className="pointer-events-none absolute -top-32 -left-24 w-[30rem] h-[30rem] rounded-full bg-cyan-400/20 blur-[110px]" />
+      <div className="pointer-events-none absolute top-1/3 right-[-6rem] w-[28rem] h-[28rem] rounded-full bg-fuchsia-500/15 blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-28 left-1/3 w-[32rem] h-[32rem] rounded-full bg-indigo-500/25 blur-[120px]" />
 
       <div className="relative z-10 w-full max-w-6xl space-y-6">
         {/* Flagship Workspace Pulse Header */}
@@ -814,9 +816,12 @@ export const AppsLauncherPage: React.FC = () => {
                       </span>
                     )}
                     <div
-                      className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/35 ring-1 ring-inset ring-white/30 group-hover:-translate-y-1 group-hover:scale-105 transition-all duration-150`}
+                      className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
                     >
-                      {app.icon}
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
+                      <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
+                        {app.icon}
+                      </div>
                     </div>
                     <span className="text-[11px] leading-tight font-semibold text-white/95 line-clamp-2 max-w-[80px]">
                       {app.name}
@@ -917,9 +922,12 @@ export const AppsLauncherPage: React.FC = () => {
                                 </span>
                               )}
                               <div
-                                className={`w-16 h-16 rounded-[18px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-lg shadow-black/30 ring-1 ring-inset ring-white/30 group-hover:-translate-y-0.5 group-hover:scale-105 transition-all duration-150`}
+                                className={`relative overflow-hidden w-16 h-16 rounded-[20px] bg-gradient-to-br ${app.gradient} flex items-center justify-center shadow-[0_10px_22px_-6px_rgba(0,0,0,0.6),0_4px_8px_-2px_rgba(0,0,0,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45),inset_0_-3px_6px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/30 group-hover:-translate-y-1.5 group-hover:scale-105 group-hover:shadow-[0_16px_28px_-6px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(0,0,0,0.35)] transition-all duration-200`}
                               >
-                                {app.icon}
+                                <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 via-white/10 to-transparent rounded-t-[19px]" />
+                                <div className="relative z-10 drop-shadow-[0_3px_5px_rgba(0,0,0,0.35)]">
+                                  {app.icon}
+                                </div>
                               </div>
                               <span className="text-[11px] leading-tight font-semibold text-white/95 line-clamp-2 max-w-[82px]">
                                 {app.name}
