@@ -545,7 +545,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
 
         {/* User Profile Pill & Sign-out */}
         <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200/80 dark:border-border-dark">
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/app/profile')}
+            title="View Profile"
+            className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+          >
             <img
               src={currentUser?.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
               alt={currentUser?.name}
@@ -559,7 +564,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
                 {currentUser?.email}
               </div>
             </div>
-          </div>
+          </button>
 
           <button
             type="button"
