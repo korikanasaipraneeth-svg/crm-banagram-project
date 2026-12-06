@@ -129,3 +129,25 @@ marketingRouter.post('/campaigns/:id/send', async (req: Request, res: Response) 
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }
 });
+
+export const whatsappWebhookRouter = Router();
+
+whatsappWebhookRouter.get('/', async (req: Request, res: Response) => {
+  const mode = typeof req.query['hub.mode'] === 'string' ? req.query['hub.mode'] : undefined;
+  const token = typeof req.query['hub.verify_token'] === 'string' ? req.query['hub.verify_token'] : undefined;
+  const challenge = typeof req.query['hub.challenge'] === 'string' ? req.query['hub.challenge'] : undefined;
+  const verified = await MarketingService.verifyMetaWebhookChallenge(mode, token, challenge);
+  if (verified) {
+    return res.status(200).send(verified);
+  }
+  return res.status(403).json({ success: false, message: 'Webhook verification failed' });
+});
+
+whatsappWebhookRouter.post('/', async (req: Request, res: Response) => {
+  try {
+    await MarketingService.processMetaWebhookPayload(req.body || {});
+    res.status(200).json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Webhook processing error' });
+  }
+});

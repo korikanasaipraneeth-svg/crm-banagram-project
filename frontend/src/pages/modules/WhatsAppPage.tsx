@@ -133,6 +133,9 @@ export const WhatsAppPage: React.FC = () => {
         cRes.json().catch(() => ({})),
         cfgRes.json().catch(() => ({})),
       ]);
+      if (!mRes.ok) {
+        appToast.error(mJson?.message || `Failed to load WhatsApp messages (HTTP ${mRes.status}).`);
+      }
       const rows: WhatsAppMessage[] = Array.isArray(mJson?.data) ? mJson.data : [];
       setMessages(rows);
       const custRows = Array.isArray(cJson?.data)
@@ -261,16 +264,31 @@ export const WhatsAppPage: React.FC = () => {
     setShowMobilePrompt(false);
   };
 
-  const openWaDirect = (phone: string, text: string) => {
+  const buildWaDirectUrl = (phone: string, text: string): string | null => {
     const digits = normalizePhone(phone);
-    if (!digits) return;
-    const url = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (!digits) return null;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  };
+
+  const openWaDirect = (phone: string, text: string, preOpenedTab?: Window | null) => {
+    const url = buildWaDirectUrl(phone, text);
+    if (!url) {
+      if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+      return false;
+    }
+    if (preOpenedTab && !preOpenedTab.closed) {
+      preOpenedTab.location.href = url;
+      return true;
+    }
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    return Boolean(opened);
   };
 
   const handleSendInThread = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeThread || !replyText.trim() || sending) return;
+    const useDirectWa = composerMode === 'OUTBOUND' && !waConfig?.configured;
+    const preOpenedTab = useDirectWa ? window.open('about:blank', '_blank') : null;
     setSending(true);
     try {
       if (composerMode === 'OUTBOUND') {
@@ -285,14 +303,25 @@ export const WhatsAppPage: React.FC = () => {
           }),
         });
         const json = await res.json().catch(() => ({}));
-        if (!res.ok || !json.success) throw new Error(json.message || 'Send failed.');
+        if (!res.ok || !json.success) {
+          if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+          throw new Error(json.message || 'Send failed.');
+        }
         if (json.data) {
           setMessages((prev) =>
             prev.some((m) => m.id === json.data.id) ? prev : [json.data, ...prev]
           );
         }
-        openWaDirect(activeThread.phone, replyText.trim());
-        appToast.success('Logged & opened in WhatsApp.');
+        if (waConfig?.configured) {
+          if (json.data?.metaDelivered) {
+            appToast.success('Delivered via Meta WhatsApp Cloud API.');
+          } else {
+            appToast.error(json.data?.metaError || 'Meta Cloud API delivery failed.');
+          }
+        } else {
+          const opened = openWaDirect(activeThread.phone, replyText.trim(), preOpenedTab);
+          appToast.success(opened ? 'Logged & opened in WhatsApp.' : 'Logged in CRM. Allow popups or click Open WhatsApp.');
+        }
       } else {
         const res = await fetch('/api/v1/marketing/whatsapp/inbound', {
           method: 'POST',
@@ -315,6 +344,7 @@ export const WhatsAppPage: React.FC = () => {
       setReplyText('');
       setTemplateName('');
     } catch (err: any) {
+      if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
       appToast.error(err?.message || 'WhatsApp action failed.');
     } finally {
       setSending(false);
@@ -324,6 +354,8 @@ export const WhatsAppPage: React.FC = () => {
   const handleCreateChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newChatForm.phoneNumber.trim() || !newChatForm.body.trim() || sending) return;
+    const useDirectWa = !waConfig?.configured;
+    const preOpenedTab = useDirectWa ? window.open('about:blank', '_blank') : null;
     setSending(true);
     try {
       const res = await fetch('/api/v1/marketing/whatsapp', {
@@ -332,18 +364,30 @@ export const WhatsAppPage: React.FC = () => {
         body: JSON.stringify(newChatForm),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) throw new Error(json.message || 'Send failed.');
+      if (!res.ok || !json.success) {
+        if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+        throw new Error(json.message || 'Send failed.');
+      }
       if (json.data) {
         setMessages((prev) =>
           prev.some((m) => m.id === json.data.id) ? prev : [json.data, ...prev]
         );
       }
-      openWaDirect(newChatForm.phoneNumber, newChatForm.body.trim());
+      if (waConfig?.configured) {
+        if (json.data?.metaDelivered) {
+          appToast.success('Started chat & delivered via Meta Cloud API.');
+        } else {
+          appToast.error(json.data?.metaError || 'Chat logged, but Meta Cloud API delivery failed.');
+        }
+      } else {
+        const opened = openWaDirect(newChatForm.phoneNumber, newChatForm.body.trim(), preOpenedTab);
+        appToast.success(opened ? 'Started WhatsApp chat & opened WhatsApp.' : 'Chat logged. Allow popups or click Open WhatsApp.');
+      }
       setSelectedPhone(newChatForm.phoneNumber.trim());
       setNewChatForm({ customerId: '', contactName: '', phoneNumber: '', body: '' });
       setShowNewChat(false);
-      appToast.success('Started WhatsApp chat & opened WhatsApp.');
     } catch (err: any) {
+      if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
       appToast.error(err?.message || 'Could not start WhatsApp chat.');
     } finally {
       setSending(false);
@@ -879,6 +923,24 @@ export const WhatsAppPage: React.FC = () => {
                   placeholder="arsp_whatsapp_verify_token_2026"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle"
                 />
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[11px] text-slate-600 dark:text-slate-300">Webhook Callback URL</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(`${window.location.origin}/api/v1/webhooks/whatsapp`);
+                      appToast.success('Webhook URL copied.');
+                    }}
+                    className="text-[11px] font-semibold text-brand-blue hover:underline"
+                  >
+                    Copy URL
+                  </button>
+                </div>
+                <div className="font-mono text-[10px] text-slate-500 break-all">
+                  {window.location.origin}/api/v1/webhooks/whatsapp
+                </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setShowConfigModal(false)}>Cancel</Button>

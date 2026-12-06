@@ -271,13 +271,24 @@ export class MarketingService {
       if (creds.source !== 'none') {
         const sanitizedTo = sanitizePhoneForMeta(input.phoneNumber).replace(/^\+/, '');
         try {
-          const payload: any = {
-            messaging_product: 'whatsapp',
-            recipient_type: 'individual',
-            to: sanitizedTo,
-            type: 'text',
-            text: { preview_url: false, body: input.body.trim() },
-          };
+          const payload: any = input.templateName
+            ? {
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: sanitizedTo,
+                type: 'template',
+                template: {
+                  name: input.templateName.trim(),
+                  language: { code: 'en_US' },
+                },
+              }
+            : {
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: sanitizedTo,
+                type: 'text',
+                text: { preview_url: false, body: input.body.trim() },
+              };
           const metaResp = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(creds.phoneNumberId)}/messages`, {
             method: 'POST',
             headers: {
@@ -298,10 +309,11 @@ export class MarketingService {
         }
       }
 
+      const initialStatus = creds.source !== 'none' && !metaDelivered ? 'FAILED' : 'SENT';
       const res = await client.query(
         `INSERT INTO whatsapp_messages (
           id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
-        ) VALUES ($1,$2,$3,$4,$5,'OUTBOUND',$6,$7,'SENT',$8) RETURNING *`,
+        ) VALUES ($1,$2,$3,$4,$5,'OUTBOUND',$6,$7,$8,$9) RETURNING *`,
         [
           externalId,
           user.tenantId,
@@ -310,6 +322,7 @@ export class MarketingService {
           input.phoneNumber.trim(),
           input.templateName || null,
           input.body.trim(),
+          initialStatus,
           user.name,
         ]
       );
@@ -479,5 +492,72 @@ export class MarketingService {
       await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
       client.release();
     }
+  }
+
+  static async verifyMetaWebhookChallenge(mode?: string, token?: string, challenge?: string): Promise<string | null> {
+    if (mode !== 'subscribe' || !token || !challenge) return null;
+    if (process.env.WHATSAPP_VERIFY_TOKEN && token === process.env.WHATSAPP_VERIFY_TOKEN) {
+      return challenge;
+    }
+    try {
+      const res = await pool.query(`SELECT 1 FROM whatsapp_config WHERE verify_token = $1 LIMIT 1`, [token]);
+      if (res.rows.length > 0) return challenge;
+    } catch {}
+    return null;
+  }
+
+  static async processMetaWebhookPayload(payload: any): Promise<{ processed: number }> {
+    const entries = Array.isArray(payload?.entry) ? payload.entry : [];
+    let processed = 0;
+
+    for (const entry of entries) {
+      const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+      for (const change of changes) {
+        const value = change?.value;
+        if (!value) continue;
+        const phoneNumberId = value?.metadata?.phone_number_id;
+        let tenantId = 'tenant-acme';
+        if (phoneNumberId) {
+          const cfg = await pool
+            .query(`SELECT tenant_id FROM whatsapp_config WHERE phone_number_id = $1 LIMIT 1`, [phoneNumberId])
+            .catch(() => ({ rows: [] as any[] }));
+          if (cfg.rows[0]?.tenant_id) tenantId = cfg.rows[0].tenant_id;
+        }
+
+        const contacts = Array.isArray(value?.contacts) ? value.contacts : [];
+        const inboundMsgs = Array.isArray(value?.messages) ? value.messages : [];
+        for (const m of inboundMsgs) {
+          const fromPhone = sanitizePhoneForMeta(m?.from || '');
+          const bodyText =
+            m?.text?.body ||
+            m?.button?.text ||
+            m?.interactive?.button_reply?.title ||
+            m?.interactive?.list_reply?.title ||
+            (m?.type ? `[${m.type} message]` : '');
+          if (!fromPhone || !bodyText) continue;
+          const contact = contacts.find((c: any) => c?.wa_id === m?.from);
+          const contactName = contact?.profile?.name || fromPhone;
+          await this.recordInboundWhatsApp(tenantId, {
+            contactName,
+            phoneNumber: fromPhone,
+            body: bodyText,
+            externalId: m?.id,
+          }).catch(() => {});
+          processed++;
+        }
+
+        const statuses = Array.isArray(value?.statuses) ? value.statuses : [];
+        for (const s of statuses) {
+          if (!s?.id || !s?.status) continue;
+          const mapped = String(s.status).toUpperCase();
+          if (['SENT', 'DELIVERED', 'READ', 'FAILED'].includes(mapped)) {
+            await this.updateWhatsAppStatus(tenantId, s.id, mapped).catch(() => {});
+            processed++;
+          }
+        }
+      }
+    }
+
+    return { processed };
   }
 }

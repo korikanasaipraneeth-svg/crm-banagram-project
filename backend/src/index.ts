@@ -35,7 +35,7 @@ import { automationRouter } from './automation/automationRoutes.js';
 import { purchaseRouter } from './purchase/purchaseRoutes.js';
 import { timesheetRouter } from './hr/timesheetRoutes.js';
 import { appManagerRouter } from './orgadmin/appManagerRoutes.js';
-import { marketingRouter } from './marketing/marketingRoutes.js';
+import { marketingRouter, whatsappWebhookRouter } from './marketing/marketingRoutes.js';
 import { marketingEventEmitter } from './marketing/marketingService.js';
 import { operationsRouter } from './operations/operationsRoutes.js';
 import { operationsEventEmitter } from './operations/operationsService.js';
@@ -414,6 +414,7 @@ app.use(['/api/v1/pipeline', '/api/pipeline'], authenticateToken, requireTenantI
 app.use(['/api/v1/leads', '/api/leads'], authenticateToken, requireTenantIsolation, leadLifecycleRouter);
 app.use(['/api/v1/quotations', '/api/quotations'], authenticateToken, requireTenantIsolation, quotationRouter);
 app.use(['/api/v1/email', '/api/email'], inboundEmailRouter);
+app.use(['/api/v1/webhooks/whatsapp', '/api/webhooks/whatsapp'], whatsappWebhookRouter);
 app.use(['/api/v1/sales-teams', '/api/sales-teams'], authenticateToken, requireTenantIsolation, salesTeamRouter);
 app.use(['/api/v1/lead-scoring', '/api/lead-scoring'], authenticateToken, requireTenantIsolation, leadScoringRouter);
 app.use(['/api/v1/reports', '/api/reports'], authenticateToken, requireTenantIsolation, reportingRouter);
