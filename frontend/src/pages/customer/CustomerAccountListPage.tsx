@@ -58,14 +58,17 @@ export const CustomerAccountListPage: React.FC = () => {
     annualRevenue: 100000,
   });
 
-  const loadAccounts = async () => {
+  const loadAccounts = async (overrides?: { search?: string; tier?: string; status?: string }) => {
     setIsLoading(true);
     setError(null);
+    const activeSearch = overrides?.search !== undefined ? overrides.search : searchTerm;
+    const activeTier = overrides?.tier !== undefined ? overrides.tier : selectedTier;
+    const activeStatus = overrides?.status !== undefined ? overrides.status : selectedStatus;
     try {
       const data = await customerAccountApi.getAccounts({
-        search: searchTerm || undefined,
-        tier: selectedTier !== 'ALL' ? selectedTier : undefined,
-        status: selectedStatus !== 'ALL' ? selectedStatus : undefined,
+        search: activeSearch || undefined,
+        tier: activeTier !== 'ALL' ? activeTier : undefined,
+        status: activeStatus !== 'ALL' ? activeStatus : undefined,
       });
       setAccounts(data);
     } catch (err: any) {
@@ -238,9 +241,9 @@ export const CustomerAccountListPage: React.FC = () => {
             size="sm"
             onClick={async () => {
               setSearchTerm('');
-              setSelectedTier('All');
-              setSelectedStatus('All');
-              await loadAccounts();
+              setSelectedTier('ALL');
+              setSelectedStatus('ALL');
+              await loadAccounts({ search: '', tier: 'ALL', status: 'ALL' });
             }}
             disabled={isLoading}
             className="flex items-center gap-1.5"
@@ -410,7 +413,7 @@ export const CustomerAccountListPage: React.FC = () => {
         <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-6 text-center text-rose-700 dark:text-rose-400 text-sm">
           <p className="font-semibold">Unable to fetch customer organizations</p>
           <p className="mt-1">{error}</p>
-          <Button variant="neutral" size="sm" onClick={loadAccounts} className="mt-3">
+          <Button variant="neutral" size="sm" onClick={() => loadAccounts()} className="mt-3">
             Retry Connection
           </Button>
         </div>
@@ -431,6 +434,7 @@ export const CustomerAccountListPage: React.FC = () => {
                 setSearchTerm('');
                 setSelectedTier('ALL');
                 setSelectedStatus('ALL');
+                loadAccounts({ search: '', tier: 'ALL', status: 'ALL' });
               }}
               className="mt-4"
             >

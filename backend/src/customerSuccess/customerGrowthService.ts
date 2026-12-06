@@ -62,7 +62,7 @@ export class CustomerGrowthService {
            WHERE tenant_id = $1 AND customer_id = $2 AND status IN ('UPCOMING', 'IN_REVIEW')
            ORDER BY renewal_date ASC LIMIT 10`,
           [user.tenantId, customerId]
-        ),
+        ).catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err))),
       ]);
 
       const products = prodRes.rows;
@@ -76,7 +76,7 @@ export class CustomerGrowthService {
         const existing = await client.query(
           `SELECT * FROM customer_growth_opportunities WHERE tenant_id = $1 AND customer_id = $2 ORDER BY created_at DESC LIMIT 50`,
           [user.tenantId, customerId]
-        );
+        ).catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err)));
         return {
           created: [],
           items: existing.rows,

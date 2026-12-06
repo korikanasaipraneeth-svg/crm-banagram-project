@@ -123,7 +123,7 @@ export class CustomerHealthService {
            WHERE tenant_id = $1 AND customer_id = $2
            ORDER BY renewal_date ASC LIMIT 30`,
           [user.tenantId, customerId]
-        ),
+        ).catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err))),
       ]);
 
       const now = Date.now();
