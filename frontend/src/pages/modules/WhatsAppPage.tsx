@@ -153,15 +153,15 @@ export const WhatsAppPage: React.FC = () => {
           verifyToken: cfgJson.data.verifyToken || prev.verifyToken,
         }));
       }
-      if (!selectedPhone && rows.length > 0) {
-        setSelectedPhone(rows[0].phone_number);
+      if (rows.length > 0) {
+        setSelectedPhone((prev) => prev || rows[0].phone_number);
       }
     } catch {
       appToast.error('Failed to load WhatsApp messages.');
     } finally {
       setLoading(false);
     }
-  }, [selectedPhone]);
+  }, []);
 
   useEffect(() => {
     loadData();

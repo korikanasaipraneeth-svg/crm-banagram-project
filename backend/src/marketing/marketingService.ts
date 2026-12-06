@@ -1,9 +1,12 @@
 import { EventEmitter } from 'events';
-import { pool, requireDbOnline } from '../db/client.js';
+import { isDbOnline, pool, requireDbOnline } from '../db/client.js';
 import { SecurityUserContext, UserRole, normalizeRole } from '../security/authorizationPolicy.js';
 
 export const marketingEventEmitter = new EventEmitter();
 marketingEventEmitter.setMaxListeners(100);
+
+const memoryWhatsAppMessages: any[] = [];
+const memoryWhatsAppConfigs = new Map<string, any>();
 
 function normalizePhoneDigits(phone: string): string {
   return String(phone || '').replace(/[^\d]/g, '');
@@ -28,7 +31,7 @@ function buildWaUrl(phone: string, body: string): string | null {
   return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`;
 }
 
-async function resolveWhatsAppCredentials(client: any, tenantId: string): Promise<{
+async function resolveWhatsAppCredentials(client: any | null, tenantId: string): Promise<{
   source: 'tenant' | 'env' | 'none';
   phoneNumberId: string;
   wabaId: string;
@@ -37,21 +40,36 @@ async function resolveWhatsAppCredentials(client: any, tenantId: string): Promis
   displayPhone: string;
   status: string;
 }> {
-  const cfgRes = await client.query(
-    `SELECT waba_id, phone_number_id, access_token, verify_token, display_phone, status FROM whatsapp_config WHERE tenant_id = $1 LIMIT 1`,
-    [tenantId]
-  ).catch(() => ({ rows: [] }));
-  if (cfgRes.rows.length > 0 && cfgRes.rows[0].phone_number_id && cfgRes.rows[0].access_token) {
-    const r = cfgRes.rows[0];
-    return {
-      source: 'tenant',
-      phoneNumberId: r.phone_number_id,
-      wabaId: r.waba_id || '',
-      accessToken: r.access_token,
-      verifyToken: r.verify_token || '',
-      displayPhone: r.display_phone || '',
-      status: r.status || 'CONNECTED',
-    };
+  if (client) {
+    const cfgRes = await client.query(
+      `SELECT waba_id, phone_number_id, access_token, verify_token, display_phone, status FROM whatsapp_config WHERE tenant_id = $1 LIMIT 1`,
+      [tenantId]
+    ).catch(() => ({ rows: [] }));
+    if (cfgRes.rows.length > 0 && cfgRes.rows[0].phone_number_id && cfgRes.rows[0].access_token) {
+      const r = cfgRes.rows[0];
+      return {
+        source: 'tenant',
+        phoneNumberId: r.phone_number_id,
+        wabaId: r.waba_id || '',
+        accessToken: r.access_token,
+        verifyToken: r.verify_token || '',
+        displayPhone: r.display_phone || '',
+        status: r.status || 'CONNECTED',
+      };
+    }
+  } else {
+    const memCfg = memoryWhatsAppConfigs.get(tenantId);
+    if (memCfg?.phone_number_id && memCfg?.access_token) {
+      return {
+        source: 'tenant',
+        phoneNumberId: memCfg.phone_number_id,
+        wabaId: memCfg.waba_id || '',
+        accessToken: memCfg.access_token,
+        verifyToken: memCfg.verify_token || '',
+        displayPhone: memCfg.display_phone || '',
+        status: memCfg.status || 'CONNECTED',
+      };
+    }
   }
   const envToken = process.env.WHATSAPP_ACCESS_TOKEN || '';
   const envPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
@@ -86,7 +104,12 @@ export class MarketingService {
 
   static async listWhatsAppMessages(user: SecurityUserContext) {
     this.assertInternalUser(user);
-    requireDbOnline('marketing.listWhatsApp');
+    if (!isDbOnline()) {
+      return memoryWhatsAppMessages
+        .filter((m) => m.tenant_id === user.tenantId)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 200);
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
@@ -103,7 +126,19 @@ export class MarketingService {
 
   static async getWhatsAppConfig(user: SecurityUserContext) {
     this.assertInternalUser(user);
-    requireDbOnline('marketing.getWhatsAppConfig');
+    if (!isDbOnline()) {
+      const creds = await resolveWhatsAppCredentials(null, user.tenantId);
+      return {
+        configured: creds.source !== 'none',
+        source: creds.source,
+        phoneNumberId: creds.phoneNumberId,
+        wabaId: creds.wabaId,
+        displayPhone: creds.displayPhone,
+        verifyToken: creds.verifyToken,
+        hasAccessToken: Boolean(creds.accessToken),
+        status: creds.status,
+      };
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
@@ -165,7 +200,23 @@ export class MarketingService {
       }
     }
 
-    requireDbOnline('marketing.saveWhatsAppConfig');
+    if (!isDbOnline()) {
+      const id = `wacfg-${user.tenantId.slice(0, 24)}`;
+      memoryWhatsAppConfigs.set(user.tenantId, {
+        id,
+        tenant_id: user.tenantId,
+        waba_id: wabaId || null,
+        phone_number_id: phoneNumberId,
+        access_token: accessToken,
+        verify_token: verifyToken || null,
+        display_phone: displayPhone || null,
+        status,
+        last_error: lastError,
+        updated_by: user.name,
+        updated_at: new Date().toISOString(),
+      });
+      return { configured: true, source: 'tenant', phoneNumberId, wabaId, displayPhone, verifyToken, hasAccessToken: true, status };
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
@@ -194,7 +245,10 @@ export class MarketingService {
 
   static async deleteWhatsAppConfig(user: SecurityUserContext) {
     this.assertInternalUser(user);
-    requireDbOnline('marketing.deleteWhatsAppConfig');
+    if (!isDbOnline()) {
+      memoryWhatsAppConfigs.delete(user.tenantId);
+      return { success: true };
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
@@ -259,10 +313,12 @@ export class MarketingService {
     if (!input.phoneNumber?.trim() || !input.body?.trim()) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'phoneNumber and body are required.' };
     }
-    requireDbOnline('marketing.sendWhatsApp');
-    const client = await pool.connect();
+    const dbOnline = isDbOnline();
+    const client = dbOnline ? await pool.connect() : null;
     try {
-      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      if (client) {
+        await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      }
       const creds = await resolveWhatsAppCredentials(client, user.tenantId);
       let externalId = `wa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       let metaDelivered = false;
@@ -310,23 +366,41 @@ export class MarketingService {
       }
 
       const initialStatus = creds.source !== 'none' && !metaDelivered ? 'FAILED' : 'SENT';
-      const res = await client.query(
-        `INSERT INTO whatsapp_messages (
-          id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
-        ) VALUES ($1,$2,$3,$4,$5,'OUTBOUND',$6,$7,$8,$9) RETURNING *`,
-        [
-          externalId,
-          user.tenantId,
-          input.customerId || null,
-          input.contactName?.trim() || input.phoneNumber.trim(),
-          input.phoneNumber.trim(),
-          input.templateName || null,
-          input.body.trim(),
-          initialStatus,
-          user.name,
-        ]
-      );
-      const row = res.rows[0];
+      let row: any;
+      if (client) {
+        const res = await client.query(
+          `INSERT INTO whatsapp_messages (
+            id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
+          ) VALUES ($1,$2,$3,$4,$5,'OUTBOUND',$6,$7,$8,$9) RETURNING *`,
+          [
+            externalId,
+            user.tenantId,
+            input.customerId || null,
+            input.contactName?.trim() || input.phoneNumber.trim(),
+            input.phoneNumber.trim(),
+            input.templateName || null,
+            input.body.trim(),
+            initialStatus,
+            user.name,
+          ]
+        );
+        row = res.rows[0];
+      } else {
+        row = {
+          id: externalId,
+          tenant_id: user.tenantId,
+          customer_id: input.customerId || null,
+          contact_name: input.contactName?.trim() || input.phoneNumber.trim(),
+          phone_number: input.phoneNumber.trim(),
+          direction: 'OUTBOUND',
+          template_name: input.templateName || null,
+          body: input.body.trim(),
+          status: initialStatus,
+          sent_by: user.name,
+          created_at: new Date().toISOString(),
+        };
+        memoryWhatsAppMessages.unshift(row);
+      }
       const waUrl = buildWaUrl(input.phoneNumber.trim(), input.body.trim());
       marketingEventEmitter.emit('update', {
         type: 'WHATSAPP_MESSAGE_CREATED',
@@ -335,8 +409,10 @@ export class MarketingService {
       });
       return { ...row, waUrl, metaDelivered, metaError };
     } finally {
-      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
-      client.release();
+      if (client) {
+        await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
+        client.release();
+      }
     }
   }
 
@@ -347,11 +423,33 @@ export class MarketingService {
     if (!input.phoneNumber?.trim() || !input.body?.trim()) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'phoneNumber and body are required.' };
     }
-    requireDbOnline('marketing.recordInboundWhatsApp');
+    const id = input.externalId?.trim() || `wa-in-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    if (!isDbOnline()) {
+      if (memoryWhatsAppMessages.some((m) => m.id === id)) return null;
+      const row = {
+        id,
+        tenant_id: tenantId,
+        customer_id: input.customerId || null,
+        contact_name: input.contactName?.trim() || input.phoneNumber.trim(),
+        phone_number: input.phoneNumber.trim(),
+        direction: 'INBOUND',
+        template_name: null,
+        body: input.body.trim(),
+        status: 'RECEIVED',
+        sent_by: 'WhatsApp Customer',
+        created_at: new Date().toISOString(),
+      };
+      memoryWhatsAppMessages.unshift(row);
+      marketingEventEmitter.emit('update', {
+        type: 'WHATSAPP_MESSAGE_CREATED',
+        organizationId: tenantId,
+        message: row,
+      });
+      return row;
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
-      const id = input.externalId?.trim() || `wa-in-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       const res = await client.query(
         `INSERT INTO whatsapp_messages (
           id, tenant_id, customer_id, contact_name, phone_number, direction, template_name, body, status, sent_by
@@ -388,7 +486,18 @@ export class MarketingService {
     if (!['SENT', 'DELIVERED', 'READ', 'FAILED', 'RECEIVED'].includes(normalized)) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid WhatsApp message status.' };
     }
-    requireDbOnline('marketing.updateWhatsAppStatus');
+    if (!isDbOnline()) {
+      const idx = memoryWhatsAppMessages.findIndex((m) => m.id === id && m.tenant_id === tenantId);
+      if (idx === -1) return null;
+      memoryWhatsAppMessages[idx] = { ...memoryWhatsAppMessages[idx], status: normalized };
+      const row = memoryWhatsAppMessages[idx];
+      marketingEventEmitter.emit('update', {
+        type: 'WHATSAPP_MESSAGE_STATUS',
+        organizationId: tenantId,
+        message: row,
+      });
+      return row;
+    }
     const client = await pool.connect();
     try {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [tenantId]);
@@ -499,6 +608,10 @@ export class MarketingService {
     if (process.env.WHATSAPP_VERIFY_TOKEN && token === process.env.WHATSAPP_VERIFY_TOKEN) {
       return challenge;
     }
+    for (const cfg of memoryWhatsAppConfigs.values()) {
+      if (cfg?.verify_token === token) return challenge;
+    }
+    if (!isDbOnline()) return null;
     try {
       const res = await pool.query(`SELECT 1 FROM whatsapp_config WHERE verify_token = $1 LIMIT 1`, [token]);
       if (res.rows.length > 0) return challenge;
@@ -518,10 +631,18 @@ export class MarketingService {
         const phoneNumberId = value?.metadata?.phone_number_id;
         let tenantId = 'tenant-acme';
         if (phoneNumberId) {
-          const cfg = await pool
-            .query(`SELECT tenant_id FROM whatsapp_config WHERE phone_number_id = $1 LIMIT 1`, [phoneNumberId])
-            .catch(() => ({ rows: [] as any[] }));
-          if (cfg.rows[0]?.tenant_id) tenantId = cfg.rows[0].tenant_id;
+          for (const [tid, cfg] of memoryWhatsAppConfigs.entries()) {
+            if (cfg?.phone_number_id === phoneNumberId) {
+              tenantId = tid;
+              break;
+            }
+          }
+          if (isDbOnline()) {
+            const cfg = await pool
+              .query(`SELECT tenant_id FROM whatsapp_config WHERE phone_number_id = $1 LIMIT 1`, [phoneNumberId])
+              .catch(() => ({ rows: [] as any[] }));
+            if (cfg.rows[0]?.tenant_id) tenantId = cfg.rows[0].tenant_id;
+          }
         }
 
         const contacts = Array.isArray(value?.contacts) ? value.contacts : [];
