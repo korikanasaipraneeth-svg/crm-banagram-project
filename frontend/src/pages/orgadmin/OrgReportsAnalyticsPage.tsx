@@ -134,7 +134,7 @@ export const OrgReportsAnalyticsPage: React.FC = () => {
   }));
 
   return (
-    <div className={`space-y-8 text-left selection:bg-brand-blue selection:text-white pb-16 w-full ${isFullscreen ? 'p-6 bg-slate-900/95 min-h-screen' : ''}`}>
+    <div className={`space-y-8 text-left selection:bg-brand-blue selection:text-white pb-16 w-full ${isFullscreen ? 'p-6 bg-slate-50 dark:bg-[#07111F] min-h-screen overflow-y-auto' : ''}`}>
       {/* 1. Header Banner & Period Filter */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[#0B1F3A] via-[#0E284F] to-[#07111F] text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
         <div className="relative z-10 space-y-1">

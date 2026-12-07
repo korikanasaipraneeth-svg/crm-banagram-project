@@ -38,12 +38,22 @@ export const DynamicCustomFieldsSection: React.FC<DynamicCustomFieldsSectionProp
         if (entityId) {
           const res = await customFieldsApi.getRecordValues(entityType, entityId);
           if (!mounted) return;
-          setFields(res.data?.fields || []);
-          onChange(res.data?.values || {});
+          const rawFields = Array.isArray(res.data?.fields) ? res.data.fields : [];
+          setFields(rawFields.map((f: any) => ({
+            ...f,
+            options: Array.isArray(f.options) ? f.options : (typeof f.options === 'string' ? (() => { try { return JSON.parse(f.options); } catch { return []; } })() : []),
+          })));
+          onChange(res.data?.values && typeof res.data.values === 'object' ? res.data.values : {});
         } else {
           const res = await customFieldsApi.listDefinitions(entityType, false);
           if (!mounted) return;
-          const active = (res.data || []).filter((f) => f.isEnabled && f.accessLevel !== 'HIDDEN');
+          const rawList = Array.isArray(res.data) ? res.data : [];
+          const active = rawList
+            .filter((f) => f.isEnabled && f.accessLevel !== 'HIDDEN')
+            .map((f: any) => ({
+              ...f,
+              options: Array.isArray(f.options) ? f.options : (typeof f.options === 'string' ? (() => { try { return JSON.parse(f.options); } catch { return []; } })() : []),
+            }));
           setFields(active);
           const defaults: Record<string, any> = {};
           for (const f of active) {

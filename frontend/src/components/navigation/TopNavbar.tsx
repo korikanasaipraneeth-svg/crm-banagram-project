@@ -334,7 +334,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-surface-dark animate-pulse">
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-surface-dark">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}

@@ -11,6 +11,31 @@ const MANAGER_ROLES = new Set([
   'Team Manager',
 ]);
 
+let timeOffSchemaReady = false;
+async function ensureTimeOffSchema(client: any) {
+  if (timeOffSchemaReady) return;
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS hr_time_off_requests (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL,
+      leave_type VARCHAR(64) NOT NULL DEFAULT 'Annual Leave',
+      start_date DATE NOT NULL,
+      end_date DATE NOT NULL,
+      days_count NUMERIC(5, 1) NOT NULL DEFAULT 1,
+      reason TEXT,
+      status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+      reviewed_by VARCHAR(255),
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE hr_time_off_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+  `);
+  timeOffSchemaReady = true;
+}
+
 export class TimeOffService {
   private static assertInternalUser(user: SecurityUserContext) {
     if (normalizeRole(user.role) === UserRole.CUSTOMER) {
@@ -36,6 +61,7 @@ export class TimeOffService {
     requireDbOnline('hr.listTimeOff');
     const client = await pool.connect();
     try {
+      await ensureTimeOffSchema(client);
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
       const res = await client.query(
         `SELECT * FROM hr_time_off_requests WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 200`,
@@ -90,7 +116,16 @@ export class TimeOffService {
     requireDbOnline('hr.reviewTimeOff');
     const client = await pool.connect();
     try {
+      await ensureTimeOffSchema(client);
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+      const existing = await client.query(
+        `SELECT employee_id, employee_name FROM hr_time_off_requests WHERE id = $1 AND tenant_id = $2`,
+        [id, user.tenantId]
+      );
+      if (existing.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Time off request not found.' };
+      if (existing.rows[0].employee_id === user.id || String(existing.rows[0].employee_name || '').toLowerCase() === String(user.name || '').toLowerCase()) {
+        throw { status: 403, code: 'SELF_APPROVAL_FORBIDDEN', message: 'You cannot approve or reject your own time off request.' };
+      }
       const res = await client.query(
         `UPDATE hr_time_off_requests
          SET status = $1, reviewed_by = $2, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP

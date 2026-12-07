@@ -253,6 +253,10 @@ export const CrmConfigurationPage: React.FC = () => {
   };
 
   const handleSaveLayout = async () => {
+    if (activeFields.length === 0) {
+      appToast.error('Add at least one custom field before saving the form layout.');
+      return;
+    }
     try {
       await customFieldsApi.saveFormLayout(entityType, {
         fieldOrders: activeFields.map((f, idx) => ({
@@ -626,10 +630,13 @@ export const CrmConfigurationPage: React.FC = () => {
                   <input
                     disabled={Boolean(editingField)}
                     value={formState.fieldKey}
-                    placeholder="auto_generated_key"
-                    onChange={(e) => setFormState({ ...formState, fieldKey: e.target.value })}
+                    placeholder="e.g. customer_tier_code (lowercase_snake_case)"
+                    pattern="^[a-z0-9_]*$"
+                    title="Lowercase letters, numbers, and underscores only"
+                    onChange={(e) => setFormState({ ...formState, fieldKey: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })}
                     className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 disabled:opacity-60"
                   />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Optional; leave blank to auto-generate from Field Name.</p>
                 </div>
               </div>
 

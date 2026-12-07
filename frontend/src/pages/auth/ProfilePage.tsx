@@ -13,6 +13,15 @@ export const ProfilePage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  React.useEffect(() => {
+    if (currentUser) {
+      setFirstName(currentUser.firstName || currentUser.name?.split(' ')[0] || '');
+      setLastName(currentUser.lastName || currentUser.name?.split(' ').slice(1).join(' ') || '');
+      setEmail(currentUser.email || '');
+      setProfilePicture(currentUser.profilePicture || '');
+    }
+  }, [currentUser]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,13 +92,24 @@ export const ProfilePage: React.FC = () => {
               </div>
               
               {isEditing && (
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-0 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-white backdrop-blur-sm"
-                >
-                  <UploadCloud className="w-6 h-6 mb-1" />
-                  <span className="text-xs font-semibold">Change Image</span>
-                </button>
+                <div className="mt-2 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded-lg bg-brand-blue text-white text-[11px] font-semibold hover:bg-blue-600 transition-colors"
+                  >
+                    Upload Photo
+                  </button>
+                  {profilePicture && (
+                    <button
+                      type="button"
+                      onClick={() => setProfilePicture('')}
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-[11px] font-semibold hover:bg-rose-100 transition-colors"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               )}
               <input 
                 type="file" 

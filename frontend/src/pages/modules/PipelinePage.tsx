@@ -79,7 +79,7 @@ export const PipelinePage: React.FC = () => {
     targetStage: string,
     extra: { lostReasonId?: string; lostReasonText?: string } = {}
   ) => {
-    if (card.stage === targetStage) return;
+    if (card.stage === targetStage || movingDealId === card.id) return;
     setMovingDealId(card.id);
     setError(null);
     setConflictBanner(null);

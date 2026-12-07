@@ -325,27 +325,27 @@ export const OrgFinanceBillingPage: React.FC = () => {
             <table className="w-full text-left text-xs min-w-[640px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-                  <th className="pb-3">Invoice Number</th>
-                  <th className="pb-3">Customer Account</th>
-                  <th className="pb-3">Amount</th>
-                  <th className="pb-3">Due Date</th>
-                  <th className="pb-3">Settlement Status</th>
-                  <th className="pb-3 text-right">Actions</th>
+                  <th className="py-3 px-3">Invoice Number</th>
+                  <th className="py-3 px-3">Customer Account</th>
+                  <th className="py-3 px-3 text-right">Amount</th>
+                  <th className="py-3 px-3">Due Date</th>
+                  <th className="py-3 px-3">Settlement Status</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
                 {filteredInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3.5 font-bold text-brand-blue dark:text-cyan-400">{inv.id}</td>
-                    <td className="py-3.5 font-sans font-bold text-slate-900 dark:text-white">{inv.customerName}</td>
-                    <td className="py-3.5 font-bold text-slate-900 dark:text-white">${inv.amount.toLocaleString()}</td>
-                    <td className="py-3.5 text-slate-500">{inv.dueDate}</td>
-                    <td className="py-3.5">
+                    <td className="py-3.5 px-3 font-bold text-brand-blue dark:text-cyan-400 whitespace-nowrap">{inv.invoiceNumber || inv.id}</td>
+                    <td className="py-3.5 px-3 font-sans font-bold text-slate-900 dark:text-white">{inv.customerName}</td>
+                    <td className="py-3.5 px-3 font-bold text-slate-900 dark:text-white text-right whitespace-nowrap">${inv.amount.toLocaleString()}</td>
+                    <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">{inv.dueDate}</td>
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       <Badge variant={inv.status === 'PAID' ? 'success' : 'warning'} size="sm">
                         {inv.status}
                       </Badge>
                     </td>
-                    <td className="py-3.5 text-right whitespace-nowrap font-sans">
+                    <td className="py-3.5 px-3 text-right whitespace-nowrap font-sans">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="ghost"
@@ -428,7 +428,22 @@ export const OrgFinanceBillingPage: React.FC = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => showToast(`Printed invoice #${viewingInvoice.id}`)}
+                  onClick={() => {
+                    exportToPdf(
+                      `Tax Invoice ${viewingInvoice.invoiceNumber || viewingInvoice.id}`,
+                      `Customer: ${viewingInvoice.customerName} | Due: ${viewingInvoice.dueDate}`,
+                      ['Field', 'Value'],
+                      [
+                        ['Invoice ID', viewingInvoice.invoiceNumber || viewingInvoice.id],
+                        ['Customer', viewingInvoice.customerName],
+                        ['Amount', `$${Number(viewingInvoice.amount || 0).toLocaleString()}`],
+                        ['Due Date', viewingInvoice.dueDate],
+                        ['Status', viewingInvoice.status],
+                      ],
+                      `invoice_${viewingInvoice.invoiceNumber || viewingInvoice.id}`
+                    );
+                    showToast(`Downloaded PDF for invoice #${viewingInvoice.invoiceNumber || viewingInvoice.id}`);
+                  }}
                   icon={<Printer className="w-4 h-4" />}
                   className="w-full justify-center"
                 >

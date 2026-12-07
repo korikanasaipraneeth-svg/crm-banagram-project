@@ -1944,14 +1944,42 @@ const handleProductUpdate = async (req: Request, res: Response) => {
     values.push(productId);
     let whereClause = `WHERE id = $${i++}`;
     if (user.role !== UserRole.PLATFORM_ADMIN) {
-      whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i})`;
+      whereClause += ` AND (organization_id = $${i} OR tenant_id = $${i} OR organization_id IS NULL)`;
       values.push(orgId);
     }
 
-    const result = await pool.query(
+    let result = await pool.query(
       `UPDATE products SET ${updates.join(', ')}, updated_at = NOW() ${whereClause} RETURNING *`,
       values
     );
+
+    if (result.rows.length === 0) {
+      const fallbackProd = defaultProductsCatalog.find(p => p.id === productId);
+      if (fallbackProd) {
+        const nextQty = req.body.availableQuantity ?? req.body.stockQuantity ?? 100;
+        const nextStock = req.body.stock ?? (Number(nextQty) === 0 ? 'Out of Stock' : Number(nextQty) < 15 ? 'Low Stock' : 'Available');
+        await pool.query(
+          `INSERT INTO products (id, organization_id, tenant_id, name, code, sku, category, price, billing_frequency, billing_period, status, features, stock, available_quantity)
+           VALUES ($1, $2, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           ON CONFLICT (id) DO UPDATE SET available_quantity = EXCLUDED.available_quantity, stock = EXCLUDED.stock, updated_at = NOW()`,
+          [
+            fallbackProd.id,
+            orgId,
+            req.body.name ?? fallbackProd.name,
+            req.body.sku ?? req.body.code ?? fallbackProd.code,
+            req.body.category ?? fallbackProd.category,
+            Number(req.body.price ?? fallbackProd.price),
+            req.body.billingFrequency ?? fallbackProd.billingFrequency,
+            req.body.billingPeriod ?? fallbackProd.billingPeriod,
+            req.body.status ?? fallbackProd.status,
+            JSON.stringify(req.body.features ?? fallbackProd.features),
+            nextStock,
+            Math.max(0, Number(nextQty)),
+          ]
+        );
+        result = await pool.query(`SELECT * FROM products WHERE id = $1`, [productId]);
+      }
+    }
 
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Product not found or access denied' });

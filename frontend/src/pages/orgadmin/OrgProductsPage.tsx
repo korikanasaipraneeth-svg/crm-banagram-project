@@ -338,15 +338,19 @@ export const OrgProductsPage: React.FC = () => {
   };
 
   // Share Product Payload
-  const handleShareProduct = (prod: ProductItem) => {
+  const handleShareProduct = async (prod: ProductItem) => {
     const payload = `[TENANTHRX CRM Product Offering]\nProduct Name: ${prod.name}\nSKU: ${prod.sku}\nCategory: ${prod.category}\nPrice: $${prod.price.toLocaleString()} / ${prod.billingPeriod}\nStatus: ${prod.status}\nDescription: ${prod.description || 'Enterprise Solution'}`;
     
     try {
-      navigator.clipboard.writeText(payload);
-      showToast(`Product payload for "${prod.name}" copied to clipboard for sales sharing.`);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(payload);
+        showToast(`Product payload for "${prod.name}" copied to clipboard for sales sharing.`);
+        return;
+      }
     } catch (_) {
-      showToast(`Product "${prod.name}" shared to quotation queue.`);
+      // Fallback below
     }
+    showToast(`Product "${prod.name}" shared to quotation queue.`);
   };
 
   return (

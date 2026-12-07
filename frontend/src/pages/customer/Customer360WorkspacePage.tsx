@@ -37,6 +37,8 @@ import {
   Edit3,
   ExternalLink,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   AlertTriangle,
   Download,
@@ -76,6 +78,7 @@ import {
   CustomerTimelineEvent,
 } from '../../services/customerAccountApi';
 import { useAuth } from '../../context/AuthContext';
+import { appToast } from '../../context/ToastContext';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 
@@ -84,6 +87,7 @@ export const Customer360WorkspacePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { tenantId, currentUser } = useAuth();
+  const tabsScrollRef = React.useRef<HTMLDivElement>(null);
 
   const [accountsList, setAccountsList] = useState<CustomerAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(routeAccountId || (currentUser as any)?.customerId || 'cust-101');
@@ -539,7 +543,19 @@ export const Customer360WorkspacePage: React.FC = () => {
       </div>
 
             {/* Redesigned Professional Navigation Tabs */}
-      <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-2 shadow-sm mb-6 flex flex-wrap items-center gap-2">
+      <div className="bg-white dark:bg-card-dark border border-slate-200/80 dark:border-border-dark rounded-2xl p-2 shadow-sm mb-6 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => tabsScrollRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+          aria-label="Scroll tabs left"
+          className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <div
+          ref={tabsScrollRef}
+          className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth"
+        >
         {[
           { id: 'overview', label: 'Overview', icon: <Activity className="w-4 h-4" /> },
           { id: 'details', label: 'Profile', icon: <Building2 className="w-4 h-4" /> },
@@ -559,7 +575,7 @@ export const Customer360WorkspacePage: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all ${
+            className={`shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl whitespace-nowrap transition-all ${
               activeTab === tab.id
                 ? 'bg-brand-blue text-white shadow-md shadow-brand-blue/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-brand-blue dark:hover:text-cyan-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
@@ -569,6 +585,15 @@ export const Customer360WorkspacePage: React.FC = () => {
             {tab.label}
           </button>
         ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => tabsScrollRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+          aria-label="Scroll tabs right"
+          className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-brand-blue hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
 
       {activeTab === 'overview' && (
@@ -1750,19 +1775,24 @@ export const Customer360WorkspacePage: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await customerAccountApi.createContact(selectedAccountId, contactForm as any);
-                setIsAddContactOpen(false);
-                setContactForm({
-                  name: '',
-                  designation: '',
-                  department: 'Operations',
-                  contactType: 'Decision Maker' as any,
-                  isDecisionMaker: true,
-                  email: '',
-                  phone: '',
-                  isPrimary: false,
-                });
-                loadCustomer360();
+                try {
+                  await customerAccountApi.createContact(selectedAccountId, contactForm as any);
+                  appToast.success('Stakeholder added');
+                  setIsAddContactOpen(false);
+                  setContactForm({
+                    name: '',
+                    designation: '',
+                    department: 'Operations',
+                    contactType: 'Decision Maker' as any,
+                    isDecisionMaker: true,
+                    email: '',
+                    phone: '',
+                    isPrimary: false,
+                  });
+                  loadCustomer360();
+                } catch (err: any) {
+                  appToast.error(err?.message || 'Failed to add stakeholder');
+                }
               }}
               className="space-y-3 mt-4 text-xs"
             >
@@ -1859,16 +1889,21 @@ export const Customer360WorkspacePage: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await customerAccountApi.updateAccount(selectedAccountId, {
-                  name: editAccountForm.name || account.name,
-                  industry: editAccountForm.industry || account.industry,
-                  tier: (editAccountForm.tier || account.tier) as any,
-                  status: (editAccountForm.status || account.status) as any,
-                  ownerName: editAccountForm.ownerName || account.ownerName,
-                  annualRevenue: Number(editAccountForm.annualRevenue ?? account.annualRevenue),
-                });
-                setIsEditAccountOpen(false);
-                loadCustomer360();
+                try {
+                  await customerAccountApi.updateAccount(selectedAccountId, {
+                    name: editAccountForm.name || account.name,
+                    industry: editAccountForm.industry || account.industry,
+                    tier: (editAccountForm.tier || account.tier) as any,
+                    status: (editAccountForm.status || account.status) as any,
+                    ownerName: editAccountForm.ownerName || account.ownerName,
+                    annualRevenue: Number(editAccountForm.annualRevenue ?? account.annualRevenue),
+                  });
+                  appToast.success('Organization details updated');
+                  setIsEditAccountOpen(false);
+                  loadCustomer360();
+                } catch (err: any) {
+                  appToast.error(err?.message || 'Failed to update organization details');
+                }
               }}
               className="space-y-3 mt-4 text-xs"
             >
@@ -1964,17 +1999,22 @@ export const Customer360WorkspacePage: React.FC = () => {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                const totalAmount = Math.max(0, Number(orderForm.subtotal || 0) - Number(orderForm.discountAmount || 0));
-                await customerAccountApi.createOrder(selectedAccountId, {
-                  productsSummary: orderForm.productsSummary,
-                  subtotal: Number(orderForm.subtotal || 0),
-                  discountAmount: Number(orderForm.discountAmount || 0),
-                  totalAmount,
-                  status: 'Confirmed',
-                } as any);
-                setIsCreateOrderOpen(false);
-                setOrderForm({ productsSummary: '', subtotal: 25000, discountAmount: 2500 });
-                loadCustomer360();
+                try {
+                  const totalAmount = Math.max(0, Number(orderForm.subtotal || 0) - Number(orderForm.discountAmount || 0));
+                  await customerAccountApi.createOrder(selectedAccountId, {
+                    productsSummary: orderForm.productsSummary,
+                    subtotal: Number(orderForm.subtotal || 0),
+                    discountAmount: Number(orderForm.discountAmount || 0),
+                    totalAmount,
+                    status: 'Confirmed',
+                  } as any);
+                  appToast.success('Commercial order created');
+                  setIsCreateOrderOpen(false);
+                  setOrderForm({ productsSummary: '', subtotal: 25000, discountAmount: 2500 });
+                  loadCustomer360();
+                } catch (err: any) {
+                  appToast.error(err?.message || 'Failed to create order');
+                }
               }}
               className="space-y-3 mt-4 text-xs"
             >

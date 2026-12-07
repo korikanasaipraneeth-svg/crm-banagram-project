@@ -31,11 +31,22 @@ export const RegionalTeamsPerformancePage: React.FC = () => {
   const [editingRep, setEditingRep] = useState<any | null>(null);
   const [toastMessage, setToastMessage] = useState<string>('');
 
+  const overrideKey = `arsp_regional_perf_${tenantId}_${regionName}`;
+
   const loadData = async () => {
     setIsLoading(true);
     try {
       const res = await regionalApi.getTeamsAndPerformance(regionName, tenantId);
-      setData(res.data);
+      let overrides: Record<string, any> = {};
+      try {
+        const raw = localStorage.getItem(overrideKey);
+        if (raw) overrides = JSON.parse(raw);
+      } catch {}
+      const payload = res.data;
+      if (payload?.employees && Object.keys(overrides).length > 0) {
+        payload.employees = payload.employees.map((emp: any) => overrides[emp.id] ? { ...emp, ...overrides[emp.id] } : emp);
+      }
+      setData(payload);
     } catch (err) {
       console.error(err);
     } finally {
@@ -57,6 +68,15 @@ export const RegionalTeamsPerformancePage: React.FC = () => {
     if (!editingRep || !data) return;
     const updatedEmployees = data.employees.map((emp: any) => emp.id === editingRep.id ? editingRep : emp);
     setData({ ...data, employees: updatedEmployees });
+    try {
+      const raw = localStorage.getItem(overrideKey);
+      const overrides = raw ? JSON.parse(raw) : {};
+      overrides[editingRep.id] = {
+        quotaAttainment: editingRep.quotaAttainment,
+        workload: editingRep.workload,
+      };
+      localStorage.setItem(overrideKey, JSON.stringify(overrides));
+    } catch {}
     showToast(`Updated performance profile for ${editingRep.name}`);
     setEditingRep(null);
   };

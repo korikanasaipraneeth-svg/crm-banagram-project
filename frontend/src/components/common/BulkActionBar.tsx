@@ -65,7 +65,11 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             onClick={act.onClick}
             disabled={act.disabled}
             icon={act.icon}
-            className="text-xs py-1.5"
+            className={`text-xs py-1.5 ${
+              act.variant === 'secondary' || act.variant === 'outline' || !act.variant
+                ? '!bg-white/15 !text-white !border-white/25 hover:!bg-white/25'
+                : ''
+            }`}
           >
             {act.label}
           </Button>

@@ -85,6 +85,7 @@ export const WhatsAppPage: React.FC = () => {
     }
   });
   const [editingBizPhone, setEditingBizPhone] = useState(false);
+  const [bizPhoneCountryCode, setBizPhoneCountryCode] = useState('+91');
   const [bizPhoneDraft, setBizPhoneDraft] = useState(businessPhone);
   const [showMobilePrompt, setShowMobilePrompt] = useState<boolean>(() => {
     try {
@@ -238,11 +239,12 @@ export const WhatsAppPage: React.FC = () => {
 
   const saveBusinessPhone = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = bizPhoneDraft.trim();
-    if (!cleaned) {
+    const rawDraft = bizPhoneDraft.trim();
+    if (!rawDraft) {
       appToast.warning('Please enter your mobile / WhatsApp number.');
       return;
     }
+    const cleaned = rawDraft.startsWith('+') ? rawDraft : `${bizPhoneCountryCode} ${rawDraft}`;
     setBusinessPhone(cleaned);
     try {
       localStorage.setItem(bizPhoneKey, cleaned);
@@ -434,16 +436,33 @@ export const WhatsAppPage: React.FC = () => {
               <label htmlFor="wa-onboard-phone" className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                 Mobile / WhatsApp Number (with country code)
               </label>
-              <input
-                id="wa-onboard-phone"
-                type="tel"
-                required
-                autoFocus
-                value={bizPhoneDraft}
-                onChange={(e) => setBizPhoneDraft(e.target.value)}
-                placeholder="+91 98765 43210 or +1 415 555 0199"
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+              <div className="flex gap-2">
+                <select
+                  aria-label="Country code"
+                  value={bizPhoneCountryCode}
+                  onChange={(e) => setBizPhoneCountryCode(e.target.value)}
+                  className="px-2.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="+91">IN +91</option>
+                  <option value="+1">US/CA +1</option>
+                  <option value="+44">UK +44</option>
+                  <option value="+61">AU +61</option>
+                  <option value="+971">UAE +971</option>
+                  <option value="+65">SG +65</option>
+                  <option value="+49">DE +49</option>
+                  <option value="+81">JP +81</option>
+                </select>
+                <input
+                  id="wa-onboard-phone"
+                  type="tel"
+                  required
+                  autoFocus
+                  value={bizPhoneDraft}
+                  onChange={(e) => setBizPhoneDraft(e.target.value)}
+                  placeholder="98765 43210"
+                  className="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-border-dark bg-slate-50 dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
             </div>
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button type="button" variant="ghost" size="sm" onClick={dismissMobilePrompt}>

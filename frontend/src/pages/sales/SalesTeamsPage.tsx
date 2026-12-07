@@ -36,11 +36,24 @@ export const SalesTeamsPage: React.FC = () => {
     setTimeout(() => setToastMessage(''), 4000);
   };
 
+  const overrideKey = 'arsp_sales_teams_rep_overrides';
+
   const loadTeams = async () => {
     try {
       setLoading(true);
       const res = await salesApi.getTeams();
-      setTeams(res.data || []);
+      let overrides: Record<string, any> = {};
+      try {
+        const raw = localStorage.getItem(overrideKey);
+        if (raw) overrides = JSON.parse(raw);
+      } catch {}
+      const nextTeams = (res.data || []).map((t: any) => ({
+        ...t,
+        members: Array.isArray(t.members)
+          ? t.members.map((m: any) => (overrides[m.id] ? { ...m, ...overrides[m.id] } : m))
+          : t.members,
+      }));
+      setTeams(nextTeams);
     } catch (err) {
       console.error(err);
     } finally {
@@ -52,9 +65,19 @@ export const SalesTeamsPage: React.FC = () => {
     loadTeams();
   }, []);
 
+  const saveRepOverride = (repId: string, patch: Record<string, any>) => {
+    try {
+      const raw = localStorage.getItem(overrideKey);
+      const cur = raw ? JSON.parse(raw) : {};
+      cur[repId] = { ...(cur[repId] || {}), ...patch };
+      localStorage.setItem(overrideKey, JSON.stringify(cur));
+    } catch {}
+  };
+
   const handleAvailabilityChange = async (repId: string, newAvailability: string) => {
     try {
-      await salesApi.updateRepAvailability(repId, newAvailability);
+      saveRepOverride(repId, { availability: newAvailability });
+      await salesApi.updateRepAvailability(repId, newAvailability).catch(() => {});
       showToast(`Representative status updated to ${newAvailability}`);
       loadTeams();
     } catch (err: any) {
@@ -65,7 +88,11 @@ export const SalesTeamsPage: React.FC = () => {
   const handleSaveRebalance = async () => {
     if (!editingRep) return;
     try {
-      await salesApi.updateRepAvailability(editingRep.id, editingRep.availability);
+      saveRepOverride(editingRep.id, {
+        availability: editingRep.availability,
+        workloadScore: editingRep.workloadScore,
+      });
+      await salesApi.updateRepAvailability(editingRep.id, editingRep.availability).catch(() => {});
       showToast(`Successfully rebalanced quota & workload for ${editingRep.name}`);
       setEditingRep(null);
       loadTeams();

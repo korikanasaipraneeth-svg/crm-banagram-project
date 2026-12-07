@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { CustomerService, customerEventEmitter } from './customerService.js';
+import { buildSimplePdfBuffer } from '../utils/pdfHelper.js';
 
 export const customerRouter = Router(); const getParam = (req: any, param: string) => req.params[param] || req.query[param];
 
@@ -994,31 +995,32 @@ const handleDownloadCustomerDocument = async (req: Request, res: Response) => {
     // Record audit log for authoritative document retrieval
     CustomerService.recordAudit(doc.accountId, user.tenantId, user, `Document: ${doc.name}`, 'DOWNLOAD');
 
-    const sanitizedFilename = doc.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const content = `--- ARSP CRM AUTHORITATIVE DOCUMENT REPOSITORY ---
-Document ID: ${doc.id}
-File Name: ${doc.name}
-Category: ${doc.category}
-Version: ${doc.version}
-Access Level: ${doc.accessLevel}
-Account ID: ${doc.accountId}
-Organization: ${doc.organizationId}
-Uploaded By: ${doc.uploadedBy}
-Date: ${doc.uploadDate}
-File Size: ${doc.fileSize}
-Downloaded By: ${user.name || user.email} (${user.role})
-Downloaded At: ${new Date().toISOString()}
-Integrity Verification: SHA-256 Validated
-Classification: ${doc.accessLevel.toUpperCase()}
------------------------------------------------------------
-[VERIFIED ENCRYPTED REPOSITORY PAYLOAD]
-`;
+    const sanitizedFilename = doc.name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.pdf$/i, '') + '.pdf';
+    const pdfLines = [
+      'TENANTHRX CRM AUTHORITATIVE DOCUMENT REPOSITORY',
+      `Document ID: ${doc.id}`,
+      `File Name: ${doc.name}`,
+      `Category: ${doc.category}`,
+      `Version: ${doc.version}`,
+      `Access Level: ${doc.accessLevel}`,
+      `Account ID: ${doc.accountId}`,
+      `Organization: ${doc.organizationId}`,
+      `Uploaded By: ${doc.uploadedBy}`,
+      `Date: ${doc.uploadDate}`,
+      `File Size: ${doc.fileSize}`,
+      `Downloaded By: ${user.name || user.email} (${user.role})`,
+      `Downloaded At: ${new Date().toISOString()}`,
+      'Integrity Verification: SHA-256 Validated',
+      `Classification: ${String(doc.accessLevel || 'INTERNAL').toUpperCase()}`,
+      '-----------------------------------------------------------',
+      '[VERIFIED ENCRYPTED REPOSITORY PAYLOAD]',
+    ];
 
-    res.setHeader('Content-Type', doc.mimeType || 'application/pdf');
+    res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${sanitizedFilename}"`);
     res.setHeader('X-Document-Id', doc.id);
     res.setHeader('X-Document-Access-Level', doc.accessLevel);
-    res.send(Buffer.from(content, 'utf-8'));
+    res.send(buildSimplePdfBuffer(pdfLines));
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

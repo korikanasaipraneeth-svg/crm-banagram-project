@@ -222,20 +222,31 @@ export const TimeOffPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      {req.status === 'PENDING' && canApprove ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button size="sm" variant="primary" icon={<Check className="w-3 h-3" />} onClick={() => handleReview(req.id, 'approve')}>
-                            Approve
-                          </Button>
-                          <Button size="sm" variant="outline" icon={<X className="w-3 h-3" />} onClick={() => handleReview(req.id, 'refuse')}>
-                            Refuse
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-slate-400">
-                          {req.reviewed_by ? `By ${req.reviewed_by}` : '-'}
-                        </span>
-                      )}
+                      {(() => {
+                        const isSelfRequest =
+                          (req.employee_id && currentUser?.id && req.employee_id === currentUser.id) ||
+                          String(req.employee_name || '').trim().toLowerCase() === String(currentUser?.name || '').trim().toLowerCase();
+                        if (req.status === 'PENDING' && canApprove && !isSelfRequest) {
+                          return (
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button size="sm" variant="primary" icon={<Check className="w-3 h-3" />} onClick={() => handleReview(req.id, 'approve')}>
+                                Approve
+                              </Button>
+                              <Button size="sm" variant="outline" icon={<X className="w-3 h-3" />} onClick={() => handleReview(req.id, 'refuse')}>
+                                Refuse
+                              </Button>
+                            </div>
+                          );
+                        }
+                        if (req.status === 'PENDING' && isSelfRequest) {
+                          return <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">Self-request (Awaiting peer/manager)</span>;
+                        }
+                        return (
+                          <span className="text-[11px] text-slate-400">
+                            {req.reviewed_by ? `By ${req.reviewed_by}` : '-'}
+                          </span>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))

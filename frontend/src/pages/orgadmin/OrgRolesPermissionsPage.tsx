@@ -62,7 +62,41 @@ export const OrgRolesPermissionsPage: React.FC = () => {
     loadRoles();
   }, [tenantId]);
 
+  const isSelfRoleLocked =
+    String(currentUser?.role || '') === 'Organization Admin' && selectedRole === 'Organization Admin';
+
+  const BUILTIN_ROLES = new Set([
+    'Platform Admin',
+    'Organization Admin',
+    'Regional Manager',
+    'Department Head',
+    'Sales Manager',
+    'Team Lead',
+    'Sales Executive',
+    'Business Development Executive',
+    'Customer / Client',
+  ]);
+
+  const handleDeleteCustomRole = (roleToDelete: string) => {
+    if (BUILTIN_ROLES.has(roleToDelete)) {
+      appToast.error('Built-in system roles cannot be deleted.');
+      return;
+    }
+    setRolesMatrix((prev) => {
+      const next = { ...prev };
+      delete next[roleToDelete];
+      return next;
+    });
+    const remaining = Object.keys(rolesMatrix).filter((r) => r !== roleToDelete);
+    setSelectedRole(remaining[0] || '');
+    showToast(`Custom role "${roleToDelete}" removed.`);
+  };
+
   const handleTogglePermission = (moduleName: string, action: keyof RolePermissions) => {
+    if (isSelfRoleLocked) {
+      appToast.error('Organization Admins cannot modify their own role permissions.');
+      return;
+    }
     if (!rolesMatrix[selectedRole] || !rolesMatrix[selectedRole][moduleName]) return;
     const current = !!rolesMatrix[selectedRole][moduleName][action];
     setRolesMatrix((prev) => ({
@@ -167,7 +201,7 @@ export const OrgRolesPermissionsPage: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={handleSavePermissions}
-            disabled={isSaving || isLoading}
+            disabled={isSaving || isLoading || isSelfRoleLocked}
             className="bg-brand-blue hover:bg-blue-600 shadow-md font-semibold text-white"
             icon={<Save className="w-4 h-4" />}
           >
@@ -217,6 +251,21 @@ export const OrgRolesPermissionsPage: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {isSelfRoleLocked && (
+              <Badge variant="warning" size="sm">
+                <Lock className="w-3 h-3 mr-1 inline" /> Self-Edit Locked
+              </Badge>
+            )}
+            {selectedRole && !BUILTIN_ROLES.has(selectedRole) && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => handleDeleteCustomRole(selectedRole)}
+                className="text-xs"
+              >
+                Delete Role
+              </Button>
+            )}
             <Badge variant="info" size="sm">Audited Server-Side</Badge>
             <Badge variant="gold" size="sm">Tenant Scoped</Badge>
           </div>

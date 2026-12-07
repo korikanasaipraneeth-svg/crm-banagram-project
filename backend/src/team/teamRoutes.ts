@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { TeamService, teamEventEmitter } from './teamService.js';
+import { buildSimplePdfBuffer } from '../utils/pdfHelper.js';
 
 export const teamRouter = Router();
 
@@ -583,26 +584,27 @@ teamRouter.get('/documents/:id/download', async (req: Request, res: Response) =>
     TeamService.logAudit(tenantId, name, 'DOCUMENT_DOWNLOADED', doc.title, doc.id, `Downloaded by ${name} (${role})`);
 
     const sanitizedFilename = doc.title.replace(/[^a-zA-Z0-9._-]/g, '_') + '.pdf';
-    const content = `--- TENANTHRX CRM TEAM RESOURCE REPOSITORY ---
-Resource ID: ${doc.id}
-Title: ${doc.title}
-Category: ${doc.category}
-File Type: ${doc.fileType}
-File Size: ${doc.size}
-Organization: ${doc.organizationId}
-Uploaded By: ${doc.uploadedBy}
-Downloaded By: ${name} (${role})
-Downloaded At: ${new Date().toISOString()}
-Integrity Checksum: SHA-256 Verified
-Classification: INTERNAL CONFIDENTIAL
------------------------------------------
-[AUTHENTICATED RESOURCE PAYLOAD]
-`;
+    const pdfLines = [
+      'TENANTHRX CRM TEAM RESOURCE REPOSITORY',
+      `Resource ID: ${doc.id}`,
+      `Title: ${doc.title}`,
+      `Category: ${doc.category}`,
+      `File Type: ${doc.fileType}`,
+      `File Size: ${doc.size}`,
+      `Organization: ${doc.organizationId}`,
+      `Uploaded By: ${doc.uploadedBy}`,
+      `Downloaded By: ${name} (${role})`,
+      `Downloaded At: ${new Date().toISOString()}`,
+      'Integrity Checksum: SHA-256 Verified',
+      'Classification: INTERNAL CONFIDENTIAL',
+      '-----------------------------------------',
+      '[AUTHENTICATED RESOURCE PAYLOAD]',
+    ];
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${sanitizedFilename}"`);
     res.setHeader('X-Document-Id', doc.id);
-    res.send(Buffer.from(content, 'utf-8'));
+    res.send(buildSimplePdfBuffer(pdfLines));
   } catch (err: any) {
     handleTeamError(res, err);
   }

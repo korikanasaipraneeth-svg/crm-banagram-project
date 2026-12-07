@@ -1417,6 +1417,8 @@ export const LeadsPage: React.FC = () => {
                     try {
                       const res = await salesTeamsApi.assignLead(detailLead.id, { mode: 'rule_auto' });
                       appToast.success(`Assigned to ${res.data.newOwnerName}`);
+                      setDetailLead({ ...detailLead, assignedToName: res.data.newOwnerName });
+                      fetchLeads();
                     } catch (err: any) {
                       appToast.error(err?.message || 'Auto-assign failed (ensure an assignment rule matches)');
                     }

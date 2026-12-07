@@ -375,14 +375,15 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
         headEmail: newDeptHeadEmail,
         budget: newDeptBudget,
       }, tenantId);
-      setDepartmentsList([...departmentsList, res.data]);
+      setDepartmentsList((prev) => [...prev.filter(d => d.id !== res.data.id), res.data]);
       setIsDeptModalOpen(false);
       setNewDeptName('');
       setNewDeptCode('');
+      setNewDeptDesc('');
       setNewDeptHead('');
       setNewDeptHeadEmail('');
+      setNewDeptBudget(100000);
       showToast(`Department "${res.data.name}" established.`);
-      loadDashboardData(true);
     } catch (err: any) {
       showToast(err.message || 'Failed to create department');
     }
@@ -594,7 +595,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
             <Button
               variant="secondary"
               size="sm"
-              className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+              className="!bg-slate-900 !text-white !border-slate-700 hover:!bg-slate-800 dark:!bg-white/15 dark:!text-white dark:!border-white/30 dark:hover:!bg-white/25 backdrop-blur-sm"
               icon={<Boxes className="w-3.5 h-3.5" />}
             >
               Product Catalog
@@ -1144,7 +1145,7 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
               {departmentsList.map((dept) => (
                 <div
                   key={dept.id}
-                  className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/50 space-y-3"
+                  className="p-5 rounded-2xl border border-slate-200 dark:border-border-dark bg-slate-50/50 dark:bg-surface-dark-subtle/50 flex flex-col justify-between h-full space-y-3"
                 >
                   <div className="flex items-start justify-between">
                     <div>
@@ -1892,10 +1893,14 @@ export const OrgAdminDashboard: React.FC<OrgAdminDashboardProps> = ({ initialTab
                   >
                     <option value="Sales Executive">Sales Executive</option>
                     <option value="Business Development Executive">Business Development Executive</option>
+                    <option value="Team Lead">Team Lead</option>
                     <option value="Sales Manager">Sales Manager</option>
+                    <option value="Department Head">Department Head</option>
+                    <option value="Regional Manager">Regional Manager</option>
                     <option value="Customer Support Lead">Customer Support Lead</option>
                     <option value="Compliance Officer">Compliance Officer</option>
                     <option value="Organization Admin">Organization Admin</option>
+                    <option value="Customer / Client">Customer / Client</option>
                   </select>
                 </div>
                 <div>

@@ -317,7 +317,7 @@ export const TimesheetsPage: React.FC = () => {
                     type="number"
                     min="0.1"
                     max="24"
-                    step="0.25"
+                    step="any"
                     required
                     value={form.hours}
                     onChange={(e) => setForm({ ...form, hours: e.target.value })}

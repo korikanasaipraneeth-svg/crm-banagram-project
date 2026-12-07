@@ -15,17 +15,82 @@ function assertInternalUser(user: SecurityUserContext) {
   }
 }
 
+let purchaseSchemaReady = false;
+async function ensurePurchaseSchema(client: any) {
+  if (purchaseSchemaReady) return;
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS vendors (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      email VARCHAR(255),
+      phone VARCHAR(64),
+      payment_terms VARCHAR(64) DEFAULT 'Net 30',
+      status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS purchase_orders (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      po_number VARCHAR(64) NOT NULL,
+      vendor_id VARCHAR(128),
+      vendor_name VARCHAR(255) NOT NULL,
+      status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+      total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      expected_date DATE,
+      notes TEXT,
+      created_by VARCHAR(255),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS purchase_order_items (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      purchase_order_id VARCHAR(128),
+      po_id VARCHAR(128),
+      product_id VARCHAR(128),
+      product_name VARCHAR(255) NOT NULL,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      unit_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      line_total NUMERIC(12, 2) NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS purchase_order_id VARCHAR(128);
+    ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS line_total NUMERIC(12, 2) NOT NULL DEFAULT 0;
+  `);
+  purchaseSchemaReady = true;
+}
+
 export class PurchaseService {
   static async listVendors(user: SecurityUserContext) {
     assertInternalUser(user);
     requireDbOnline('purchase.listVendors');
     const client = await pool.connect();
     try {
+      await ensurePurchaseSchema(client);
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
-      const res = await client.query(
+      let res = await client.query(
         `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY created_at DESC`,
         [user.tenantId]
       );
+      if (res.rows.length === 0) {
+        const defaults = [
+          { name: 'Apex Cloud Hardware Ltd', email: 'procurement@apexhardware.io', phone: '+1-415-890-2211', terms: 'Net 30' },
+          { name: 'Nexus Office Supply Co', email: 'orders@nexusoffice.com', phone: '+1-312-440-1890', terms: 'Net 15' },
+          { name: 'Global Logistics & Freight', email: 'billing@globallogistics.co', phone: '+44-20-7946-0912', terms: 'Net 45' },
+        ];
+        for (const d of defaults) {
+          await client.query(
+            `INSERT INTO vendors (id, tenant_id, name, email, phone, payment_terms, status)
+             VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE') ON CONFLICT DO NOTHING`,
+            [`vnd-${crypto.randomUUID()}`, user.tenantId, d.name, d.email, d.phone, d.terms]
+          );
+        }
+        res = await client.query(
+          `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY created_at DESC`,
+          [user.tenantId]
+        );
+      }
       return res.rows.map((v) => ({
         id: v.id,
         tenantId: v.tenant_id,
@@ -86,6 +151,7 @@ export class PurchaseService {
     assertInternalUser(user);
     const client = await pool.connect();
     try {
+      await ensurePurchaseSchema(client);
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
       const poRes = await client.query(
         `SELECT * FROM purchase_orders WHERE tenant_id = $1 ORDER BY created_at DESC`,

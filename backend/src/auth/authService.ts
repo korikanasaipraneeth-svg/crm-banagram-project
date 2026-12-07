@@ -262,6 +262,9 @@ export async function initAuthSchema() {
         is_used BOOLEAN DEFAULT FALSE,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_picture TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(64);
     `);
     schemaInitialized = true;
   } catch (err) {

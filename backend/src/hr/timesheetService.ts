@@ -11,6 +11,37 @@ const MANAGER_ROLES = new Set<string>([
   'Team Manager',
 ]);
 
+let timesheetSchemaReady = false;
+async function ensureTimesheetSchema(client: any) {
+  if (timesheetSchemaReady) return;
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS hr_timesheets (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL,
+      task_id VARCHAR(128),
+      task_title VARCHAR(255),
+      work_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      hours NUMERIC(5, 2) NOT NULL,
+      billable BOOLEAN NOT NULL DEFAULT TRUE,
+      description TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS hr_attendance_logs (
+      id VARCHAR(128) PRIMARY KEY,
+      tenant_id VARCHAR(128) NOT NULL,
+      employee_id VARCHAR(128) NOT NULL,
+      employee_name VARCHAR(255) NOT NULL,
+      check_in TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      check_out TIMESTAMPTZ,
+      worked_hours NUMERIC(5, 2),
+      status VARCHAR(32) NOT NULL DEFAULT 'CHECKED_IN'
+    );
+  `);
+  timesheetSchemaReady = true;
+}
+
 export class TimesheetService {
   private static assertInternalUser(user: SecurityUserContext) {
     if (normalizeRole(user.role) === UserRole.CUSTOMER) {
@@ -23,6 +54,7 @@ export class TimesheetService {
     requireDbOnline('hr.listTimesheets');
     const client = await pool.connect();
     try {
+      await ensureTimesheetSchema(client);
       await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
       const res = await client.query(
         `SELECT * FROM hr_timesheets WHERE tenant_id = $1 ORDER BY work_date DESC, created_at DESC LIMIT 200`,

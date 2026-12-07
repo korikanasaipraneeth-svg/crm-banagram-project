@@ -74,12 +74,14 @@ export const OrgLeadsSalesPage: React.FC = () => {
     { id: 'CLOSED_WON', label: 'Closed Won', color: 'from-emerald-500 to-teal-600' },
   ];
 
+  const normalizeStage = (s: any) => String(s || '').trim().toUpperCase().replace(/\s+/g, '_');
+
   const filteredDeals = selectedStage === 'ALL'
     ? dealsList
-    : dealsList.filter(d => d.stage === selectedStage);
+    : dealsList.filter(d => normalizeStage(d.stage) === selectedStage);
 
   const calculateStageMetrics = (stageId: string) => {
-    const stageDeals = dealsList.filter(d => d.stage === stageId);
+    const stageDeals = dealsList.filter(d => normalizeStage(d.stage) === stageId);
     const totalVal = stageDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
     return { count: stageDeals.length, totalVal };
   };
@@ -238,7 +240,9 @@ export const OrgLeadsSalesPage: React.FC = () => {
                 </div>
 
                 <div className="text-xl font-black font-mono mb-2">
-                  ${(totalVal / 1000).toFixed(0)}k
+                  {totalVal >= 1000
+                    ? `$${(totalVal / 1000).toFixed(totalVal % 1000 === 0 ? 0 : 1)}k`
+                    : `$${totalVal.toLocaleString()}`}
                 </div>
 
                 {/* 3D Gradient Bar Visualization */}
