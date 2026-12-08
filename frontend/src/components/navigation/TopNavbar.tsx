@@ -232,7 +232,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
               <Command className="w-2.5 h-2.5" />K
             </kbd>
             <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-brand-blue/10 dark:from-purple-500/20 dark:via-cyan-500/20 dark:to-cyan-500/20 text-brand-purple dark:text-cyan-300 border border-purple-500/25 dark:border-cyan-500/30 text-[10px] font-semibold tracking-wide shadow-2xs group-hover:scale-105 transition-transform">
-              <Sparkles className="w-2.5 h-2.5 text-brand-purple dark:text-cyan-400 animate-pulse" />
+              <Sparkles className="w-2.5 h-2.5 text-brand-purple dark:text-cyan-400" />
               AI
             </span>
           </div>
@@ -259,7 +259,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
           title="Real-Time Monotonic Event Stream Active. Click to sync."
         >
           <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
           <span className="tracking-wide text-xs">Live</span>
@@ -482,7 +481,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 truncate">
-                            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-blue shrink-0 animate-pulse" />}
+                            {!n.read && <span className="w-2 h-2 rounded-full bg-brand-blue shrink-0" />}
                             <span className={`font-bold truncate ${!n.read ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
                               {n.title}
                             </span>

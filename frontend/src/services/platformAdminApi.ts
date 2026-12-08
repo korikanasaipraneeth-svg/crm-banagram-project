@@ -521,6 +521,18 @@ export const platformAdminApi = {
     return await handleApiResponse(res);
   },
 
+  async updateOrganization(
+    id: string,
+    payload: { name?: string; domain?: string; tier?: 'Enterprise' | 'Growth' | 'Starter'; region?: string }
+  ): Promise<{ success: boolean; organization: PlatformOrganization }> {
+    const res = await fetch(`/api/v1/platform-admin/organizations/${id}`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return await handleApiResponse(res);
+  },
+
   /**
    * Fetch users across organizations
    */
@@ -1081,10 +1093,11 @@ export const platformAdminApi = {
     return await handleApiResponse(res);
   },
 
-  async unblockUser(userId: string): Promise<{ success: boolean; userId: string; status: string; message: string }> {
+  async unblockUser(userId: string, reason = 'Verified by Platform Admin'): Promise<{ success: boolean; userId: string; status: string; message: string }> {
     const res = await fetch(`/api/v1/platform-admin/users/${userId}/unblock`, {
       method: 'POST',
       headers: getHeaders(),
+      body: JSON.stringify({ reason }),
     });
     return await handleApiResponse(res);
   },

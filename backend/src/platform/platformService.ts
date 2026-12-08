@@ -975,6 +975,80 @@ export class PlatformService {
     return { success: true, organization: newOrg };
   }
 
+  static async updateOrganization(
+    id: string,
+    data: { name?: string; domain?: string; tier?: 'ENTERPRISE' | 'GROWTH' | 'PROFESSIONAL' },
+    actor: { id: string; name: string; role: string }
+  ) {
+    const cleanName = data.name?.trim();
+    const cleanDomain = data.domain?.trim().toLowerCase();
+    let updatedOrg: OrganizationRecord | undefined;
+
+    if (isDbOnline()) {
+      const sets: string[] = [];
+      const vals: any[] = [];
+      if (cleanName) {
+        vals.push(cleanName);
+        sets.push(`name = $${vals.length}`);
+      }
+      if (cleanDomain) {
+        vals.push(cleanDomain);
+        sets.push(`domain = $${vals.length}`);
+      }
+      if (data.tier) {
+        vals.push(data.tier);
+        sets.push(`tier = $${vals.length}`);
+      }
+      if (sets.length > 0) {
+        vals.push(id);
+        const res = await pool.query(
+          `UPDATE organizations SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${vals.length} RETURNING *`,
+          vals
+        );
+        if (res.rows[0]) {
+          updatedOrg = {
+            id: res.rows[0].id,
+            name: res.rows[0].name,
+            domain: res.rows[0].domain,
+            tier: res.rows[0].tier,
+            status: res.rows[0].status,
+            maxUsers: res.rows[0].max_users || 50,
+            createdAt: res.rows[0].created_at?.toISOString() || new Date().toISOString(),
+          } as OrganizationRecord;
+        }
+      }
+    }
+
+    const memIdx = memoryOrganizations.findIndex(o => o.id === id);
+    if (memIdx !== -1) {
+      memoryOrganizations[memIdx] = {
+        ...memoryOrganizations[memIdx],
+        ...(cleanName ? { name: cleanName } : {}),
+        ...(cleanDomain ? { domain: cleanDomain } : {}),
+        ...(data.tier ? { tier: data.tier } : {}),
+      };
+      updatedOrg = updatedOrg || memoryOrganizations[memIdx];
+    }
+
+    if (!updatedOrg) {
+      throw { status: 404, message: `Organization ${id} not found` };
+    }
+
+    await this.logAuditEvent({
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role,
+      organizationId: id,
+      action: 'ORGANIZATION_UPDATED',
+      resource: 'Organization',
+      resourceId: id,
+      result: 'SUCCESS',
+      details: `Updated organization ${updatedOrg.name} (domain: ${updatedOrg.domain}, tier: ${updatedOrg.tier}).`,
+    });
+
+    return { success: true, organization: updatedOrg };
+  }
+
   static async updateOrganizationStatus(
     id: string,
     status: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE',
@@ -1087,7 +1161,8 @@ export class PlatformService {
   static async updateUserStatus(
     id: string,
     status: 'Active' | 'Locked' | 'Suspended',
-    actor: { id: string; name: string; role: string }
+    actor: { id: string; name: string; role: string },
+    _reason?: string
   ) {
     let user = memoryPlatformUsers.find(u => u.id === id);
     if (!user && isDbOnline()) {
@@ -1149,7 +1224,7 @@ export class PlatformService {
         eventType: 'USER_UNBLOCKED_RESTORED',
         severity: 'LOW',
         actorEmail: user.email,
-        details: `Access Restored: User ${user.name} (${user.email}) unblocked by Platform Admin ${actor.name}.`,
+        details: `Access Restored: User ${user.name} (${user.email}) unblocked by Platform Admin ${actor.name}.${(arguments[3] ? ` Reason: ${arguments[3]}` : '')}`,
         ipAddress: '127.0.0.1',
       });
     }
@@ -1163,7 +1238,7 @@ export class PlatformService {
       resource: 'User',
       resourceId: user.id,
       result: 'SUCCESS',
-      details: `Changed user status for ${user.email} from ${prev} to ${status}.`,
+      details: `Changed user status for ${user.email} from ${prev} to ${status}.${(arguments[3] ? ` Reason: ${arguments[3]}` : '')}`,
     });
 
     platformEventEmitter.emit('platform_event', {
@@ -1779,7 +1854,8 @@ export class PlatformService {
       throw { status: 404, message: `Ticket ${ticketId} not found` };
     }
 
-    Object.assign(tck, updates, { updatedAt: new Date().toISOString() });
+    const slaPatch = updates.status === 'RESOLVED' ? { slaStatus: 'MET' as const } : {};
+    Object.assign(tck, updates, slaPatch, { updatedAt: new Date().toISOString() });
 
     await this.logAuditEvent({
       actorId: actor.id,
@@ -2280,7 +2356,7 @@ export class PlatformService {
           pool.query(`SELECT COUNT(*)::int AS cnt FROM sessions WHERE is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP`),
           pool.query(`SELECT COUNT(*)::int AS cnt FROM organizations WHERE status = 'ACTIVE'`),
           pool.query(`SELECT COUNT(*)::int AS cnt FROM platform_security_events WHERE created_at >= NOW() - INTERVAL '24 hours'`),
-          pool.query(`SELECT u.id, u.name, u.email, u.role, COALESCE(o.name, u.organization_id) AS org, u.status, u.last_login_at AS "lastLoginAt" FROM users u LEFT JOIN organizations o ON u.organization_id = o.id ORDER BY u.last_login_at DESC NULLS LAST, u.created_at DESC LIMIT 25`),
+          pool.query(`SELECT DISTINCT ON (u.id) u.id, u.name, u.email, u.role, COALESCE(o.name, u.organization_id) AS org, u.status, u.last_login_at AS "lastLoginAt", s.created_at AS "activeSince" FROM sessions s INNER JOIN users u ON s.user_id = u.id LEFT JOIN organizations o ON u.organization_id = o.id WHERE s.is_revoked = FALSE AND s.expires_at > CURRENT_TIMESTAMP ORDER BY u.id, s.created_at DESC LIMIT 25`),
           pool.query(`SELECT id, action, resource, details, result, created_at FROM platform_audit_logs ORDER BY created_at DESC LIMIT 10`),
         ]);
         activeSessionsCount = sessRes.rows[0]?.cnt || 0;

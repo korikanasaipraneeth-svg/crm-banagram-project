@@ -1739,7 +1739,7 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                             {log.result}
                           </span>
                         </td>
-                        <td className="py-3 text-slate-500 font-sans text-[11px] max-w-xs truncate" title={log.details}>
+                        <td className="py-3 text-slate-600 dark:text-slate-300 font-sans text-[11px] max-w-md whitespace-normal break-words" title={log.details}>
                           {log.details || 'Action completed'}
                         </td>
                       </tr>

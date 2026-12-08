@@ -153,6 +153,17 @@ platformRouter.patch('/organizations/:id/status', async (req: Request, res: Resp
   }
 });
 
+platformRouter.patch('/organizations/:id', async (req: Request, res: Response) => {
+  try {
+    const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
+    const orgId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const result = await PlatformService.updateOrganization(orgId, req.body || {}, actor);
+    res.json(result);
+  } catch (err: any) {
+    res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+});
+
 // ==============================================================================
 // 3. User & Access Management
 // ==============================================================================
@@ -207,12 +218,20 @@ platformRouter.post('/users/:id/unblock', async (req: Request, res: Response) =>
   try {
     const actor = (req as any).user || { id: 'u-1', name: 'Platform Admin', role: 'Platform Admin' };
     const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    await PlatformService.updateUserStatus(userId, 'Active', actor);
+    const reason = String(req.body?.reason || '').trim();
+    if (reason.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid justification reason (minimum 3 characters) is required to unblock a user.',
+      });
+    }
+    await PlatformService.updateUserStatus(userId, 'Active', actor, reason);
     res.json({
       success: true,
       userId,
       status: 'ACTIVE',
-      message: `User ${userId} unblocked by Platform Admin. Real-time access restored.`
+      reason,
+      message: `User ${userId} unblocked by ${actor.name || 'Platform Admin'}. Reason: ${reason}`
     });
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, message: err.message });
