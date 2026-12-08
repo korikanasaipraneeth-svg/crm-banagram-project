@@ -136,7 +136,7 @@ export const RoleSidebar: React.FC = () => {
           name: 'Employees (HR)',
           path: '/app/employees',
           icon: <UserCheck className="w-4 h-4 text-fuchsia-500" />,
-          roles: ['Platform Admin', 'Organization Admin', 'Team Lead', 'Sales Manager'],
+          roles: ['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead'],
         },
         {
           name: 'Timesheets',

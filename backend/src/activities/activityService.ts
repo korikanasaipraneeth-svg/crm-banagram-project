@@ -6,6 +6,14 @@ export type ActivityCategory = 'call' | 'email' | 'meeting' | 'demo' | 'follow_u
 export type ActivityPriority = 'low' | 'normal' | 'high' | 'urgent';
 
 const ALLOWED_CATEGORIES = new Set<string>(['call', 'email', 'meeting', 'demo', 'follow_up', 'task', 'reminder', 'custom']);
+const ALLOWED_ENTITY_TYPES = new Set<string>(['lead', 'opportunity', 'deal', 'customer', 'contact', 'ticket', 'quotation', 'general']);
+
+function normalizeActivityCategory(raw: unknown): ActivityCategory {
+  const val = String(raw || '').trim().toLowerCase();
+  if (val === 'to-do' || val === 'todo' || val === 'to_do') return 'task';
+  if (val === 'follow-up' || val === 'followup' || val === 'follow up') return 'follow_up';
+  return val as ActivityCategory;
+}
 
 function computeBucket(status: string, dueDate: string | Date): 'overdue' | 'today' | 'planned' | 'completed' | 'cancelled' {
   if (status === 'completed') return 'completed';
@@ -70,12 +78,22 @@ export class ActivityService {
     if (user.role === UserRole.CUSTOMER || user.role === 'Customer / Client' || user.role === 'Customer Account') {
       throw { status: 403, code: 'FORBIDDEN', message: 'Customers cannot schedule internal CRM activities.' };
     }
-    if (!ALLOWED_CATEGORIES.has(input.activityType)) {
+    const normalizedCategory = normalizeActivityCategory(input.activityType);
+    if (!ALLOWED_CATEGORIES.has(normalizedCategory)) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: `Invalid activityType: ${input.activityType}` };
     }
     if (!input.summary || !input.dueDate || !input.entityType || !input.entityId) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'entityType, entityId, summary, and dueDate are required.' };
     }
+    const normalizedEntityType = String(input.entityType).trim().toLowerCase();
+    if (!ALLOWED_ENTITY_TYPES.has(normalizedEntityType)) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: `Invalid entityType: ${input.entityType}` };
+    }
+    const parsedDueDate = new Date(input.dueDate);
+    if (Number.isNaN(parsedDueDate.getTime())) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid dueDate format.' };
+    }
+    const notesValue = (input.notes ?? (input as any).note) ? String(input.notes ?? (input as any).note).trim() : null;
 
     const created = await withTransaction(async (client) => {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
@@ -89,12 +107,12 @@ export class ActivityService {
         RETURNING *`,
         [
           user.tenantId,
-          input.entityType,
-          input.entityId,
-          input.activityType,
+          normalizedEntityType,
+          String(input.entityId).trim(),
+          normalizedCategory,
           input.summary.trim(),
-          input.notes || null,
-          new Date(input.dueDate).toISOString(),
+          notesValue || null,
+          parsedDueDate.toISOString(),
           input.priority || 'normal',
           input.assignedToId || user.id,
           input.assignedToName || user.name,

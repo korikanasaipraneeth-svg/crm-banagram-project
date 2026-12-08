@@ -31,6 +31,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
   disabled = false,
   className = '',
   compact = false,
+  onDark = false,
 }) => {
   const handleExportCsv = async () => {
     if (onExportCsv) {
@@ -94,13 +95,18 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
   }
 
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       {showCsv && (
         <button
+          type="button"
           onClick={handleExportCsv}
           disabled={isDisabled}
           title="Download CSV"
-          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 active:scale-95 dark:bg-surface-dark-subtle dark:hover:bg-surface-dark-elevated text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            onDark
+              ? 'bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm'
+              : 'bg-slate-100 hover:bg-slate-200 dark:bg-surface-dark-subtle dark:hover:bg-surface-dark-elevated text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark'
+          }`}
         >
           <Download className="w-4 h-4" />
           <span>CSV</span>
@@ -108,10 +114,15 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
       )}
 
       <button
+        type="button"
         onClick={handleExportPdf}
         disabled={isDisabled}
         title="Download / Print PDF Report"
-        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 border border-rose-500/20 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+          onDark
+            ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/35 backdrop-blur-sm'
+            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
+        }`}
       >
         <FileText className="w-4 h-4" />
         <span>Export PDF</span>

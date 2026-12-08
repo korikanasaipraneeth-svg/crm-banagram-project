@@ -29,22 +29,56 @@ export const ProfilePage: React.FC = () => {
     setErrorMsg('');
     setSuccessMsg('');
     const file = e.target.files?.[0];
-    if (file) {
-      if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
-        setErrorMsg('Only JPEG, JPG, and PNG formats are allowed.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setErrorMsg('Image size must be less than 5MB.');
-        return;
-      }
-      
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfilePicture(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+      setErrorMsg('Only JPEG, JPG, and PNG formats are allowed.');
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg('Image size must be less than 5MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setErrorMsg('Failed to read the selected image file.');
+    };
+    reader.onloadend = () => {
+      const rawDataUrl = reader.result as string;
+      if (!rawDataUrl) {
+        setErrorMsg('Could not decode selected image.');
+        return;
+      }
+      // Keep small images verbatim; compress/resize larger photos to max 512px so PostgreSQL/API payload remains fast & under 2MB
+      if (rawDataUrl.length <= 280 * 1024) {
+        setProfilePicture(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => setErrorMsg('Unsupported or corrupted image file.');
+      img.onload = () => {
+        try {
+          const maxDim = 512;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || maxDim) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxDim) * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setProfilePicture(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.85);
+          setProfilePicture(compressed);
+        } catch {
+          setErrorMsg('Failed to optimize image size. Please try a smaller photo.');
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async () => {

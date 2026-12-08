@@ -161,9 +161,32 @@ regionalRouter.get(['/teams-performance', '/teams'], async (req: Request, res: R
     const data = await RegionalService.getTeamsAndPerformance(tenantId, regionName);
     res.json(data);
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err?.status || 500).json({ success: false, message: err.message });
   }
 });
+
+const handleUpdateRepQuota = async (req: Request, res: Response) => {
+  try {
+    const { tenantId, regionName, user } = req as any;
+    const data = await RegionalService.updateRepQuota(
+      tenantId,
+      regionName,
+      String(req.params.repId),
+      req.body || {},
+      {
+        id: user?.id || 'regional-mgr',
+        name: user?.name || 'Regional Manager',
+        role: user?.role || 'Regional Manager',
+      }
+    );
+    res.json(data);
+  } catch (err: any) {
+    res.status(err?.status || 400).json({ success: false, message: err.message || 'Failed to update quota.' });
+  }
+};
+
+regionalRouter.patch(['/teams-performance/reps/:repId', '/teams/reps/:repId'], handleUpdateRepQuota);
+regionalRouter.put(['/teams-performance/reps/:repId', '/teams/reps/:repId'], handleUpdateRepQuota);
 
 // 7. Resource & Workforce Management
 regionalRouter.get('/workforce', async (req: Request, res: Response) => {

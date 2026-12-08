@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Handshake,
@@ -29,6 +29,8 @@ import {
   CalendarRange,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../services/authApi';
+import { appToast } from '../../context/ToastContext';
 
 export interface DockAppItem {
   id: string;
@@ -101,17 +103,9 @@ export const SmartAppDock: React.FC = () => {
       return [];
     }
   });
-
-  // Reset when user changes
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(storageKey);
-      const parsed = raw ? JSON.parse(raw) : [];
-      setRecentIds(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setRecentIds([]);
-    }
-  }, [storageKey]);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const prevPathRef = useRef<string | null>(null);
 
   const activeApp = useMemo(() => {
     return DOCK_APPS.find((app) =>
@@ -119,40 +113,117 @@ export const SmartAppDock: React.FC = () => {
     );
   }, [location.pathname]);
 
-  // Register opened app automatically
+  // Load persisted dock preferences from PostgreSQL when user session initializes/switches
   useEffect(() => {
-    if (!currentUser || !activeApp) return;
-    setRecentIds((prev) => {
-      if (prev.includes(activeApp.id)) return prev;
-      const next = [...prev, activeApp.id];
-      try {
-        sessionStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, [activeApp, currentUser, storageKey]);
+    let active = true;
+    setIsHydrated(false);
+    prevPathRef.current = location.pathname;
 
-  const handleRemove = (e: React.MouseEvent, appId: string) => {
-    e.stopPropagation();
+    if (!currentUser?.id) {
+      setRecentIds([]);
+      return;
+    }
+
+    const loadDockState = async () => {
+      try {
+        const res = await fetch('/api/v1/apps/dock', {
+          headers: authApi.getAuthHeaders(currentUser.organizationId),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.ok && json?.success && Array.isArray(json?.data?.recentAppIds)) {
+          const serverIds: string[] = json.data.recentAppIds;
+          setRecentIds(serverIds);
+          try {
+            sessionStorage.setItem(storageKey, JSON.stringify(serverIds));
+          } catch {}
+        }
+      } catch {
+        // Retain current sessionStorage state silently on transient load error
+      } finally {
+        if (active) setIsHydrated(true);
+      }
+    };
+
+    loadDockState();
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id, currentUser?.organizationId, storageKey]);
+
+  // Record app visit ONLY on explicit route navigation after initial hydration (never re-adds after Clear All on page refresh)
+  useEffect(() => {
+    if (!isHydrated || !currentUser?.id || !activeApp) return;
+    if (prevPathRef.current === location.pathname) return;
+    prevPathRef.current = location.pathname;
+
+    if (recentIds.includes(activeApp.id)) return;
+
+    const appId = activeApp.id;
     setRecentIds((prev) => {
-      const next = prev.filter((id) => id !== appId);
+      if (prev.includes(appId)) return prev;
+      const next = [...prev, appId];
       try {
         sessionStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      } catch {}
       return next;
     });
+
+    fetch('/api/v1/apps/dock/visit', {
+      method: 'POST',
+      headers: authApi.getAuthHeaders(currentUser.organizationId),
+      body: JSON.stringify({ appId }),
+    }).catch(() => {});
+  }, [location.pathname, activeApp, isHydrated, currentUser?.id, currentUser?.organizationId, storageKey, recentIds]);
+
+  const handleRemove = async (e: React.MouseEvent, appId: string) => {
+    e.stopPropagation();
+    const prevSnapshot = recentIds;
+    const optimistic = prevSnapshot.filter((id) => id !== appId);
+    setRecentIds(optimistic);
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(optimistic));
+    } catch {}
+
+    try {
+      const res = await fetch(`/api/v1/apps/dock/${encodeURIComponent(appId)}`, {
+        method: 'DELETE',
+        headers: authApi.getAuthHeaders(currentUser?.organizationId),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || 'Failed to remove dock item.');
+      }
+    } catch (err: any) {
+      setRecentIds(prevSnapshot);
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(prevSnapshot));
+      } catch {}
+      appToast.error(err?.message || 'Failed to update taskbar.');
+    }
   };
 
-  const handleClearAll = () => {
-    setRecentIds([]);
+  const handleClearAll = async () => {
+    if (isClearing) return;
+    setIsClearing(true);
     try {
-      sessionStorage.removeItem(storageKey);
-    } catch {
-      // ignore
+      const res = await fetch('/api/v1/apps/dock', {
+        method: 'DELETE',
+        headers: authApi.getAuthHeaders(currentUser?.organizationId),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || json?.error || 'Failed to clear recent applications.');
+      }
+      prevPathRef.current = location.pathname;
+      setRecentIds([]);
+      try {
+        sessionStorage.setItem(storageKey, '[]');
+      } catch {}
+    } catch (err: any) {
+      appToast.error(err?.message || 'Unable to clear recent applications.');
+    } finally {
+      setIsClearing(false);
     }
   };
 
@@ -211,11 +282,12 @@ export const SmartAppDock: React.FC = () => {
       <button
         type="button"
         onClick={handleClearAll}
+        disabled={isClearing}
         title="Clear all recent apps"
         aria-label="Clear all recently opened applications"
-        className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-500 border border-slate-200/80 dark:border-white/15 transition-colors whitespace-nowrap"
+        className="shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-white hover:bg-rose-500 border border-slate-200/80 dark:border-white/15 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        Clear All
+        {isClearing ? 'Clearing...' : 'Clear All'}
       </button>
     </nav>
   );

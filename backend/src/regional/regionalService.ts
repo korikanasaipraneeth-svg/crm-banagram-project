@@ -1,4 +1,4 @@
-import { pool, isDbOnline } from '../db/client.js';
+import { pool, isDbOnline, withTransaction } from '../db/client.js';
 import { EventEmitter } from 'events';
 import { crmDataCore } from '../core/crmDataCore.js';
 
@@ -944,19 +944,104 @@ export class RegionalService {
   }
 
   // ==============================================================================
-  // 5. Teams & Performance
+  // 5. Teams & Performance (PostgreSQL-backed rep quotas with tenant RLS)
   // ==============================================================================
-  static async getTeamsAndPerformance(tenantId: string, regionName: string) {
-    const teams = this.getScopedTeams(tenantId, regionName);
-    const branches = this.getScopedBranches(tenantId, regionName);
+  private static readonly DEFAULT_REP_ROSTER = [
+    { id: 'emp-01', name: 'Alex Vance', email: 'alex.v@acme.com', role: 'Sales Executive', team: 'Alpha Velocity Team', branch: 'New York Metro Headquarters Branch', dealsClosed: 6, quotaAttainment: 96, workload: 78, status: 'Active' },
+    { id: 'emp-02', name: 'Nisha Patel', email: 'nisha.p@acme.com', role: 'BDE', team: 'Alpha Velocity Team', branch: 'New York Metro Headquarters Branch', dealsClosed: 4, quotaAttainment: 90, workload: 82, status: 'Active' },
+    { id: 'emp-03', name: 'Mark Taylor', email: 'mark.t@acme.com', role: 'Team Lead', team: 'Midwest Enterprise Squad', branch: 'Chicago Midwest Commercial Hub', dealsClosed: 5, quotaAttainment: 81, workload: 92, status: 'Active' },
+    { id: 'emp-04', name: 'Jessica Wong', email: 'jessica.w@acme.com', role: 'Sales Lead', team: 'West Coast Strategic', branch: 'San Francisco Tech & Strategic Accounts', dealsClosed: 7, quotaAttainment: 94, workload: 74, status: 'Active' },
+    { id: 'emp-05', name: 'Sarah Jenkins', email: 'sarah.j@acme.com', role: 'Team Lead', team: 'Alpha Velocity Team', branch: 'Boston Financial District Operations', dealsClosed: 8, quotaAttainment: 98, workload: 68, status: 'Active' },
+  ];
 
-    const employeeRoster = [
-      { id: 'emp-01', name: 'Alex Vance', email: 'alex.v@acme.com', role: 'Sales Executive', team: 'Alpha Velocity Team', branch: 'New York Metro Headquarters Branch', dealsClosed: 6, quotaAttainment: 96, workload: 78, status: 'Active' },
-      { id: 'emp-02', name: 'Nisha Patel', email: 'nisha.p@acme.com', role: 'BDE', team: 'Alpha Velocity Team', branch: 'New York Metro Headquarters Branch', dealsClosed: 4, quotaAttainment: 90, workload: 82, status: 'Active' },
-      { id: 'emp-03', name: 'Mark Taylor', email: 'mark.t@acme.com', role: 'Team Lead', team: 'Midwest Enterprise Squad', branch: 'Chicago Midwest Commercial Hub', dealsClosed: 5, quotaAttainment: 81, workload: 92, status: 'Active' },
-      { id: 'emp-04', name: 'Jessica Wong', email: 'jessica.w@acme.com', role: 'Sales Lead', team: 'West Coast Strategic', branch: 'San Francisco Tech & Strategic Accounts', dealsClosed: 7, quotaAttainment: 94, workload: 74, status: 'Active' },
-      { id: 'emp-05', name: 'Sarah Jenkins', email: 'sarah.j@acme.com', role: 'Team Lead', team: 'Alpha Velocity Team', branch: 'Boston Financial District Operations', dealsClosed: 8, quotaAttainment: 98, workload: 68, status: 'Active' },
-    ];
+  private static async seedDefaultRepsIfNeeded(client: any, tenantId: string, regionName: string) {
+    for (const rep of this.DEFAULT_REP_ROSTER) {
+      const rowId = `rrq-${tenantId}-${regionName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${rep.id}`;
+      await client.query(
+        `INSERT INTO regional_rep_quotas
+          (id, tenant_id, organization_id, region, rep_id, name, email, role, team_name, branch_name, deals_closed, quota_attainment, workload, status)
+         VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+         ON CONFLICT (tenant_id, region, rep_id) DO NOTHING`,
+        [
+          rowId,
+          tenantId,
+          regionName,
+          rep.id,
+          rep.name,
+          rep.email,
+          rep.role,
+          rep.team,
+          rep.branch,
+          rep.dealsClosed,
+          rep.quotaAttainment,
+          rep.workload,
+          rep.status,
+        ]
+      );
+    }
+  }
+
+  private static mapRepQuotaRow(r: any) {
+    return {
+      id: r.rep_id,
+      name: r.name,
+      email: r.email,
+      role: r.role,
+      team: r.team_name,
+      branch: r.branch_name,
+      dealsClosed: Number(r.deals_closed ?? 0),
+      quotaAttainment: Number(r.quota_attainment ?? 0),
+      workload: Number(r.workload ?? 0),
+      status: r.status || 'Active',
+      updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : undefined,
+    };
+  }
+
+  static async getTeamsAndPerformance(tenantId: string, regionName: string) {
+    const resolvedRegion = this.resolveRegionName(regionName, regionName);
+    const teams = this.getScopedTeams(tenantId, resolvedRegion);
+    const branches = this.getScopedBranches(tenantId, resolvedRegion);
+
+    let employeeRoster = this.DEFAULT_REP_ROSTER.map((r) => ({ ...r }));
+
+    if (isDbOnline()) {
+      try {
+        employeeRoster = await withTransaction(async (client) => {
+          await client.query(
+            `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+            [tenantId]
+          );
+          let res = await client.query(
+            `SELECT * FROM regional_rep_quotas
+             WHERE tenant_id = $1 AND LOWER(region) = LOWER($2)
+             ORDER BY rep_id ASC`,
+            [tenantId, resolvedRegion]
+          );
+          if (res.rows.length === 0) {
+            await this.seedDefaultRepsIfNeeded(client, tenantId, resolvedRegion);
+            res = await client.query(
+              `SELECT * FROM regional_rep_quotas
+               WHERE tenant_id = $1 AND LOWER(region) = LOWER($2)
+               ORDER BY rep_id ASC`,
+              [tenantId, resolvedRegion]
+            );
+          }
+          return res.rows.map((r) => this.mapRepQuotaRow(r));
+        });
+      } catch (err: any) {
+        console.warn('[REGIONAL] Failed to load regional_rep_quotas from DB:', err?.message || err);
+        throw err;
+      }
+    }
+
+    const repAvg =
+      employeeRoster.length > 0
+        ? Math.round((employeeRoster.reduce((s, r) => s + Number(r.quotaAttainment || 0), 0) / employeeRoster.length) * 10) / 10
+        : 0;
+    const teamAvg =
+      teams.length > 0
+        ? Math.round((teams.reduce((s, t) => s + t.quotaPct, 0) / teams.length) * 10) / 10
+        : 91.5;
 
     return {
       success: true,
@@ -967,9 +1052,119 @@ export class RegionalService {
         summary: {
           totalTeams: teams.length,
           totalReps: teams.reduce((s, t) => s + t.repsCount, 0),
-          averageQuotaAttainment: teams.length > 0 ? Math.round((teams.reduce((s, t) => s + t.quotaPct, 0) / teams.length) * 10) / 10 : 91.5,
-        }
+          averageQuotaAttainment: employeeRoster.length > 0 ? repAvg : teamAvg,
+        },
+      },
+    };
+  }
+
+  static async updateRepQuota(
+    tenantId: string,
+    regionName: string,
+    repId: string,
+    body: { dealsClosed?: number; quotaAttainment?: number; workload?: number },
+    actor: { id: string; name: string; role: string }
+  ) {
+    if (!isDbOnline()) {
+      throw { status: 503, message: 'Database unavailable. Quota update cannot be persisted.' };
+    }
+
+    const resolvedRegion = this.resolveRegionName(regionName, regionName);
+    const cleanRepId = String(repId || '').trim();
+    if (!cleanRepId) {
+      throw { status: 400, message: 'Representative ID is required.' };
+    }
+
+    const hasDeals = body.dealsClosed !== undefined;
+    const hasQuota = body.quotaAttainment !== undefined;
+    const hasWorkload = body.workload !== undefined;
+    if (!hasDeals && !hasQuota && !hasWorkload) {
+      throw { status: 400, message: 'At least one quota metric (dealsClosed, quotaAttainment, or workload) is required.' };
+    }
+
+    const dealsClosed = hasDeals ? Number(body.dealsClosed) : undefined;
+    const quotaAttainment = hasQuota ? Number(body.quotaAttainment) : undefined;
+    const workload = hasWorkload ? Number(body.workload) : undefined;
+
+    if (dealsClosed !== undefined && (!Number.isInteger(dealsClosed) || dealsClosed < 0 || dealsClosed > 10000)) {
+      throw { status: 400, message: 'Deals Closed must be a whole number between 0 and 10000.' };
+    }
+    if (quotaAttainment !== undefined && (!Number.isFinite(quotaAttainment) || quotaAttainment < 0 || quotaAttainment > 300)) {
+      throw { status: 400, message: 'Quota Attainment (%) must be between 0 and 300.' };
+    }
+    if (workload !== undefined && (!Number.isFinite(workload) || workload < 0 || workload > 100)) {
+      throw { status: 400, message: 'Workload Load Score (%) must be between 0 and 100.' };
+    }
+
+    const updated = await withTransaction(async (client) => {
+      await client.query(
+        `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.tenant_id', $1, true)`,
+        [tenantId]
+      );
+
+      let existingRes = await client.query(
+        `SELECT * FROM regional_rep_quotas
+         WHERE tenant_id = $1 AND LOWER(region) = LOWER($2) AND rep_id = $3
+         FOR UPDATE`,
+        [tenantId, resolvedRegion, cleanRepId]
+      );
+
+      if (existingRes.rows.length === 0) {
+        await this.seedDefaultRepsIfNeeded(client, tenantId, resolvedRegion);
+        existingRes = await client.query(
+          `SELECT * FROM regional_rep_quotas
+           WHERE tenant_id = $1 AND LOWER(region) = LOWER($2) AND rep_id = $3
+           FOR UPDATE`,
+          [tenantId, resolvedRegion, cleanRepId]
+        );
       }
+
+      if (existingRes.rows.length === 0) {
+        throw { status: 404, message: `Representative "${cleanRepId}" not found in ${resolvedRegion}.` };
+      }
+
+      const cur = existingRes.rows[0];
+      const nextDeals = dealsClosed !== undefined ? dealsClosed : Number(cur.deals_closed);
+      const nextQuota = quotaAttainment !== undefined ? Math.round(quotaAttainment) : Number(cur.quota_attainment);
+      const nextWorkload = workload !== undefined ? Math.round(workload) : Number(cur.workload);
+
+      const updRes = await client.query(
+        `UPDATE regional_rep_quotas
+         SET deals_closed = $1,
+             quota_attainment = $2,
+             workload = $3,
+             updated_by = $4,
+             updated_at = NOW()
+         WHERE id = $5 AND tenant_id = $6
+         RETURNING *`,
+        [nextDeals, nextQuota, nextWorkload, actor.id || actor.name, cur.id, tenantId]
+      );
+
+      return this.mapRepQuotaRow(updRes.rows[0]);
+    });
+
+    this.logAudit(tenantId, resolvedRegion, {
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'REP_QUOTA_UPDATED',
+      resource: 'Regional Representative Quota',
+      resourceId: updated.id,
+      result: 'SUCCESS',
+      details: `Updated ${updated.name}: Quota ${updated.quotaAttainment}%, Deals Closed ${updated.dealsClosed}, Workload ${updated.workload}%`,
+    });
+
+    regionalEventEmitter.emit('regional-update', {
+      type: 'REP_QUOTA_UPDATED',
+      tenantId,
+      region: resolvedRegion,
+      data: updated,
+    });
+
+    return {
+      success: true,
+      data: updated,
+      message: `Updated performance profile for ${updated.name}`,
     };
   }
 

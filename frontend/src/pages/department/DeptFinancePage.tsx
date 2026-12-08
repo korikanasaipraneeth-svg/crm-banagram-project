@@ -216,26 +216,31 @@ export const DeptFinancePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2.5">
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5">
           <ExportButtons
+            onDark
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
             disabled={expenses.length === 0}
           />
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            onClick={() => showToast('Exporting comprehensive financial report...')}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+            onClick={() => {
+              handleExportExcel();
+              showToast('Exported comprehensive financial ledger.');
+            }}
+            disabled={expenses.length === 0}
+            className="text-white hover:bg-white/15 border border-white/25 backdrop-blur-sm"
           >
             Export Financials
           </Button>
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onClick={loadFinance}
             disabled={isLoading}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+            className="text-white hover:bg-white/15 border border-white/25 backdrop-blur-sm"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh Ledger

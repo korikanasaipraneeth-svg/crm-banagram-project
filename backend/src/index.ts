@@ -1820,6 +1820,13 @@ app.get(['/api/v1/products', '/api/products'], async (req: Request, res: Respons
 });
 
 const PRODUCT_MANAGEMENT_ROLES = [UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN, UserRole.DEPARTMENT_HEAD];
+const INVENTORY_STOCK_ROLES = [
+  UserRole.PLATFORM_ADMIN,
+  UserRole.ORG_ADMIN,
+  UserRole.DEPARTMENT_HEAD,
+  UserRole.REGIONAL_MANAGER,
+  UserRole.SALES_MANAGER,
+];
 
 app.post(['/api/v1/products', '/api/products'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
@@ -1902,7 +1909,39 @@ const handleProductUpdate = async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
 
-  if (!PRODUCT_MANAGEMENT_ROLES.includes(user.role as any)) {
+  const body = req.body || {};
+  const touchesCatalogFields =
+    body.name !== undefined ||
+    body.category !== undefined ||
+    body.sku !== undefined ||
+    body.code !== undefined ||
+    body.price !== undefined ||
+    body.billingFrequency !== undefined ||
+    body.billingPeriod !== undefined ||
+    body.status !== undefined ||
+    body.features !== undefined;
+  const touchesStockFields =
+    body.stock !== undefined ||
+    body.availableQuantity !== undefined ||
+    body.stockQuantity !== undefined;
+
+  if (touchesCatalogFields) {
+    if (!PRODUCT_MANAGEMENT_ROLES.includes(user.role as any)) {
+      return res.status(403).json({
+        success: false,
+        code: 'PERMISSION_DENIED',
+        error: 'Forbidden: Only administrative roles may update catalog products.',
+      });
+    }
+  } else if (touchesStockFields) {
+    if (!INVENTORY_STOCK_ROLES.includes(user.role as any)) {
+      return res.status(403).json({
+        success: false,
+        code: 'PERMISSION_DENIED',
+        error: 'Forbidden: Insufficient privileges to adjust inventory stock.',
+      });
+    }
+  } else if (!PRODUCT_MANAGEMENT_ROLES.includes(user.role as any)) {
     return res.status(403).json({
       success: false,
       code: 'PERMISSION_DENIED',
@@ -1918,23 +1957,48 @@ const handleProductUpdate = async (req: Request, res: Response) => {
     const values: any[] = [];
     let i = 1;
 
-    if (req.body.name !== undefined) { updates.push(`name = $${i++}`); values.push(req.body.name); }
-    if (req.body.category !== undefined) { updates.push(`category = $${i++}`); values.push(req.body.category); }
-    if (req.body.sku !== undefined || req.body.code !== undefined) {
-      const codeVal = req.body.sku || req.body.code;
+    if (body.name !== undefined) { updates.push(`name = $${i++}`); values.push(body.name); }
+    if (body.category !== undefined) { updates.push(`category = $${i++}`); values.push(body.category); }
+    if (body.sku !== undefined || body.code !== undefined) {
+      const codeVal = body.sku || body.code;
       updates.push(`sku = $${i++}`); values.push(codeVal);
       updates.push(`code = $${i++}`); values.push(codeVal);
     }
-    if (req.body.price !== undefined) { updates.push(`price = $${i++}`); values.push(Number(req.body.price)); }
-    if (req.body.billingFrequency !== undefined) { updates.push(`billing_frequency = $${i++}`); values.push(req.body.billingFrequency); }
-    if (req.body.billingPeriod !== undefined) { updates.push(`billing_period = $${i++}`); values.push(req.body.billingPeriod); }
-    if (req.body.status !== undefined) { updates.push(`status = $${i++}`); values.push(req.body.status); }
-    if (req.body.features !== undefined) { updates.push(`features = $${i++}`); values.push(JSON.stringify(req.body.features)); }
-    if (req.body.stock !== undefined) { updates.push(`stock = $${i++}`); values.push(req.body.stock); }
-    if (req.body.availableQuantity !== undefined || req.body.stockQuantity !== undefined) {
-      const qtyVal = Math.max(0, Number(req.body.availableQuantity ?? req.body.stockQuantity ?? 0));
+    if (body.price !== undefined) {
+      const parsedPrice = Number(body.price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Invalid product price.' });
+      }
+      updates.push(`price = $${i++}`); values.push(parsedPrice);
+    }
+    if (body.billingFrequency !== undefined) { updates.push(`billing_frequency = $${i++}`); values.push(body.billingFrequency); }
+    if (body.billingPeriod !== undefined) { updates.push(`billing_period = $${i++}`); values.push(body.billingPeriod); }
+    if (body.status !== undefined) { updates.push(`status = $${i++}`); values.push(body.status); }
+    if (body.features !== undefined) { updates.push(`features = $${i++}`); values.push(JSON.stringify(body.features)); }
+
+    let validatedQty: number | null = null;
+    if (body.availableQuantity !== undefined || body.stockQuantity !== undefined) {
+      const rawQty = body.availableQuantity ?? body.stockQuantity;
+      const parsedQty = Number(rawQty);
+      if (rawQty === '' || rawQty === null || !Number.isFinite(parsedQty) || parsedQty < 0 || parsedQty > 10000000) {
+        return res.status(400).json({
+          success: false,
+          code: 'VALIDATION_ERROR',
+          error: 'Quantity must be a non-negative finite number up to 10,000,000.',
+        });
+      }
+      validatedQty = Math.round(parsedQty);
       updates.push(`available_quantity = $${i++}`);
-      values.push(qtyVal);
+      values.push(validatedQty);
+    }
+
+    if (body.stock !== undefined) {
+      updates.push(`stock = $${i++}`);
+      values.push(String(body.stock));
+    } else if (validatedQty !== null) {
+      const derivedStock = validatedQty === 0 ? 'Out of Stock' : validatedQty < 15 ? 'Low Stock' : 'Available';
+      updates.push(`stock = $${i++}`);
+      values.push(derivedStock);
     }
 
     if (updates.length === 0) {
@@ -1956,8 +2020,8 @@ const handleProductUpdate = async (req: Request, res: Response) => {
     if (result.rows.length === 0) {
       const fallbackProd = defaultProductsCatalog.find(p => p.id === productId);
       if (fallbackProd) {
-        const nextQty = req.body.availableQuantity ?? req.body.stockQuantity ?? 100;
-        const nextStock = req.body.stock ?? (Number(nextQty) === 0 ? 'Out of Stock' : Number(nextQty) < 15 ? 'Low Stock' : 'Available');
+        const nextQty = validatedQty !== null ? validatedQty : 100;
+        const nextStock = body.stock ?? (nextQty === 0 ? 'Out of Stock' : nextQty < 15 ? 'Low Stock' : 'Available');
         await pool.query(
           `INSERT INTO products (id, organization_id, tenant_id, name, code, sku, category, price, billing_frequency, billing_period, status, features, stock, available_quantity)
            VALUES ($1, $2, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -1965,16 +2029,16 @@ const handleProductUpdate = async (req: Request, res: Response) => {
           [
             fallbackProd.id,
             orgId,
-            req.body.name ?? fallbackProd.name,
-            req.body.sku ?? req.body.code ?? fallbackProd.code,
-            req.body.category ?? fallbackProd.category,
-            Number(req.body.price ?? fallbackProd.price),
-            req.body.billingFrequency ?? fallbackProd.billingFrequency,
-            req.body.billingPeriod ?? fallbackProd.billingPeriod,
-            req.body.status ?? fallbackProd.status,
-            JSON.stringify(req.body.features ?? fallbackProd.features),
+            body.name ?? fallbackProd.name,
+            body.sku ?? body.code ?? fallbackProd.code,
+            body.category ?? fallbackProd.category,
+            Number(body.price ?? fallbackProd.price),
+            body.billingFrequency ?? fallbackProd.billingFrequency,
+            body.billingPeriod ?? fallbackProd.billingPeriod,
+            body.status ?? fallbackProd.status,
+            JSON.stringify(body.features ?? fallbackProd.features),
             nextStock,
-            Math.max(0, Number(nextQty)),
+            nextQty,
           ]
         );
         result = await pool.query(`SELECT * FROM products WHERE id = $1`, [productId]);
@@ -1994,6 +2058,30 @@ const handleProductUpdate = async (req: Request, res: Response) => {
       organizationId: r.organization_id || r.tenant_id,
       features: typeof r.features === 'string' ? JSON.parse(r.features) : (r.features || []),
     };
+
+    if (touchesStockFields) {
+      await pool.query(
+        `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+         VALUES ($1, $2, $3, $4, $5, 'UPDATE_INVENTORY_STOCK', 'PRODUCT', $6, 'SUCCESS', $7, NOW())`,
+        [
+          `audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+          orgId || 'tenant-acme',
+          user.id,
+          user.name,
+          user.role,
+          productId,
+          `Adjusted stock for ${updated.name}: quantity=${updated.availableQuantity}, status=${updated.stock}`,
+        ]
+      ).catch(() => {});
+    }
+
+    publishCrmEvent({
+      type: 'PRODUCT_UPDATED',
+      organizationId: orgId || 'tenant-acme',
+      data: updated,
+      actor: { id: user.id, name: user.name, role: user.role },
+    });
+
     res.json({ success: true, data: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -2854,17 +2942,29 @@ app.get(['/api/v1/documents', '/api/documents'], async (req: Request, res: Respo
     const countResult = await pool.query(`SELECT COUNT(*) as count FROM documents ${whereClause}`, values);
     const total = parseInt(countResult.rows[0]?.count, 10) || 0;
     const totalPages = Math.ceil(total / limit) || 1;
-    const dataQuery = `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, uploaded_by, created_at FROM documents ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
+    const dataQuery = `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, customer_id, customer_name, uploaded_by, created_at, (file_data IS NOT NULL) AS has_file_data FROM documents ${whereClause} ORDER BY ${sortBy} ${sortOrder} LIMIT $${i++} OFFSET $${i++}`;
     values.push(limit, offset);
     const result = await pool.query(dataQuery, values);
+    const normalizedDocs = result.rows.map((d: any) => ({
+      ...d,
+      tenantId: d.organization_id,
+      fileName: d.file_name,
+      fileType: d.file_type,
+      fileSize: d.file_size,
+      customerId: d.customer_id || undefined,
+      customerName: d.customer_name || undefined,
+      uploadedBy: d.uploaded_by,
+      uploadedAt: d.created_at,
+      hasFileData: Boolean(d.has_file_data),
+    }));
     res.json({
       success: true,
-      count: result.rows.length,
+      count: normalizedDocs.length,
       total,
       page,
       limit,
       totalPages,
-      data: result.rows,
+      data: normalizedDocs,
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -2918,17 +3018,33 @@ app.post(['/api/v1/documents', '/api/documents'], async (req: Request, res: Resp
 
   const id = `doc-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
   const category = req.body.category || 'Attachments';
-  const department = req.body.department || 'Sales';
+  const department = req.body.department || user.department || 'Sales';
   const fileType = req.body.mimeType || req.body.fileType || 'application/pdf';
   const fileSizeInBytes = typeof fileSizeNum === 'number' ? fileSizeNum : 1024 * 1024;
   const accessLevel = req.body.accessLevel || 'Internal Only';
   const content = typeof req.body.content === 'string' ? req.body.content : '';
+  const customerId = typeof req.body.customerId === 'string' ? req.body.customerId.trim() || null : null;
+  const customerName = typeof req.body.customerName === 'string' ? sanitizeString(req.body.customerName.trim()) || null : null;
+  const rawFileData =
+    typeof req.body.fileDataUrl === 'string'
+      ? req.body.fileDataUrl
+      : typeof req.body.fileDataBase64 === 'string'
+      ? req.body.fileDataBase64
+      : typeof req.body.fileData === 'string'
+      ? req.body.fileData
+      : content
+      ? `data:text/plain;base64,${Buffer.from(content, 'utf8').toString('base64')}`
+      : null;
+
+  if (rawFileData && rawFileData.length > 15 * 1024 * 1024) {
+    return res.status(413).json({ success: false, code: 'PAYLOAD_TOO_LARGE', error: 'Document payload exceeds maximum 10MB binary limit.' });
+  }
 
   try {
     const result = await pool.query(
-      `INSERT INTO documents (id, organization_id, department, title, category, file_name, file_type, file_size, uploaded_by, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW()) RETURNING *`,
-      [id, orgId, department, title, category, fileName, fileType, fileSizeInBytes, user.name]
+      `INSERT INTO documents (id, organization_id, department, title, category, file_name, file_type, file_size, file_data, customer_id, customer_name, uploaded_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW()) RETURNING id, organization_id, department, title, category, file_name, file_type, file_size, customer_id, customer_name, uploaded_by, created_at`,
+      [id, orgId, department, title, category, fileName, fileType, fileSizeInBytes, rawFileData, customerId, customerName, user.name]
     );
 
     // Ingest into RAG engine for immediate semantic retrieval (AI1)
@@ -2968,6 +3084,88 @@ app.post(['/api/v1/documents', '/api/documents'], async (req: Request, res: Resp
   }
 });
 
+// Raw binary document upload endpoint (handles up to 10MB binary payloads cleanly under JSON body limit)
+app.post(
+  ['/api/v1/documents/upload', '/api/documents/upload'],
+  express.raw({ type: '*/*', limit: '11mb' }),
+  async (req: Request, res: Response) => {
+    const user = requireAuthContext(req, res);
+    if (!user) return;
+    const tenantHeader = req.headers['x-tenant-id'] as string;
+    if (user.role !== UserRole.PLATFORM_ADMIN && tenantHeader && tenantHeader !== user.tenantId) {
+      return res.status(403).json({ success: false, code: 'CROSS_TENANT_VIOLATION', message: 'Forbidden: Access to specified tenant is denied.' });
+    }
+    const orgId = getAuthorizedTenantId(user, req);
+    const decodeHeader = (val: unknown) => {
+      if (typeof val !== 'string') return '';
+      try { return decodeURIComponent(val).trim(); } catch { return val.trim(); }
+    };
+
+    const rawFileName = sanitizeString(decodeHeader(req.headers['x-file-name']) || decodeHeader(req.query.fileName) || 'document.pdf');
+    const rawTitle = sanitizeString(decodeHeader(req.headers['x-document-title']) || decodeHeader(req.query.title) || rawFileName);
+    if (!rawTitle) {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Document title/name is required' });
+    }
+    if (rawTitle.includes('..') || rawTitle.includes('/') || rawTitle.includes('\\') || rawFileName.includes('..') || rawFileName.includes('/') || rawFileName.includes('\\')) {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Invalid document name: directory traversal characters are prohibited' });
+    }
+    const dangerousExtensions = ['.exe', '.bat', '.cmd', '.sh', '.php', '.py', '.js', '.vbs', '.msi', '.ps1'];
+    if (dangerousExtensions.some(ext => rawFileName.toLowerCase().endsWith(ext))) {
+      return res.status(400).json({ success: false, code: 'INVALID_FILE_TYPE', error: 'Prohibited file extension: executable and script files are not allowed' });
+    }
+
+    const fileBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (fileBuf.length <= 0) {
+      return res.status(400).json({ success: false, code: 'EMPTY_DOCUMENT', error: 'Document upload failed: empty or zero-byte file.' });
+    }
+    if (fileBuf.length > 10 * 1024 * 1024) {
+      return res.status(413).json({ success: false, code: 'PAYLOAD_TOO_LARGE', error: 'Document upload failed: file exceeds maximum allowed size (10MB).' });
+    }
+
+    const mimeType = String(req.headers['x-file-mime'] || req.headers['content-type'] || 'application/octet-stream').split(';')[0].trim();
+    const category = sanitizeString(decodeHeader(req.headers['x-document-category']) || 'CONTRACT') || 'CONTRACT';
+    const customerId = decodeHeader(req.headers['x-customer-id']) || null;
+    const customerName = sanitizeString(decodeHeader(req.headers['x-customer-name'])) || null;
+    const id = `doc-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+    const dataUri = `data:${mimeType};base64,${fileBuf.toString('base64')}`;
+
+    try {
+      const result = await pool.query(
+        `INSERT INTO documents (id, organization_id, department, title, category, file_name, file_type, file_size, file_data, customer_id, customer_name, uploaded_by, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+         RETURNING id, organization_id, department, title, category, file_name, file_type, file_size, customer_id, customer_name, uploaded_by, created_at`,
+        [id, orgId, user.department || 'Sales', rawTitle, category, rawFileName, mimeType, fileBuf.length, dataUri, customerId, customerName, user.name]
+      );
+
+      await pool.query(
+        `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+         VALUES ($1, $2, $3, $4, $5, 'UPLOAD_DOCUMENT', 'DOCUMENT', $6, 'SUCCESS', $7, NOW())`,
+        [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, orgId, user.id, user.name, user.role, id, `Uploaded binary document: ${rawTitle} (${fileBuf.length} bytes)`]
+      ).catch(() => {});
+
+      const d = result.rows[0];
+      res.status(201).json({
+        success: true,
+        data: {
+          ...d,
+          documentId: id,
+          tenantId: d.organization_id,
+          fileName: d.file_name,
+          fileType: d.file_type,
+          fileSize: d.file_size,
+          customerId: d.customer_id || undefined,
+          customerName: d.customer_name || undefined,
+          uploadedBy: d.uploaded_by,
+          uploadedAt: d.created_at,
+          hasFileData: true,
+        },
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+);
+
 // IDOR-Guarded Document Details Endpoint
 app.get(['/api/v1/documents/:id', '/api/documents/:id'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
@@ -2977,7 +3175,7 @@ app.get(['/api/v1/documents/:id', '/api/documents/:id'], async (req: Request, re
 
   try {
     const result = await pool.query(
-      `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, uploaded_by, created_at 
+      `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, customer_id, customer_name, uploaded_by, created_at, (file_data IS NOT NULL) AS has_file_data
        FROM documents 
        WHERE id = $1 AND (organization_id = $2 OR $3 = 'Platform Admin')`,
       [docId, orgId, user.role]
@@ -2987,13 +3185,97 @@ app.get(['/api/v1/documents/:id', '/api/documents/:id'], async (req: Request, re
       return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Document not found or unauthorized' });
     }
 
-    res.json({ success: true, data: result.rows[0] });
+    const d = result.rows[0];
+    res.json({
+      success: true,
+      data: {
+        ...d,
+        tenantId: d.organization_id,
+        fileName: d.file_name,
+        fileType: d.file_type,
+        fileSize: d.file_size,
+        customerId: d.customer_id || undefined,
+        customerName: d.customer_name || undefined,
+        uploadedBy: d.uploaded_by,
+        uploadedAt: d.created_at,
+        hasFileData: Boolean(d.has_file_data),
+      },
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// Private Storage Download with Strict Tenant Verification & IDOR Protection
+// Rename / Update Document Metadata
+app.patch(['/api/v1/documents/:id', '/api/documents/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Customers cannot modify internal documents.' });
+  }
+  const orgId = getAuthorizedTenantId(user, req);
+  const docId = String(req.params.id);
+  const titleRaw = req.body?.title;
+  if (!titleRaw || typeof titleRaw !== 'string' || !titleRaw.trim()) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Document title is required.' });
+  }
+  const title = sanitizeString(titleRaw.trim());
+  if (title.includes('..') || title.includes('/') || title.includes('\\')) {
+    return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'Invalid document title.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE documents SET title = $1
+       WHERE id = $2 AND (organization_id = $3 OR $4 = 'Platform Admin')
+       RETURNING id, organization_id, department, title, category, file_name, file_type, file_size, customer_id, customer_name, uploaded_by, created_at`,
+      [title, docId, orgId, user.role]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Document not found or unauthorized' });
+    }
+    await pool.query(
+      `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'RENAME_DOCUMENT', 'DOCUMENT', $6, 'SUCCESS', $7, NOW())`,
+      [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, orgId, user.id, user.name, user.role, docId, `Renamed document to: ${title}`]
+    ).catch(() => {});
+    const d = result.rows[0];
+    res.json({ success: true, data: { ...d, uploadedAt: d.created_at, fileName: d.file_name, fileType: d.file_type, fileSize: d.file_size } });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Delete Document with Strict Tenant Isolation & Audit Logging
+app.delete(['/api/v1/documents/:id', '/api/documents/:id'], async (req: Request, res: Response) => {
+  const user = requireAuthContext(req, res);
+  if (!user) return;
+  if (normalizeRole(user.role) === UserRole.CUSTOMER) {
+    return res.status(403).json({ success: false, code: 'FORBIDDEN', error: 'Customers cannot delete internal documents.' });
+  }
+  const orgId = getAuthorizedTenantId(user, req);
+  const docId = String(req.params.id);
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM documents WHERE id = $1 AND (organization_id = $2 OR $3 = 'Platform Admin') RETURNING id, title`,
+      [docId, orgId, user.role]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', error: 'Document not found or unauthorized' });
+    }
+    await pool.query(
+      `INSERT INTO platform_audit_logs (id, organization_id, actor_id, actor_name, actor_role, action, resource, resource_id, result, details, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'DELETE_DOCUMENT', 'DOCUMENT', $6, 'SUCCESS', $7, NOW())`,
+      [`audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, orgId, user.id, user.name, user.role, docId, `Deleted document: ${result.rows[0].title}`]
+    ).catch(() => {});
+    res.json({ success: true, id: docId, message: 'Document deleted.' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Private Storage Download & Inline Preview with Strict Tenant Verification & IDOR Protection
 app.get(['/api/v1/documents/:id/download', '/api/documents/:id/download'], async (req: Request, res: Response) => {
   const user = requireAuthContext(req, res);
   if (!user) return;
@@ -3002,7 +3284,7 @@ app.get(['/api/v1/documents/:id/download', '/api/documents/:id/download'], async
 
   try {
     const result = await pool.query(
-      `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, file_data 
+      `SELECT id, organization_id, department, title, category, file_name, file_type, file_size, file_data, customer_name, uploaded_by, created_at
        FROM documents 
        WHERE id = $1 AND (organization_id = $2 OR $3 = 'Platform Admin')`,
       [docId, orgId, user.role]
@@ -3014,19 +3296,47 @@ app.get(['/api/v1/documents/:id/download', '/api/documents/:id/download'], async
 
     const doc = result.rows[0];
     const safeName = (doc.file_name || doc.title || 'document').replace(/[^a-zA-Z0-9_\-\.]/g, '_');
-    const mimeType = doc.file_type || 'application/octet-stream';
+    const rawMimeOrExt = String(doc.file_type || '').trim();
+    const extMap: Record<string, string> = {
+      pdf: 'application/pdf',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      txt: 'text/plain; charset=utf-8',
+      csv: 'text/csv; charset=utf-8',
+      json: 'application/json; charset=utf-8',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
+    const isInline = String(req.query.inline || '') === '1' || String(req.query.inline || '') === 'true';
 
-    res.setHeader('Content-Type', mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    let payloadBuffer: Buffer;
+    let resolvedMime = rawMimeOrExt.includes('/')
+      ? rawMimeOrExt
+      : extMap[rawMimeOrExt.toLowerCase()] || 'application/octet-stream';
+
+    if (doc.file_data && typeof doc.file_data === 'string') {
+      const dataUriMatch = doc.file_data.match(/^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]+)$/);
+      if (dataUriMatch) {
+        if (dataUriMatch[1]) resolvedMime = dataUriMatch[1];
+        payloadBuffer = Buffer.from(dataUriMatch[2], 'base64');
+      } else {
+        payloadBuffer = Buffer.from(doc.file_data, 'utf8');
+      }
+    } else {
+      resolvedMime = 'text/plain; charset=utf-8';
+      payloadBuffer = Buffer.from(
+        `--- TENANTHRX CRM ENTERPRISE REPOSITORY ---\nTitle: ${doc.title}\nCategory: ${doc.category}\nFormat: ${doc.file_type || 'N/A'}\nAccount: ${doc.customer_name || 'General Enterprise'}\nUploaded By: ${doc.uploaded_by || 'Authorized Staff'}\nCreated At: ${doc.created_at ? new Date(doc.created_at).toISOString() : 'N/A'}\nDocument ID: ${doc.id}\nOrganization: ${doc.organization_id}\n`
+      );
+    }
+
+    res.setHeader('Content-Type', resolvedMime);
+    res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${safeName}"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
-    if (doc.file_data) {
-      return res.send(Buffer.from(doc.file_data));
-    }
-
-    // Default secure binary stream representation for private documents
-    res.send(Buffer.from(`CRM Secure Document: ${doc.title} (${doc.category})\nOrganization: ${doc.organization_id}\nID: ${doc.id}`));
+    return res.send(payloadBuffer);
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -75,6 +75,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {
         id: stored.id,
         name: stored.name || 'Enterprise User',
+        firstName: stored.firstName || (stored.name ? stored.name.split(' ')[0] : ''),
+        lastName: stored.lastName || (stored.name ? stored.name.split(' ').slice(1).join(' ') : ''),
         email: stored.email,
         role: (stored.role as UserRole) || ('Unassigned' as UserRole),
         organizationId: stored.organizationId || 'tenant-acme',
@@ -82,7 +84,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         departmentName: stored.department || 'Commercial Sales',
         department: stored.department || 'Enterprise Sales & Revenue',
         regionName: stored.region || 'North America',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+        avatar: (stored as any).profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+        profilePicture: (stored as any).profilePicture || undefined,
         status: 'ACTIVE',
         customerId: stored.customerId,
       };
@@ -113,9 +116,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (verified) {
           const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === verified.email.toLowerCase());
+          const verifiedPic = (verified as any).profilePicture;
           setCurrentUser({
             id: verified.id,
             name: verified.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
+            firstName: verified.firstName || (verified.name ? verified.name.split(' ')[0] : ''),
+            lastName: verified.lastName || (verified.name ? verified.name.split(' ').slice(1).join(' ') : ''),
             email: verified.email,
             role: (verified.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
             organizationId: verified.organizationId || matchDemo?.organizationId || 'tenant-acme',
@@ -127,10 +133,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             regionName: verified.region || matchDemo?.regionName || 'North America',
             teamId: matchDemo?.teamId,
             teamName: matchDemo?.teamName,
-            avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+            avatar: verifiedPic || matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+            profilePicture: verifiedPic || undefined,
             status: 'ACTIVE',
             customerId: verified.customerId || matchDemo?.customerId,
           });
+          const token = authApi.getToken();
+          if (token) {
+            authApi.setSession(token, verified);
+          }
         } else {
           // Token is invalid/expired
           authApi.clearSession();
@@ -188,9 +199,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const mapApiUserToState = (apiUser: NonNullable<Awaited<ReturnType<typeof authApi.login>>['user']>): User => {
     const matchDemo = allDemoUsers.find(u => u.email.toLowerCase() === apiUser.email.toLowerCase());
+    const apiPic = (apiUser as any).profilePicture;
     return {
       id: apiUser.id,
       name: apiUser.name || (matchDemo ? matchDemo.name : 'Enterprise User'),
+      firstName: apiUser.firstName || (apiUser.name ? apiUser.name.split(' ')[0] : ''),
+      lastName: apiUser.lastName || (apiUser.name ? apiUser.name.split(' ').slice(1).join(' ') : ''),
       email: apiUser.email,
       role: (apiUser.role as UserRole) || matchDemo?.role || ('Unassigned' as UserRole),
       organizationId: apiUser.organizationId || matchDemo?.organizationId || 'tenant-acme',
@@ -202,7 +216,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       regionName: apiUser.region || matchDemo?.regionName || 'North America',
       teamId: matchDemo?.teamId,
       teamName: matchDemo?.teamName,
-      avatar: matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      avatar: apiPic || matchDemo?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      profilePicture: apiPic || undefined,
       status: 'ACTIVE',
       customerId: apiUser.customerId || matchDemo?.customerId,
     };
@@ -416,18 +431,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
         body: JSON.stringify(data)
       });
-      const resData = await response.json();
-      if (resData.success && resData.user) {
+      const resData = await response.json().catch(() => ({}));
+      if (response.ok && resData.success && resData.user) {
         setCurrentUser(prev => {
-          const updated = prev ? { ...prev, ...resData.user } : resData.user;
+          const mergedPic = resData.user.profilePicture ?? undefined;
+          const updated: User = prev
+            ? {
+                ...prev,
+                ...resData.user,
+                profilePicture: mergedPic,
+                avatar: mergedPic || prev.avatar,
+              }
+            : resData.user;
           try {
-            localStorage.setItem('crm_user', JSON.stringify(updated));
+            localStorage.setItem('arsp_auth_user', JSON.stringify(resData.user));
           } catch {}
           return updated;
         });
         return { success: true };
       }
-      return { success: false, error: resData.message };
+      return { success: false, error: resData.message || `Profile update failed (${response.status})` };
     } catch (err: any) {
       return { success: false, error: err.message || 'Failed to update profile' };
     }

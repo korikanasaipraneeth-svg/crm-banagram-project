@@ -67,64 +67,64 @@ export class CustomerHealthService {
       // Verify custom field permissions (never include HIDDEN fields in intelligence context)
       await CustomFieldService.getRecordCustomFields(user, 'customer', customerId).catch(() => ({ values: {} }));
 
-      const [actRes, emailRes, chatterRes, ticketRes, orderRes, invRes, dealRes, renRes] = await Promise.all([
-        client.query(
-          `SELECT id, status, due_date, completed_at, created_at
-           FROM crm_activities
-           WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
-           ORDER BY created_at DESC LIMIT 50`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, received_at
-           FROM inbound_emails
-           WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
-           ORDER BY received_at DESC LIMIT 30`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, message_type, created_at
-           FROM chatter_messages
-           WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
-             AND COALESCE(message_type, 'comment') NOT IN ('system', 'automation', 'notification')
-           ORDER BY created_at DESC LIMIT 30`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, subject, status, priority, created_at, updated_at
-           FROM tickets
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
-           ORDER BY created_at DESC LIMIT 50`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, total_amount, status, created_at
-           FROM orders
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
-           ORDER BY created_at DESC LIMIT 50`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, amount, status, due_date, created_at
-           FROM invoices
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
-           ORDER BY created_at DESC LIMIT 50`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, status, value FROM deals
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
-           ORDER BY created_at DESC LIMIT 30`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
+      const actRes = await client.query(
+        `SELECT id, status, due_date, completed_at, created_at
+         FROM crm_activities
+         WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
+         ORDER BY created_at DESC LIMIT 50`,
+        [user.tenantId, customerId]
+      );
+      const emailRes = await client.query(
+        `SELECT id, received_at
+         FROM inbound_emails
+         WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
+         ORDER BY received_at DESC LIMIT 30`,
+        [user.tenantId, customerId]
+      );
+      const chatterRes = await client.query(
+        `SELECT id, message_type, created_at
+         FROM chatter_messages
+         WHERE tenant_id = $1 AND entity_type = 'customer' AND entity_id = $2
+           AND COALESCE(message_type, 'comment') NOT IN ('system', 'automation', 'notification')
+         ORDER BY created_at DESC LIMIT 30`,
+        [user.tenantId, customerId]
+      );
+      const ticketRes = await client.query(
+        `SELECT id, subject, status, priority, created_at, updated_at
+         FROM tickets
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
+         ORDER BY created_at DESC LIMIT 50`,
+        [user.tenantId, customerId]
+      );
+      const orderRes = await client.query(
+        `SELECT id, total_amount, status, created_at
+         FROM orders
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
+         ORDER BY created_at DESC LIMIT 50`,
+        [user.tenantId, customerId]
+      );
+      const invRes = await client.query(
+        `SELECT id, amount, status, due_date, created_at
+         FROM invoices
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
+         ORDER BY created_at DESC LIMIT 50`,
+        [user.tenantId, customerId]
+      );
+      const dealRes = await client.query(
+        `SELECT id, status, value FROM deals
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
+         ORDER BY created_at DESC LIMIT 30`,
+        [user.tenantId, customerId]
+      );
+      const renRes = await client
+        .query(
           `SELECT id, renewal_name, status, renewal_date, contract_value
            FROM customer_renewals
            WHERE tenant_id = $1 AND customer_id = $2
            ORDER BY renewal_date ASC LIMIT 30`,
           [user.tenantId, customerId]
-        ).catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err))),
-      ]);
+        )
+        .catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err)));
 
       const now = Date.now();
       const d30 = now - 30 * 86_400_000;

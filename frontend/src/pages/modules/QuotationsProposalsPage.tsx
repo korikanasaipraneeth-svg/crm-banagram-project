@@ -64,39 +64,82 @@ export const QuotationsProposalsPage: React.FC = () => {
   const [newDiscountPct, setNewDiscountPct] = useState(10);
   const [chatterQuote, setChatterQuote] = useState<Quotation | null>(null);
 
+  const [customersError, setCustomersError] = useState<string | null>(null);
+
+  const fetchAllCustomerAccounts = useCallback(async () => {
+    const headers = authApi.getAuthHeaders();
+    const endpoints = [
+      '/api/v1/customers/accounts',
+      '/api/v1/customers',
+      '/api/v1/customer-account/accounts',
+    ];
+    for (const baseEp of endpoints) {
+      try {
+        const res = await fetch(`${baseEp}?limit=100&page=1`, { headers });
+        if (!res.ok) continue;
+        const json = await res.json().catch(() => null);
+        const firstPage = Array.isArray(json?.data)
+          ? json.data
+          : Array.isArray(json?.accounts)
+          ? json.accounts
+          : null;
+        if (!firstPage) continue;
+
+        let combined = [...firstPage];
+        const totalPages = Math.min(5, Math.max(1, Number(json?.totalPages || 1)));
+        if (totalPages > 1) {
+          const extraPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) =>
+              fetch(`${baseEp}?limit=100&page=${i + 2}`, { headers })
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null)
+            )
+          );
+          for (const pg of extraPages) {
+            const rows = Array.isArray(pg?.data)
+              ? pg.data
+              : Array.isArray(pg?.accounts)
+              ? pg.accounts
+              : [];
+            combined.push(...rows);
+          }
+        }
+        const deduped = Array.from(new Map(combined.map((c: any) => [c.id, c])).values());
+        deduped.sort((a: any, b: any) =>
+          String(a.company || a.name || '').localeCompare(String(b.company || b.name || ''))
+        );
+        return { rows: deduped, error: null as string | null };
+      } catch {
+        // try next fallback endpoint
+      }
+    }
+    return { rows: [], error: 'Unable to load customer accounts from server.' };
+  }, []);
+
   const refreshData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setCustomersError(null);
     try {
-      const [qRes, pRes, cRes, prodRes] = await Promise.all([
+      const [qRes, pRes, custResult, prodRes] = await Promise.all([
         quotationsApi.list(),
         quotationsApi.listProposals(),
-        fetch('/api/v1/customers/accounts?limit=200', { headers: authApi.getAuthHeaders() })
-          .then(r => r.json())
+        fetchAllCustomerAccounts(),
+        fetch('/api/v1/products', { headers: authApi.getAuthHeaders() })
+          .then((r) => (r.ok ? r.json() : { data: [] }))
           .catch(() => ({ data: [] })),
-        fetch('/api/v1/products', { headers: authApi.getAuthHeaders() }).then(r => r.json()).catch(() => ({ data: [] })),
       ]);
       setQuotations(qRes.data || []);
       setProposals(pRes.data || []);
-      let custRows = Array.isArray(cRes?.data)
-        ? cRes.data
-        : Array.isArray(cRes?.accounts)
-        ? cRes.accounts
-        : [];
-      if (custRows.length === 0) {
-        const fallbackC = await fetch('/api/v1/customer-account/accounts?limit=200', { headers: authApi.getAuthHeaders() })
-          .then(r => r.json())
-          .catch(() => ({ data: [] }));
-        custRows = Array.isArray(fallbackC?.data) ? fallbackC.data : Array.isArray(fallbackC?.accounts) ? fallbackC.accounts : [];
-      }
-      setCustomers(custRows);
+      setCustomers(custResult.rows);
+      if (custResult.error) setCustomersError(custResult.error);
       setProducts(Array.isArray(prodRes?.data) ? prodRes.data : []);
     } catch (err: any) {
       setError(err?.message || 'Failed to load quotations from server.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchAllCustomerAccounts]);
 
   useEffect(() => {
     refreshData();
@@ -158,7 +201,14 @@ export const QuotationsProposalsPage: React.FC = () => {
     e.preventDefault();
     const cust = customers.find(c => c.id === selectedCustomerId);
     const validLines = quoteLines.filter(l => l.productName.trim() && l.quantity > 0);
-    if (!cust || validLines.length === 0) return;
+    if (!cust) {
+      setError('Please select a Customer Account before creating a quotation.');
+      return;
+    }
+    if (validLines.length === 0) {
+      setError('Please add at least one valid product line item (quantity > 0).');
+      return;
+    }
 
     setError(null);
     try {
@@ -390,11 +440,25 @@ export const QuotationsProposalsPage: React.FC = () => {
                     onChange={e => setSelectedCustomerId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-brand-blue"
                   >
-                    <option value="">-- Choose Customer --</option>
+                    <option value="">
+                      {loading
+                        ? '-- Loading customers... --'
+                        : customers.length === 0
+                        ? '-- No Customer Accounts Available --'
+                        : '-- Choose Customer --'}
+                    </option>
                     {customers.map(c => (
                       <option key={c.id} value={c.id}>{c.company || c.name}</option>
                     ))}
                   </select>
+                  {customersError && (
+                    <p className="mt-1 text-[10px] text-rose-500">
+                      {customersError}{' '}
+                      <button type="button" onClick={refreshData} className="underline font-semibold">
+                        Retry
+                      </button>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Validity (Days)</label>

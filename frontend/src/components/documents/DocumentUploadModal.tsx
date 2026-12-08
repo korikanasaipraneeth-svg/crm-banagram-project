@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { FormField, FormErrorBanner } from '../common/FormError';
+import { authApi } from '../../services/authApi';
 import { CRMDocument } from '../../types/crm';
-import { crmStorage } from '../../services/crmStorage';
 import { useAuth } from '../../context/AuthContext';
 
 export interface DocumentUploadModalProps {
@@ -23,8 +23,8 @@ export interface DocumentUploadModalProps {
   defaultCustomerName?: string;
 }
 
-const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
-const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.xlsx', '.csv', '.png', '.jpg', '.jpeg'];
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.xlsx', '.csv', '.txt', '.png', '.jpg', '.jpeg'];
 
 export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   isOpen,
@@ -58,8 +58,13 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       return;
     }
 
+    if (file.size <= 0) {
+      setErrorMsg('Document upload failed: selected file is empty (0 bytes).');
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMsg(`File exceeds maximum size of 25 MB (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
+      setErrorMsg(`File exceeds maximum size of 10 MB (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
       return;
     }
 
@@ -108,32 +113,55 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
     setIsUploading(true);
     setErrorMsg(null);
-
-    // Simulate verified multi-tenant upload progress with SHA-256 checksum calculation
-    for (let p = 15; p <= 90; p += 25) {
-      setUploadProgress(p);
-      await new Promise((r) => setTimeout(r, 120));
-    }
+    setUploadProgress(25);
 
     try {
-      const ext = '.' + selectedFile.name.split('.').pop()?.toLowerCase();
-      const newDoc = crmStorage.createDocument({
-        tenantId: tenantId || 'tenant-default',
-        title: title.trim(),
-        fileType: ext.replace('.', '').toUpperCase(),
-        fileSize: formatFileSize(selectedFile.size),
-        category,
-        customerId: customerId || undefined,
-        customerName: customerName || undefined,
-        uploadedBy: currentUser?.name || 'Authorized Staff',
+      const headers = authApi.getAuthHeaders(tenantId || currentUser?.organizationId);
+      const mimeType = selectedFile.type || 'application/octet-stream';
+      const uploadHeaders: Record<string, string> = {
+        ...headers,
+        'Content-Type': mimeType,
+        'x-file-name': encodeURIComponent(selectedFile.name),
+        'x-document-title': encodeURIComponent(title.trim()),
+        'x-document-category': category,
+        'x-file-mime': mimeType,
+      };
+      if (customerId) uploadHeaders['x-customer-id'] = customerId;
+      if (customerName) uploadHeaders['x-customer-name'] = encodeURIComponent(customerName);
+
+      setUploadProgress(65);
+      const res = await fetch('/api/v1/documents/upload', {
+        method: 'POST',
+        headers: uploadHeaders,
+        body: selectedFile,
       });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error || json.message || `Upload failed (${res.status}).`);
+      }
+
+      const d = json.data;
+      const ext = '.' + selectedFile.name.split('.').pop()?.toLowerCase();
+      const createdDoc: CRMDocument = {
+        id: d.id,
+        tenantId: d.organization_id || tenantId || 'tenant-acme',
+        title: d.title || title.trim(),
+        fileType: ext.replace('.', '').toUpperCase() || 'FILE',
+        fileSize: formatFileSize(selectedFile.size),
+        category: (d.category || category) as CRMDocument['category'],
+        customerId: d.customer_id || customerId || undefined,
+        customerName: d.customer_name || customerName || undefined,
+        uploadedBy: d.uploaded_by || currentUser?.name || 'Authorized Staff',
+        uploadedAt: d.created_at || new Date().toISOString(),
+      };
 
       setUploadProgress(100);
-      await new Promise((r) => setTimeout(r, 150));
-      onUploadSuccess(newDoc);
+      onUploadSuccess(createdDoc);
+      setSelectedFile(null);
+      setTitle('');
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || 'Upload failed.');
+      setErrorMsg(err?.message || 'Upload failed.');
     } finally {
       setIsUploading(false);
     }

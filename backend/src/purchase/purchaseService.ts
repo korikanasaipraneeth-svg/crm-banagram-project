@@ -15,62 +15,72 @@ function assertInternalUser(user: SecurityUserContext) {
   }
 }
 
-let purchaseSchemaReady = false;
-async function ensurePurchaseSchema(client: any) {
-  if (purchaseSchemaReady) return;
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS vendors (
-      id VARCHAR(128) PRIMARY KEY,
-      tenant_id VARCHAR(128) NOT NULL,
-      name VARCHAR(255) NOT NULL,
-      email VARCHAR(255),
-      phone VARCHAR(64),
-      payment_terms VARCHAR(64) DEFAULT 'Net 30',
-      status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
-      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE IF NOT EXISTS purchase_orders (
-      id VARCHAR(128) PRIMARY KEY,
-      tenant_id VARCHAR(128) NOT NULL,
-      po_number VARCHAR(64) NOT NULL,
-      vendor_id VARCHAR(128),
-      vendor_name VARCHAR(255) NOT NULL,
-      status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
-      total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
-      expected_date DATE,
-      notes TEXT,
-      created_by VARCHAR(255),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE IF NOT EXISTS purchase_order_items (
-      id VARCHAR(128) PRIMARY KEY,
-      tenant_id VARCHAR(128) NOT NULL,
-      purchase_order_id VARCHAR(128),
-      po_id VARCHAR(128),
-      product_id VARCHAR(128),
-      product_name VARCHAR(255) NOT NULL,
-      quantity INTEGER NOT NULL DEFAULT 1,
-      unit_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
-      line_total NUMERIC(12, 2) NOT NULL DEFAULT 0,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS purchase_order_id VARCHAR(128);
-    ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS line_total NUMERIC(12, 2) NOT NULL DEFAULT 0;
-  `);
-  purchaseSchemaReady = true;
+let purchaseSchemaPromise: Promise<void> | null = null;
+async function ensurePurchaseSchema() {
+  if (!purchaseSchemaPromise) {
+    purchaseSchemaPromise = (async () => {
+      const client = await pool.connect();
+      try {
+        await client.query(`
+          CREATE TABLE IF NOT EXISTS vendors (
+            id VARCHAR(128) PRIMARY KEY,
+            tenant_id VARCHAR(128) NOT NULL,
+            name VARCHAR(255) NOT NULL,
+            email VARCHAR(255),
+            phone VARCHAR(64),
+            payment_terms VARCHAR(64) DEFAULT 'Net 30',
+            status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+          CREATE TABLE IF NOT EXISTS purchase_orders (
+            id VARCHAR(128) PRIMARY KEY,
+            tenant_id VARCHAR(128) NOT NULL,
+            po_number VARCHAR(64) NOT NULL,
+            vendor_id VARCHAR(128),
+            vendor_name VARCHAR(255) NOT NULL,
+            status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+            total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+            expected_date DATE,
+            notes TEXT,
+            created_by VARCHAR(255),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+          CREATE TABLE IF NOT EXISTS purchase_order_items (
+            id VARCHAR(128) PRIMARY KEY,
+            tenant_id VARCHAR(128) NOT NULL,
+            purchase_order_id VARCHAR(128),
+            po_id VARCHAR(128),
+            product_id VARCHAR(128),
+            product_name VARCHAR(255) NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 1,
+            unit_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+            line_total NUMERIC(12, 2) NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+          ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS purchase_order_id VARCHAR(128);
+          ALTER TABLE purchase_order_items ADD COLUMN IF NOT EXISTS line_total NUMERIC(12, 2) NOT NULL DEFAULT 0;
+        `);
+      } finally {
+        client.release();
+      }
+    })().catch((err) => {
+      purchaseSchemaPromise = null;
+      throw err;
+    });
+  }
+  return purchaseSchemaPromise;
 }
 
 export class PurchaseService {
-  static async listVendors(user: SecurityUserContext) {
+  static async listVendors(user: SecurityUserContext, opts?: { activeOnly?: boolean }) {
     assertInternalUser(user);
     requireDbOnline('purchase.listVendors');
-    const client = await pool.connect();
-    try {
-      await ensurePurchaseSchema(client);
-      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+    await ensurePurchaseSchema();
+    return withTransaction(async (client) => {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
       let res = await client.query(
-        `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY created_at DESC`,
+        `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY name ASC, created_at DESC`,
         [user.tenantId]
       );
       if (res.rows.length === 0) {
@@ -87,11 +97,14 @@ export class PurchaseService {
           );
         }
         res = await client.query(
-          `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY created_at DESC`,
+          `SELECT * FROM vendors WHERE tenant_id = $1 ORDER BY name ASC, created_at DESC`,
           [user.tenantId]
         );
       }
-      return res.rows.map((v) => ({
+      const rows = opts?.activeOnly
+        ? res.rows.filter((v) => String(v.status || 'ACTIVE').toUpperCase() === 'ACTIVE')
+        : res.rows;
+      return rows.map((v) => ({
         id: v.id,
         tenantId: v.tenant_id,
         name: v.name,
@@ -101,10 +114,7 @@ export class PurchaseService {
         status: v.status,
         createdAt: v.created_at,
       }));
-    } finally {
-      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
-      client.release();
-    }
+    });
   }
 
   static async createVendor(
@@ -117,6 +127,7 @@ export class PurchaseService {
     if (!name) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'Vendor name is required.' };
     }
+    await ensurePurchaseSchema();
     const id = `vnd-${crypto.randomUUID()}`;
     return withTransaction(async (client) => {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
@@ -149,10 +160,9 @@ export class PurchaseService {
   static async listPurchaseOrders(user: SecurityUserContext) {
     requireDbOnline('purchase.listPurchaseOrders');
     assertInternalUser(user);
-    const client = await pool.connect();
-    try {
-      await ensurePurchaseSchema(client);
-      await client.query(`SELECT set_config('app.current_tenant_id', $1, false)`, [user.tenantId]);
+    await ensurePurchaseSchema();
+    return withTransaction(async (client) => {
+      await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
       const poRes = await client.query(
         `SELECT * FROM purchase_orders WHERE tenant_id = $1 ORDER BY created_at DESC`,
         [user.tenantId]
@@ -192,10 +202,7 @@ export class PurchaseService {
         items: itemsByPo.get(po.id) || [],
         createdAt: po.created_at,
       }));
-    } finally {
-      await client.query(`SELECT set_config('app.current_tenant_id', '', false)`).catch(() => {});
-      client.release();
-    }
+    });
   }
 
   static async createPurchaseOrder(
@@ -207,7 +214,16 @@ export class PurchaseService {
     if (!input.vendorId || !Array.isArray(input.items) || input.items.length === 0) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'Vendor and at least one line item are required.' };
     }
+    let cleanExpectedDate: string | null = null;
+    if (input.expectedDate && String(input.expectedDate).trim()) {
+      const parsedDate = new Date(input.expectedDate);
+      if (Number.isNaN(parsedDate.getTime())) {
+        throw { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid expectedDate format.' };
+      }
+      cleanExpectedDate = parsedDate.toISOString().slice(0, 10);
+    }
 
+    await ensurePurchaseSchema();
     let totalAmount = 0;
     const computedItems = input.items.map((it) => {
       const qty = Number(it.quantity);
@@ -232,7 +248,7 @@ export class PurchaseService {
 
     return withTransaction(async (client) => {
       await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [user.tenantId]);
-      const vRes = await client.query(`SELECT id, name FROM vendors WHERE id = $1 AND tenant_id = $2`, [
+      const vRes = await client.query(`SELECT id, name, status FROM vendors WHERE id = $1 AND tenant_id = $2`, [
         input.vendorId,
         user.tenantId,
       ]);
@@ -240,6 +256,9 @@ export class PurchaseService {
         throw { status: 404, code: 'NOT_FOUND', message: 'Vendor not found.' };
       }
       const vendor = vRes.rows[0];
+      if (String(vendor.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
+        throw { status: 400, code: 'VENDOR_INACTIVE', message: 'Selected vendor is inactive.' };
+      }
 
       const poRes = await client.query(
         `INSERT INTO purchase_orders (id, tenant_id, po_number, vendor_id, vendor_name, status, total_amount, expected_date, notes, created_by)
@@ -251,7 +270,7 @@ export class PurchaseService {
           vendor.id,
           vendor.name,
           totalAmount,
-          input.expectedDate || null,
+          cleanExpectedDate,
           input.notes?.trim() || null,
           user.id,
         ]

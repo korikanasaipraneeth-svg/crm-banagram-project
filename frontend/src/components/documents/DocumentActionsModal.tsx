@@ -17,8 +17,32 @@ import { Badge } from '../common/Badge';
 import { FormField } from '../common/FormError';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CRMDocument } from '../../types/crm';
-import { crmStorage } from '../../services/crmStorage';
 import { authApi } from '../../services/authApi';
+import { appToast } from '../../context/ToastContext';
+
+function resolveDocumentExt(fileType?: string, fileName?: string): string {
+  const ft = String(fileType || '').trim().toLowerCase();
+  const mimeMap: Record<string, string> = {
+    'application/pdf': 'pdf',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'text/plain': 'txt',
+    'text/csv': 'csv',
+    'application/json': 'json',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  };
+  const cleanFt = ft.split(';')[0].trim();
+  if (mimeMap[cleanFt]) return mimeMap[cleanFt];
+  if (cleanFt && !cleanFt.includes('/')) return cleanFt.replace(/^\./, '');
+  if (fileName && fileName.includes('.')) {
+    return fileName.split('.').pop()!.toLowerCase();
+  }
+  return cleanFt || 'pdf';
+}
 
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -73,20 +97,21 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
 
         const token = authApi.getToken();
         const tenantId = authApi.getTenantId() || 'tenant-acme';
-        const res = await fetch(`/api/v1/documents/${doc.id}/download`, {
+        const res = await fetch(`/api/v1/documents/${encodeURIComponent(doc.id)}/download?inline=1`, {
           headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
             'x-tenant-id': tenantId,
           },
         });
         if (!res.ok) {
-          throw new Error(`Failed to load document (${res.status})`);
+          const errJson = await res.json().catch(() => null);
+          throw new Error(errJson?.error || errJson?.message || `Document not found or unavailable (${res.status})`);
         }
         const blob = await res.blob();
         if (cancelled) return;
 
-        const ext = (doc.fileType || '').toLowerCase();
-        if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || blob.type.startsWith('text/')) {
+        const ext = resolveDocumentExt(doc.fileType, (doc as any).fileName);
+        if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || blob.type.startsWith('text/') || blob.type.includes('json')) {
           const text = await blob.text();
           if (!cancelled) setTextPreview(text);
         } else {
@@ -112,7 +137,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
 
   if (!isOpen || !doc) return null;
 
-  const ext = (doc.fileType || '').toLowerCase();
+  const ext = resolveDocumentExt(doc.fileType, (doc as any).fileName);
   const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext);
   const isPdf = ext === 'pdf';
 
@@ -268,18 +293,42 @@ export const RenameDocumentModal: React.FC<RenameDocumentModalProps> = ({
 }) => {
   const [newTitle, setNewTitle] = useState(doc?.title || '');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setNewTitle(doc?.title || '');
+    setError(null);
+  }, [doc?.id, isOpen]);
 
   if (!isOpen || !doc) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) {
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
       setError('Document title cannot be empty.');
       return;
     }
-    crmStorage.updateDocument(doc.id, { title: newTitle.trim() });
-    onRenamed(newTitle.trim());
-    onClose();
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/documents/${encodeURIComponent(doc.id)}`, {
+        method: 'PATCH',
+        headers: authApi.getAuthHeaders(),
+        body: JSON.stringify({ title: trimmed }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || json.message || `Rename failed (${res.status})`);
+      }
+      appToast.success('Document renamed.');
+      onRenamed(trimmed);
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to rename document.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -317,7 +366,7 @@ export const RenameDocumentModal: React.FC<RenameDocumentModalProps> = ({
             <Button variant="ghost" size="sm" type="button" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" size="sm" type="submit">
+            <Button variant="primary" size="sm" type="submit" disabled={saving} loading={saving}>
               Save Title
             </Button>
           </div>
@@ -331,27 +380,44 @@ export const RenameDocumentModal: React.FC<RenameDocumentModalProps> = ({
  * Universal document download helper that generates a clean blob download
  * rather than displaying a browser alert().
  */
-export function downloadDocumentFile(doc: CRMDocument) {
-  const fileContent = `--- TENANTHRX CRM ENTERPRISE REPOSITORY ---
-Document Title: ${doc.title}
-Category: ${doc.category}
-File Format: ${doc.fileType}
-Customer Account: ${doc.customerName || 'General Enterprise'}
-Uploaded By: ${doc.uploadedBy}
-Uploaded At: ${doc.uploadedAt}
-Integrity Checksum: SHA-256 Verified
-Classification: RESTRICTED / MULTI-TENANT ISOLATED
---------------------------------------
-This file represents a verified copy downloaded from the TENANTHRX CRM Document Repository.
-`;
+export async function downloadDocumentFile(doc: CRMDocument) {
+  const ext = resolveDocumentExt(doc.fileType, (doc as any).fileName);
+  const filename = `${(doc.title || 'document').replace(/[^a-zA-Z0-9_-]/g, '_')}.${ext || 'pdf'}`;
 
-  const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${doc.title.replace(/[^a-zA-Z0-9_-]/g, '_')}.${doc.fileType.toLowerCase() || 'pdf'}`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  const localDataUrl = (doc as any).fileDataUrl || (doc as any).dataUrl || (doc as any).url;
+  if (localDataUrl && typeof localDataUrl === 'string') {
+    const link = document.createElement('a');
+    link.href = localDataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return;
+  }
+
+  try {
+    const token = authApi.getToken();
+    const tenantId = authApi.getTenantId() || 'tenant-acme';
+    const res = await fetch(`/api/v1/documents/${encodeURIComponent(doc.id)}/download`, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'x-tenant-id': tenantId,
+      },
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.error || errJson?.message || `Download failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  } catch (err: any) {
+    appToast.error(err?.message || 'Failed to download document.');
+  }
 }
