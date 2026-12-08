@@ -313,22 +313,22 @@ export const BackendConnectionPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-400">
-                <th className="pb-3">Timestamp</th>
-                <th className="pb-3">Status</th>
-                <th className="pb-3">Method &amp; Route</th>
-                <th className="pb-3">Client IP &amp; Location</th>
-                <th className="pb-3">User &amp; Organization</th>
-                <th className="pb-3">Error Details / Stack Trace</th>
+                <th className="py-3 px-3">Timestamp</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">Method &amp; Route</th>
+                <th className="py-3 px-3">Client IP &amp; Location</th>
+                <th className="py-3 px-3">User &amp; Organization</th>
+                <th className="py-3 px-3">Error Details / Stack Trace</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
               {data?.httpErrorLogs && data.httpErrorLogs.length > 0 ? (
                 data.httpErrorLogs.map((log: any) => (
                   <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3 text-[11px] text-slate-500 whitespace-nowrap">
+                    <td className="py-3 px-3 text-[11px] text-slate-500 whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         log.statusCode >= 500 ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' :
                         'bg-amber-500/10 text-amber-500 border border-amber-500/20'
@@ -336,22 +336,22 @@ export const BackendConnectionPage: React.FC = () => {
                         {log.statusCode}
                       </span>
                     </td>
-                    <td className="py-3 text-slate-900 dark:text-white font-bold max-w-xs truncate" title={log.endpoint}>
+                    <td className="py-3 px-3 text-slate-900 dark:text-white font-bold max-w-[240px] truncate overflow-hidden" title={log.endpoint}>
                       <span className="text-brand-blue dark:text-cyan-400 mr-1.5">{log.method}</span>
                       <span>{log.endpoint}</span>
                     </td>
-                    <td className="py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       <div className="font-bold">{log.ipAddress}</div>
                       <div className="text-[10px] text-slate-400 font-sans flex items-center gap-1">
                         <Globe className="w-3 h-3 text-slate-400 shrink-0" />
                         <span>{log.location}</span>
                       </div>
                     </td>
-                    <td className="py-3 text-slate-500 font-sans text-[11px]">
+                    <td className="py-3 px-3 text-slate-500 font-sans text-[11px] whitespace-nowrap">
                       <div className="font-semibold text-slate-800 dark:text-slate-200">{log.orgName}</div>
                       <div className="text-[10px] text-slate-400 font-mono">{log.userEmail}</div>
                     </td>
-                    <td className="py-3 text-rose-600 dark:text-rose-400 font-mono text-[11px] max-w-md truncate" title={log.errorMsg}>
+                    <td className="py-3 px-3 text-rose-600 dark:text-rose-400 font-mono text-[11px] max-w-[260px] truncate" title={log.errorMsg}>
                       {log.errorMsg}
                     </td>
                   </tr>

@@ -534,18 +534,29 @@ app.get(
   }
 );
 
-// OpenAPI 3.0.3 Contract Documentation Endpoints (D1) — Protected by JWT Authentication
+// OpenAPI 3.0.3 Contract Documentation Endpoints (D1) — Admin-only & disabled in production by default
 app.get(
   ['/api/docs/openapi.json', '/docs/openapi.json', '/openapi.json'],
   authenticateToken,
+  requireRoles(UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN),
   (req: Request, res: Response) => {
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_API_DOCS !== 'true') {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'API documentation is disabled in production.' });
+    }
     res.setHeader('Content-Type', 'application/json');
     res.json(openApiSpec);
   }
 );
 
-app.get(['/api/docs', '/docs'], authenticateToken, (req: Request, res: Response) => {
-  res.setHeader('Content-Type', 'text/html');
+app.get(
+  ['/api/docs', '/docs'],
+  authenticateToken,
+  requireRoles(UserRole.PLATFORM_ADMIN, UserRole.ORG_ADMIN),
+  (req: Request, res: Response) => {
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_API_DOCS !== 'true') {
+      return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'API documentation is disabled in production.' });
+    }
+    res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4286,7 +4297,7 @@ const candidateDistPaths = [
 ];
 const frontendDistPath = candidateDistPaths.find((p) => fs.existsSync(p)) || candidateDistPaths[0];
 if (fs.existsSync(frontendDistPath)) {
-  app.use(express.static(frontendDistPath, { index: false }));
+  app.use(express.static(frontendDistPath, { index: false, dotfiles: 'deny' }));
   app.get('*', (req: Request, res: Response, next: any) => {
     // If request starts with /api, pass to API 404 handler
     if (req.path.startsWith('/api')) {

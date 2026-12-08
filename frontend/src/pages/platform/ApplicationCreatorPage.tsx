@@ -239,18 +239,26 @@ export const ApplicationCreatorPage: React.FC = () => {
 
   const handleAddField = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFieldName.trim()) return;
-    setSchemaFields(prev => [...prev, { name: newFieldName.trim(), type: newFieldType, required: false }]);
+    const trimmed = newFieldName.trim();
+    if (!trimmed) {
+      showToast('Enter a field name before clicking + Add Field.');
+      return;
+    }
+    setSchemaFields(prev => [...prev, { name: trimmed, type: newFieldType, required: false }]);
     setNewFieldName('');
-    showToast(`Field "${newFieldName}" added to schema.`);
+    showToast(`Field "${trimmed}" added to schema.`);
   };
 
   const handleAddRule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRuleName.trim()) return;
-    setSchemaRules(prev => [...prev, { name: newRuleName.trim(), trigger: newRuleTrigger, action: 'Execute Real-Time Event Workflow' }]);
+    const trimmed = newRuleName.trim();
+    if (!trimmed) {
+      showToast('Enter a rule title before clicking + Add Rule.');
+      return;
+    }
+    setSchemaRules(prev => [...prev, { name: trimmed, trigger: newRuleTrigger, action: 'Execute Real-Time Event Workflow' }]);
     setNewRuleName('');
-    showToast(`Rule "${newRuleName}" attached to workflow engine.`);
+    showToast(`Rule "${trimmed}" attached to workflow engine.`);
   };
 
   const handleSaveSchema = () => {
@@ -329,6 +337,7 @@ export const ApplicationCreatorPage: React.FC = () => {
           <ExportButtons
             onExportExcel={handleExportSchemaExcel}
             onExportPdf={handleExportSchemaPdf}
+            className="[&_button]:!bg-white/15 [&_button]:!text-white [&_button]:!border-white/25 hover:[&_button]:!bg-white/25"
           />
           <Button
             variant="primary"
@@ -364,12 +373,18 @@ export const ApplicationCreatorPage: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleInitiateDeploy(app)}
-                  disabled={app.status === 'ACTIVE'}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 self-start ${
+                  onClick={() => {
+                    if (app.status === 'ACTIVE') {
+                      setApps(prev => prev.map(a => a.id === app.id ? { ...a, status: 'DRAFT' } : a));
+                      showToast(`Application "${app.name}" moved to DRAFT.`);
+                    } else {
+                      handleInitiateDeploy(app);
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 self-start border ${
                     app.status === 'ACTIVE'
-                      ? 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-default'
-                      : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
                   }`}
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
