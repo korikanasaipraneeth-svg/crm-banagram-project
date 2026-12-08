@@ -476,7 +476,6 @@ export const App: React.FC = () => {
           <Route path="support" element={<SupportPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="employees" element={<EmployeesPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="purchase" element={<PurchasePage />} />
           <Route path="timesheets" element={<TimesheetsPage />} />
@@ -491,6 +490,10 @@ export const App: React.FC = () => {
           <Route path="planning" element={<PlanningPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="communications" element={<CommunicationsPage />} />
+        </Route>
+
+        <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead']} moduleName="Employee Directory" />}>
+          <Route path="employees" element={<EmployeesPage />} />
         </Route>
 
         <Route element={<RoleGuardLayout allowedRoles={['Platform Admin', 'Organization Admin', 'Department Head', 'Sales Manager', 'Sales Executive', 'Sales Representative', 'Business Development Executive', 'BDE']} moduleName="Finance & Proposals" />}>

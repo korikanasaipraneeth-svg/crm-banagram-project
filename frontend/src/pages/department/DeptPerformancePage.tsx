@@ -258,8 +258,9 @@ export const DeptPerformancePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2.5">
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5">
           <ExportButtons
+            onDark
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
             disabled={employees.length === 0}

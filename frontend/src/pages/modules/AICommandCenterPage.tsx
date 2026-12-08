@@ -285,17 +285,17 @@ export const AICommandCenterPage: React.FC = () => {
       </div>
 
       {/* Human-in-the-Loop Pending Approvals Banner */}
-      <div className="rounded-2xl border border-cyan-500/30 bg-[#0B1628] text-white p-6 shadow-xl space-y-4">
+      <div className="rounded-2xl border border-slate-200 dark:border-cyan-500/30 bg-white dark:bg-[#0B1628] text-slate-900 dark:text-white p-6 shadow-sm dark:shadow-xl space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-400/20 text-cyan-400">
+            <div className="p-2 rounded-xl bg-cyan-500/10 dark:bg-cyan-400/20 text-brand-blue dark:text-cyan-400">
               <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold font-heading text-white">
+              <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
                 Pending Human-in-the-Loop Governance Tasks ({pendingApprovals.length})
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 The Agent Orchestrator holds sensitive actions until verified by authorized personnel.
               </p>
             </div>
@@ -306,15 +306,15 @@ export const AICommandCenterPage: React.FC = () => {
           {pendingApprovals.map(approval => (
             <div
               key={approval.id}
-              className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-cyan-300">{approval.agentName}</span>
-                  <span className="text-slate-400 text-[11px]">&bull; Confidence: {Math.round(approval.confidenceScore * 100)}%</span>
+                  <span className="font-bold text-brand-blue dark:text-cyan-300">{approval.agentName}</span>
+                  <span className="text-slate-500 dark:text-slate-400 text-[11px]">&bull; Confidence: {Math.round(approval.confidenceScore * 100)}%</span>
                 </div>
-                <div className="text-white font-medium mt-1">{approval.proposedAction}</div>
-                <div className="text-slate-400 text-[11px] mt-0.5">{approval.reasoning}</div>
+                <div className="text-slate-900 dark:text-white font-medium mt-1">{approval.proposedAction}</div>
+                <div className="text-slate-600 dark:text-slate-400 text-[11px] mt-0.5">{approval.reasoning}</div>
               </div>
 
               <Button

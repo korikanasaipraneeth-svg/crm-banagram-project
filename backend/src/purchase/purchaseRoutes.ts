@@ -8,7 +8,8 @@ purchaseRouter.get('/vendors', async (req: Request, res: Response) => {
   const user = extractSecurityContext(req);
   if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
   try {
-    const data = await PurchaseService.listVendors(user);
+    const activeOnly = String(req.query.activeOnly || '').toLowerCase() === 'true';
+    const data = await PurchaseService.listVendors(user, { activeOnly });
     res.json({ success: true, data });
   } catch (err: any) {
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });

@@ -30,40 +30,40 @@ export class CustomerGrowthService {
         throw { status: 403, code: 'FORBIDDEN', message: 'Forbidden.' };
       }
 
-      const [prodRes, orderRes, quoteItemRes, dealRes, renRes] = await Promise.all([
-        client.query(
-          `SELECT id, name, category, price, status FROM products
-           WHERE (tenant_id = $1 OR organization_id = $1) AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
-           ORDER BY price DESC NULLS LAST LIMIT 50`,
-          [user.tenantId]
-        ),
-        client.query(
-          `SELECT id, total_amount, status, created_at FROM orders
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2 AND COALESCE(status,'') != 'Cancelled'
-           ORDER BY created_at DESC LIMIT 30`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT qi.product_id, qi.product_name, qi.unit_price, q.id AS quotation_id
-           FROM crm_quotation_items qi
-           JOIN crm_quotations q ON q.id = qi.quotation_id
-           WHERE q.tenant_id = $1 AND q.customer_id = $2
-           LIMIT 30`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
-          `SELECT id, title, value, status, products FROM deals
-           WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
-           ORDER BY created_at DESC LIMIT 20`,
-          [user.tenantId, customerId]
-        ),
-        client.query(
+      const prodRes = await client.query(
+        `SELECT id, name, category, price, status FROM products
+         WHERE (tenant_id = $1 OR organization_id = $1) AND UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE'
+         ORDER BY price DESC NULLS LAST LIMIT 50`,
+        [user.tenantId]
+      );
+      const orderRes = await client.query(
+        `SELECT id, total_amount, status, created_at FROM orders
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2 AND COALESCE(status,'') != 'Cancelled'
+         ORDER BY created_at DESC LIMIT 30`,
+        [user.tenantId, customerId]
+      );
+      const quoteItemRes = await client.query(
+        `SELECT qi.product_id, qi.product_name, qi.unit_price, q.id AS quotation_id
+         FROM crm_quotation_items qi
+         JOIN crm_quotations q ON q.id = qi.quotation_id
+         WHERE q.tenant_id = $1 AND q.customer_id = $2
+         LIMIT 30`,
+        [user.tenantId, customerId]
+      );
+      const dealRes = await client.query(
+        `SELECT id, title, value, status, products FROM deals
+         WHERE (tenant_id = $1 OR organization_id = $1) AND customer_id = $2
+         ORDER BY created_at DESC LIMIT 20`,
+        [user.tenantId, customerId]
+      );
+      const renRes = await client
+        .query(
           `SELECT id, renewal_name, renewal_date, contract_value, status FROM customer_renewals
            WHERE tenant_id = $1 AND customer_id = $2 AND status IN ('UPCOMING', 'IN_REVIEW')
            ORDER BY renewal_date ASC LIMIT 10`,
           [user.tenantId, customerId]
-        ).catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err))),
-      ]);
+        )
+        .catch((err: any) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err)));
 
       const products = prodRes.rows;
       const orders = orderRes.rows;

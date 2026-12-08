@@ -163,7 +163,11 @@ customerRouter.get('/events', async (req: any, res: any) => {
 // 1. Account Overview & Customer 360 Aggregate
 // ==============================================================================
 
-customerRouter.get(['/', '/dashboard', '/overview', '/profile', '/me'], async (req: Request, res: Response) => {
+customerRouter.get(['/', '/dashboard', '/overview', '/profile', '/me'], async (req: Request, res: Response, next: NextFunction) => {
+  // Preserve GET /api/v1/customers (and /api/customers) as the canonical tenant account list
+  if (req.path === '/' && req.baseUrl.toLowerCase().endsWith('/customers')) {
+    return next();
+  }
   try {
     const user = (req as any).user;
     if (isCustomerRole(user.role) && !user.customerId) {
@@ -175,7 +179,8 @@ customerRouter.get(['/', '/dashboard', '/overview', '/profile', '/me'], async (r
       if (isCustomerRole(user.role)) {
         return res.status(404).json({ success: false, code: 'NOT_FOUND', message: 'Assigned customer account not found.' });
       }
-      const fallbackAccount = await CustomerService.getAccounts(user.tenantId)[0];
+      const fallbackAccounts = await CustomerService.getAccounts(user.tenantId);
+      const fallbackAccount = Array.isArray(fallbackAccounts) ? fallbackAccounts[0] : undefined;
       return res.json({ success: true, data: fallbackAccount, profile: fallbackAccount, user });
     }
     res.json({ success: true, data: account, profile: account, user });

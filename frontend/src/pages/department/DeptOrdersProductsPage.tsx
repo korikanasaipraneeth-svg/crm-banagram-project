@@ -75,20 +75,22 @@ export const DeptOrdersProductsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2.5">
-          <div className="flex items-center bg-slate-900/60 rounded-xl p-1 border border-white/25 text-xs">
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center bg-white/10 backdrop-blur-sm rounded-xl p-1 border border-white/25 text-xs">
             <button
+              type="button"
               onClick={() => setActiveTab('ORDERS')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
-                activeTab === 'ORDERS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === 'ORDERS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white hover:bg-white/10'
               }`}
             >
               Orders ({orders.length})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('PRODUCTS')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
-                activeTab === 'PRODUCTS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                activeTab === 'PRODUCTS' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-200 hover:text-white hover:bg-white/10'
               }`}
             >
               Products ({products.length})
@@ -96,11 +98,11 @@ export const DeptOrdersProductsPage: React.FC = () => {
           </div>
 
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onClick={loadData}
             disabled={isLoading}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
+            className="text-white hover:bg-white/15 border border-white/25 backdrop-blur-sm"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh

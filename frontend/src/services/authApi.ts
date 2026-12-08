@@ -9,6 +9,7 @@ export interface AuthUser {
   department?: string;
   region?: string;
   customerId?: string;
+  profilePicture?: string;
   status: string;
   createdAt: string;
   lastLoginAt?: string;

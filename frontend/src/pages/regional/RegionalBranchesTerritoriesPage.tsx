@@ -282,33 +282,33 @@ export const RegionalBranchesTerritoriesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Territories Overview Card matching screenshot */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 to-[#0F223D] text-white border border-slate-800 shadow-lg">
-        <h2 className="text-base font-bold font-heading mb-1 text-white flex items-center gap-2">
-          <Globe className="w-4 h-4 text-cyan-400" /> Active Regional Territory Jurisdictions
+      {/* Territories Overview Card */}
+      <div className="p-6 rounded-3xl bg-white dark:bg-gradient-to-r dark:from-slate-900 dark:to-[#0F223D] text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-lg">
+        <h2 className="text-base font-bold font-heading mb-1 text-slate-900 dark:text-white flex items-center gap-2">
+          <Globe className="w-4 h-4 text-brand-blue dark:text-cyan-400" /> Active Regional Territory Jurisdictions
         </h2>
-        <p className="text-xs text-slate-300 mb-4">
+        <p className="text-xs text-slate-500 dark:text-slate-300 mb-4">
           Territory coverage zones mapped to regional operational hubs
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {territories.map((terr: any) => (
-            <div key={terr.id} className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div key={terr.id} className="p-4 rounded-2xl bg-slate-50/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-white">{terr.name}</h4>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">{terr.name}</h4>
                 <Badge variant="gold" size="sm">Score: {terr.performanceScore}/100</Badge>
               </div>
-              <p className="text-[11px] text-slate-300">Managed by: <strong>{terr.leadManager}</strong></p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">Managed by: <strong>{terr.leadManager}</strong></p>
               <div className="flex flex-wrap gap-1 mt-1">
                 {terr.coverageStates.map((st: string) => (
-                  <span key={st} className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono font-bold text-cyan-300">
+                  <span key={st} className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-[10px] font-mono font-bold text-brand-blue dark:text-cyan-300">
                     {st}
                   </span>
                 ))}
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-slate-300">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300">
                 <span>{terr.accountsCount} Accounts</span>
-                <span className="font-bold text-emerald-400">${(terr.pipelineValue / 1000).toFixed(0)}k Pipeline</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">${(terr.pipelineValue / 1000).toFixed(0)}k Pipeline</span>
               </div>
             </div>
           ))}

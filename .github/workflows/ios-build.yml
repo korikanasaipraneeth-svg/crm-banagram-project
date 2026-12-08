@@ -1,0 +1,91 @@
+name: iOS Build, XCTest & Archive (HRX CRM)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios-crm-implementation
+      - mobile-crm-implementation
+    paths:
+      - 'mobile/lib/**'
+      - 'mobile/ios/**'
+      - 'mobile/test/**'
+      - 'mobile/pubspec.*'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build-ios:
+    name: Build iOS Simulator, XCTest & Unsigned Archive
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Inspect Xcode & Simulator toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available iPhone
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run Flutter unit, security & iOS widget tests
+        run: flutter test --no-pub -r expanded
+
+      - name: Build iOS Simulator app (no codesign)
+        run: flutter build ios --simulator --no-pub --no-codesign
+
+      - name: Run native iOS RunnerTests (XCTest) on iPhone Simulator
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available iPhone -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime, devs in sorted(data.items(), reverse=True):
+              for d in devs:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          " )
+          echo "Selected Simulator UDID: $SIM_UDID"
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID"
+
+      - name: Build unsigned iOS Release (verification)
+        run: flutter build ios --release --no-pub --no-codesign
+
+      - name: Build unsigned Xcode .xcarchive (verification)
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          test -d build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+
+      - name: Upload unsigned .xcarchive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrx-crm-ios-unsigned-archive
+          path: mobile/build/ios/archive/Runner.xcarchive
+          retention-days: 14

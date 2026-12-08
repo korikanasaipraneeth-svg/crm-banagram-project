@@ -42,9 +42,21 @@ class CRMRealtimeClient {
   private currentToken: string = '';
   private maxRetries: number = 20;
   private isExplicitlyClosed: boolean = false;
+  private connectPromise: Promise<void> | null = null;
 
   constructor() {
-    // Tenant-specific sequence ID loaded on connect
+    if (typeof window !== 'undefined') {
+      const teardown = () => {
+        this.disconnect();
+      };
+      window.addEventListener('beforeunload', teardown);
+      window.addEventListener('pagehide', teardown);
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted && this.currentTenantId && this.currentToken) {
+          this.connect(this.currentTenantId, this.currentToken);
+        }
+      });
+    }
   }
 
   public getStatus(): RealtimeStatus {
@@ -83,6 +95,21 @@ class CRMRealtimeClient {
       return;
     }
 
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
+
+    this.connectPromise = this.performConnect().finally(() => {
+      this.connectPromise = null;
+    });
+    return this.connectPromise;
+  }
+
+  private async performConnect(): Promise<void> {
+    if (this.eventSource && (this.status === 'CONNECTED' || this.status === 'CONNECTING')) {
+      return;
+    }
+
     this.isExplicitlyClosed = false;
     this.updateStatus(this.retryCount > 0 ? 'RECONNECTING' : 'CONNECTING');
 
@@ -100,6 +127,10 @@ class CRMRealtimeClient {
         // Fallback for offline demo mode
       }
 
+      if (this.isExplicitlyClosed) {
+        return;
+      }
+
       const params = new URLSearchParams();
       if (this.currentTenantId) params.append('tenantId', this.currentTenantId);
       if (ticket) {
@@ -111,7 +142,7 @@ class CRMRealtimeClient {
       if (this.lastEventId > 0) params.append('lastEventId', String(this.lastEventId));
 
       const sseUrl = `/api/v1/realtime/stream?${params.toString()}`;
-      
+      this.cleanupEventSource();
       this.eventSource = new EventSource(sseUrl);
 
       // Connection opened
@@ -141,6 +172,7 @@ class CRMRealtimeClient {
         'TICKET_CREATED', 'TICKET_UPDATED', 'TICKET_RESOLVED', 'TICKET_ESCALATED',
         'TASK_CREATED', 'TASK_UPDATED', 'TASK_COMPLETED',
         'APPROVAL_SUBMITTED', 'APPROVAL_ACTIONED', 'APPROVAL_REQUESTED',
+        'QUOTATION_CREATED', 'QUOTATION_UPDATED', 'PRODUCT_UPDATED',
         'DATA_QUALITY_MERGED', 'NOTIFICATION', 'AUDIT_LOG'
       ];
 

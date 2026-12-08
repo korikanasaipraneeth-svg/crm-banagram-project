@@ -53,7 +53,13 @@ export const InventoryPage: React.FC = () => {
   }, [loadInventory]);
 
   const handleAdjustStock = async (item: StockItem, delta: number) => {
-    const nextQty = Math.max(0, item.availableQuantity + delta);
+    if (busyId === item.id) return;
+    const currentQty = Number.isFinite(item.availableQuantity) ? item.availableQuantity : 0;
+    const nextQty = Math.max(0, Math.round(currentQty + delta));
+    if (nextQty === currentQty) {
+      appToast.info(`${item.name}: stock is already at minimum (${currentQty}).`);
+      return;
+    }
     const nextStock = nextQty === 0 ? 'Out of Stock' : nextQty < 15 ? 'Low Stock' : 'Available';
     setBusyId(item.id);
     try {
@@ -66,7 +72,16 @@ export const InventoryPage: React.FC = () => {
       if (!res.ok || !json.success) {
         throw new Error(json.message || json.error || 'Stock update failed.');
       }
-      appToast.success(`${item.name}: stock updated to ${nextQty}`);
+      const savedQty = Number(json.data?.availableQuantity ?? json.data?.available_quantity ?? nextQty);
+      const savedStock = json.data?.stock || nextStock;
+      setItems((prev) =>
+        prev.map((row) =>
+          row.id === item.id
+            ? { ...row, availableQuantity: savedQty, stock: savedStock }
+            : row
+        )
+      );
+      appToast.success(`${item.name}: stock updated to ${savedQty}`);
       await loadInventory();
     } catch (err: any) {
       appToast.error(err?.message || 'Failed to adjust stock.');
@@ -203,8 +218,9 @@ export const InventoryPage: React.FC = () => {
                           type="button"
                           disabled={busyId === item.id || item.availableQuantity === 0}
                           onClick={() => handleAdjustStock(item, -1)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-border-dark hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-border-dark text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                           aria-label="Decrease stock by 1"
+                          title="Decrease stock by 1"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
@@ -212,7 +228,9 @@ export const InventoryPage: React.FC = () => {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => handleAdjustStock(item, 10)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-blue hover:bg-blue-700 text-white text-[11px] font-semibold disabled:opacity-40"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-blue hover:bg-blue-700 text-white text-[11px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                          aria-label="Increase stock by 10"
+                          title="Increase stock by 10"
                         >
                           <Plus className="w-3 h-3" />
                           <span>+10</span>

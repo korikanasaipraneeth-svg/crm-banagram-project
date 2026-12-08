@@ -33,7 +33,7 @@ export const Button: React.FC<ButtonProps> = ({
     primary: 'bg-brand-blue hover:bg-brand-blue-hover text-white shadow-sm focus:ring-brand-blue',
     secondary: 'bg-white dark:bg-surface-dark-subtle text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-border-dark hover:bg-slate-50 dark:hover:bg-surface-dark-elevated focus:ring-slate-400',
     neutral: 'bg-white dark:bg-surface-dark-subtle text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-border-dark hover:bg-slate-50 dark:hover:bg-surface-dark-elevated focus:ring-slate-400',
-    premium: 'bg-brand-navy hover:bg-brand-navy-deep text-white border border-brand-gold/40 shadow-gold-glow hover:border-brand-gold focus:ring-brand-gold',
+    premium: 'bg-brand-blue hover:bg-brand-blue-hover dark:bg-brand-navy dark:hover:bg-brand-navy-deep text-white border border-brand-blue/30 dark:border-brand-gold/40 shadow-sm dark:shadow-gold-glow dark:hover:border-brand-gold focus:ring-brand-blue dark:focus:ring-brand-gold',
     ai: 'bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-500 hover:from-blue-700 hover:via-purple-700 hover:to-cyan-600 text-white shadow-ai-glow focus:ring-purple-400',
     danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm focus:ring-rose-500',
     ghost: 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-dark-subtle focus:ring-slate-400',

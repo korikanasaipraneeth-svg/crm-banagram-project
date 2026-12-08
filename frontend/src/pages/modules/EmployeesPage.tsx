@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeRole } from '../../utils/roleUtils';
 import { orgAdminApi, OrgDepartment, OrgUser } from '../../services/orgAdminApi';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -16,9 +17,9 @@ export const EmployeesPage: React.FC = () => {
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [showCreate, setShowCreate] = useState(false);
 
-  const canManage = ['Platform Admin', 'Organization Admin', 'Department Head'].includes(
-    currentUser?.role || ''
-  );
+  const normalizedRole = normalizeRole(currentUser?.role);
+  const isOrgOrPlatformAdmin = ['Platform Admin', 'Organization Admin'].includes(normalizedRole);
+  const canManage = ['Platform Admin', 'Organization Admin', 'Department Head'].includes(normalizedRole);
 
   const loadDirectory = useCallback(async () => {
     setLoading(true);
@@ -208,6 +209,9 @@ export const EmployeesPage: React.FC = () => {
           isOpen={showCreate}
           onClose={() => setShowCreate(false)}
           onSuccess={loadDirectory}
+          tenantId={currentUser?.organizationId}
+          defaultDepartment={currentUser?.departmentName || currentUser?.department || 'Enterprise Sales & Revenue'}
+          createdFrom={isOrgOrPlatformAdmin ? 'orgadmin' : 'department'}
         />
       )}
     </div>

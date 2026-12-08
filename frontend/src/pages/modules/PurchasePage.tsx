@@ -87,7 +87,7 @@ export const PurchasePage: React.FC = () => {
     try {
       const [poRes, vRes, pRes] = await Promise.all([
         fetch('/api/v1/purchase/orders', { headers: authApi.getAuthHeaders() }),
-        fetch('/api/v1/purchase/vendors', { headers: authApi.getAuthHeaders() }),
+        fetch('/api/v1/purchase/vendors?activeOnly=true', { headers: authApi.getAuthHeaders() }),
         fetch('/api/v1/products', { headers: authApi.getAuthHeaders() }),
       ]);
       const [poJson, vJson, pJson] = await Promise.all([
@@ -97,6 +97,7 @@ export const PurchasePage: React.FC = () => {
       ]);
       if (!poRes.ok) throw new Error(poJson.message || poJson.error || 'Failed to load purchase orders.');
       if (!vRes.ok) throw new Error(vJson.message || vJson.error || 'Failed to load vendors.');
+      if (!pRes.ok) throw new Error(pJson.message || pJson.error || 'Failed to load products.');
 
       setOrders(Array.isArray(poJson.data) ? poJson.data : []);
       setVendors(Array.isArray(vJson.data) ? vJson.data : []);
@@ -114,12 +115,16 @@ export const PurchasePage: React.FC = () => {
 
   const handleCreateVendor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!vendorForm.name.trim()) return;
+    const trimmedName = vendorForm.name.trim();
+    if (!trimmedName) {
+      appToast.error('Vendor name is required.');
+      return;
+    }
     try {
       const res = await fetch('/api/v1/purchase/vendors', {
         method: 'POST',
         headers: authApi.getAuthHeaders(),
-        body: JSON.stringify(vendorForm),
+        body: JSON.stringify({ ...vendorForm, name: trimmedName }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) throw new Error(json.message || json.error || 'Failed to create vendor.');
@@ -127,6 +132,9 @@ export const PurchasePage: React.FC = () => {
       setShowVendorModal(false);
       setVendorForm({ name: '', email: '', phone: '', paymentTerms: 'Net 30' });
       await loadAll();
+      if (json.data?.id) {
+        setSelectedVendorId(json.data.id);
+      }
     } catch (err: any) {
       appToast.error(err?.message || 'Failed to create vendor.');
     }
@@ -135,7 +143,14 @@ export const PurchasePage: React.FC = () => {
   const handleCreatePO = async (e: React.FormEvent) => {
     e.preventDefault();
     const validLines = poLines.filter((l) => l.productName.trim() && l.quantity > 0);
-    if (!selectedVendorId || validLines.length === 0) return;
+    if (!selectedVendorId) {
+      appToast.error('Please select a vendor for this Purchase Order.');
+      return;
+    }
+    if (validLines.length === 0) {
+      appToast.error('Please select at least one product SKU with quantity > 0.');
+      return;
+    }
     try {
       const res = await fetch('/api/v1/purchase/orders', {
         method: 'POST',

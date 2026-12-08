@@ -362,6 +362,7 @@ function toSafeUser(user: any) {
   return {
     ...safe,
     customerId,
+    profilePicture: safe.profilePicture ?? safe.profile_picture ?? undefined,
     organizationId: safe.organizationId || safe.organization_id || 'tenant-acme',
     firstName: safe.firstName || safe.first_name || (safe.name ? safe.name.split(' ')[0] : ''),
     lastName: safe.lastName || safe.last_name || (safe.name ? safe.name.split(' ').slice(1).join(' ') : ''),
@@ -1090,8 +1091,9 @@ export class AuthService {
             updatedDbUser = res.rows[0];
           }
         }
-      } catch (err) {
-        console.warn('[AUTH] Error updating profile in DB:', err);
+      } catch (err: any) {
+        console.error('[AUTH] Error updating profile in DB:', err);
+        throw { status: 500, code: 'PROFILE_UPDATE_FAILED', message: err?.message || 'Failed to persist profile update.' };
       }
     }
 

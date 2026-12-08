@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
+import { appToast } from '../../context/ToastContext';
 import { CRMDocument } from '../../types/crm';
 import { Badge, BadgeVariant } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -33,11 +34,41 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+function formatBytesLabel(rawSize: unknown): string {
+  if (typeof rawSize === 'string' && /[A-Za-z]/.test(rawSize)) return rawSize;
+  const bytes = Number(rawSize);
+  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function normalizeDocFormat(fileType?: string, fileName?: string): string {
+  const ft = String(fileType || '').trim().toLowerCase().split(';')[0];
+  const map: Record<string, string> = {
+    'application/pdf': 'PDF',
+    'image/png': 'PNG',
+    'image/jpeg': 'JPG',
+    'image/jpg': 'JPG',
+    'text/plain': 'TXT',
+    'text/csv': 'CSV',
+    'application/json': 'JSON',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
+  };
+  if (map[ft]) return map[ft];
+  if (ft && !ft.includes('/')) return ft.replace(/^\./, '').toUpperCase();
+  if (fileName && fileName.includes('.')) {
+    return fileName.split('.').pop()!.toUpperCase();
+  }
+  return 'PDF';
+}
+
 export const DocumentsPage: React.FC = () => {
-  const { tenantId, isPlatformAdmin } = useAuth();
-  const [documents, setDocuments] = useState<CRMDocument[]>(() =>
-    crmStorage.getDocuments(tenantId, isPlatformAdmin)
-  );
+  const { tenantId } = useAuth();
+  const [documents, setDocuments] = useState<CRMDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -88,9 +119,44 @@ export const DocumentsPage: React.FC = () => {
     selectedCount,
   } = useTableSelection(paginatedDocuments);
 
-  const refreshDocuments = () => {
-    setDocuments(crmStorage.getDocuments(tenantId, isPlatformAdmin));
-  };
+  const refreshDocuments = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const headers = authApi.getAuthHeaders(tenantId);
+      const res = await fetch('/api/v1/documents?limit=100&page=1', { headers });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || json.message || `Failed to load documents (${res.status})`);
+      }
+      const rows = Array.isArray(json.data) ? json.data : [];
+      const mapped: CRMDocument[] = rows.map((d: any) => {
+        const fileName = d.fileName || d.file_name || '';
+        const rawType = d.fileType || d.file_type || '';
+        return {
+          id: d.id,
+          tenantId: d.tenantId || d.organization_id || tenantId || 'tenant-acme',
+          title: d.title || fileName || 'Untitled Document',
+          fileType: normalizeDocFormat(rawType, fileName),
+          fileSize: formatBytesLabel(d.fileSize ?? d.file_size),
+          category: d.category || 'Attachments',
+          customerId: d.customerId || d.customer_id || undefined,
+          customerName: d.customerName || d.customer_name || undefined,
+          uploadedBy: d.uploadedBy || d.uploaded_by || 'Authorized Staff',
+          uploadedAt: d.uploadedAt || d.created_at || new Date().toISOString(),
+        };
+      });
+      setDocuments(mapped);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load documents from repository.');
+    } finally {
+      setLoading(false);
+    }
+  }, [tenantId]);
+
+  useEffect(() => {
+    refreshDocuments();
+  }, [refreshDocuments]);
 
   // Actions
   const handleUploadSuccess = () => {
@@ -111,9 +177,21 @@ export const DocumentsPage: React.FC = () => {
     });
 
     if (ok) {
-      crmStorage.deleteDocument(doc.id, tenantId);
-      refreshDocuments();
-      if (previewDoc?.id === doc.id) setPreviewDoc(null);
+      try {
+        const res = await fetch(`/api/v1/documents/${encodeURIComponent(doc.id)}`, {
+          method: 'DELETE',
+          headers: authApi.getAuthHeaders(tenantId),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || json.message || `Delete failed (${res.status})`);
+        }
+        appToast.success('Document deleted.');
+        await refreshDocuments();
+        if (previewDoc?.id === doc.id) setPreviewDoc(null);
+      } catch (err: any) {
+        appToast.error(err?.message || 'Failed to delete document.');
+      }
     }
   };
 
@@ -127,11 +205,26 @@ export const DocumentsPage: React.FC = () => {
     });
 
     if (ok) {
-      Array.from(selectedIds).forEach((id) => {
-        crmStorage.deleteDocument(id, tenantId);
-      });
-      clearSelection();
-      refreshDocuments();
+      try {
+        const headers = authApi.getAuthHeaders(tenantId);
+        await Promise.all(
+          Array.from(selectedIds).map(async (id) => {
+            const res = await fetch(`/api/v1/documents/${encodeURIComponent(id)}`, {
+              method: 'DELETE',
+              headers,
+            });
+            if (!res.ok) {
+              const j = await res.json().catch(() => ({}));
+              throw new Error(j.error || `Failed to delete ${id}`);
+            }
+          })
+        );
+        appToast.success(`Deleted ${selectedIds.size} document(s).`);
+        clearSelection();
+        await refreshDocuments();
+      } catch (err: any) {
+        appToast.error(err?.message || 'Failed to delete selected documents.');
+      }
     }
   };
 
@@ -295,7 +388,20 @@ export const DocumentsPage: React.FC = () => {
           </h3>
         </div>
 
-        {paginatedDocuments.length === 0 ? (
+        {loadError && (
+          <div role="alert" className="mx-5 mt-4 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
+            <span>{loadError}</span>
+            <button type="button" onClick={refreshDocuments} className="font-bold underline shrink-0">
+              Retry
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+            Loading repository documents...
+          </div>
+        ) : paginatedDocuments.length === 0 ? (
           <div className="p-8">
             <EmptyState
               icon={<Search className="w-8 h-8" />}

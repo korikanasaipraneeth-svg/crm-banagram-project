@@ -10,9 +10,10 @@ import { pool } from '../db/client.js';
 // SECURE GLOBAL MIDDLEWARE PIPELINE
 orgAdminRouter.use(authenticateToken);
 orgAdminRouter.use((req: Request, res: Response, next) => {
-  const isReadDirectory = req.method === 'GET' && (req.path === '/users' || req.path === '/departments');
+  const cleanPath = (req.path || '/').replace(/\/+$/, '') || '/';
+  const isReadDirectory = req.method === 'GET' && (cleanPath === '/users' || cleanPath === '/departments');
   const allowed = isReadDirectory
-    ? ['Organization Admin', 'Platform Admin', 'Department Head']
+    ? ['Organization Admin', 'Platform Admin', 'Department Head', 'Regional Manager', 'Sales Manager', 'Team Lead']
     : ['Organization Admin', 'Platform Admin'];
   return requireRoles(...allowed)(req, res, next);
 });
