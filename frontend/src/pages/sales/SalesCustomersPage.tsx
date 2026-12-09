@@ -506,12 +506,14 @@ export const SalesCustomersPage: React.FC = () => {
                   {selected360.purchases.map((p: any) => (
                     <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark flex justify-between items-center">
                       <div>
-                        <div className="font-bold text-slate-900 dark:text-white font-mono">{p.orderNumber}</div>
-                        <div className="text-[11px] text-slate-400">Date: {p.date} &bull; Items: {p.itemsCount}</div>
+                        <div className="font-bold text-slate-900 dark:text-white font-mono">{p.orderNumber || p.order_number || p.id || 'ORD'}</div>
+                        <div className="text-[11px] text-slate-400">
+                          Date: {p.date || p.order_date || (p.created_at ? new Date(p.created_at).toLocaleDateString() : 'N/A')} &bull; Items: {p.itemsCount ?? p.items_count ?? 1}
+                        </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-extrabold text-slate-900 dark:text-white font-mono">${p.amount?.toLocaleString()}</div>
-                        <Badge variant="emerald" size="sm">{p.status}</Badge>
+                        <div className="font-extrabold text-slate-900 dark:text-white font-mono">${Number(p.amount ?? p.total_amount ?? 0).toLocaleString()}</div>
+                        <Badge variant="emerald" size="sm">{p.status || 'COMPLETED'}</Badge>
                       </div>
                     </div>
                   ))}

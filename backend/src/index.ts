@@ -3334,6 +3334,9 @@ app.get(['/api/v1/documents/:id/download', '/api/documents/:id/download'], async
         payloadBuffer = Buffer.from(dataUriMatch[2], 'base64');
       } else {
         payloadBuffer = Buffer.from(doc.file_data, 'utf8');
+        if (resolvedMime === 'application/pdf' && !payloadBuffer.subarray(0, 5).toString('ascii').startsWith('%PDF-')) {
+          resolvedMime = 'text/plain; charset=utf-8';
+        }
       }
     } else {
       resolvedMime = 'text/plain; charset=utf-8';

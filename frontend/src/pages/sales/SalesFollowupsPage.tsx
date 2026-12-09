@@ -158,7 +158,7 @@ export const SalesFollowupsPage: React.FC = () => {
             Refresh
           </Button>
           <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-3.5 h-3.5" />}>
-            + Schedule Task
+            Schedule Task
           </Button>
         </div>
       </div>

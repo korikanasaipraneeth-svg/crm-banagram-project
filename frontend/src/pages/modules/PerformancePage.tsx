@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { crmStorage } from '../../services/crmStorage';
+import { authApi } from '../../services/authApi';
 import { KPICard } from '../../components/cards/KPICard';
 import { PremiumKPICard } from '../../components/cards/PremiumKPICard';
 import { Badge } from '../../components/common/Badge';
@@ -18,7 +19,43 @@ import {
 
 export const PerformancePage: React.FC = () => {
   const { currentUser } = useAuth();
-  const perf = crmStorage.getDailyPerformance(currentUser?.id || 'user-sales-exec');
+  const basePerf = crmStorage.getDailyPerformance(currentUser?.id || 'user-sales-exec');
+  const [liveCounts, setLiveCounts] = useState<{ calls?: number; followUps?: number; meetings?: number }>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadLiveActivities = async () => {
+      try {
+        const token = authApi.getToken();
+        const tenantId = authApi.getTenantId() || 'tenant-acme';
+        const res = await fetch('/api/v1/activities?status=COMPLETED', {
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            'x-tenant-id': tenantId,
+          },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const rows: any[] = Array.isArray(json?.data) ? json.data : [];
+        if (cancelled) return;
+        const calls = rows.filter((a) => String(a.activityType || a.activity_type || '').toUpperCase() === 'CALL').length;
+        const followUps = rows.filter((a) => ['FOLLOWUP', 'TASK', 'EMAIL'].includes(String(a.activityType || a.activity_type || '').toUpperCase())).length;
+        const meetings = rows.filter((a) => String(a.activityType || a.activity_type || '').toUpperCase() === 'MEETING').length;
+        setLiveCounts({ calls, followUps, meetings });
+      } catch {
+        // Fallback to basePerf
+      }
+    };
+    loadLiveActivities();
+    return () => { cancelled = true; };
+  }, [currentUser?.id]);
+
+  const perf = {
+    ...basePerf,
+    callsActual: Math.max(basePerf.callsActual, liveCounts.calls ?? 0),
+    followUpsActual: Math.max(basePerf.followUpsActual, liveCounts.followUps ?? 0),
+    meetingsActual: Math.max(basePerf.meetingsActual, liveCounts.meetings ?? 0),
+  };
 
   const safePct = (actual: number, target: number) => (target > 0 ? Math.round((actual / target) * 100) : 0);
 

@@ -154,7 +154,17 @@ export const SalesAIInsightsPage: React.FC = () => {
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-slate-400 font-mono text-[11px]">Target: {nba.relatedRecord}</span>
-                <Link to="/app/sales/deals">
+                <Link
+                  to={(() => {
+                    const type = (nba.type || '').toUpperCase();
+                    const rec = (nba.relatedRecord || '').toUpperCase();
+                    if (type === 'DISCOUNT_APPROVAL' || rec.startsWith('QT-')) return '/app/sales/quotations';
+                    if (type === 'LEAD_ASSIGNMENT' || rec.startsWith('LEAD-')) return '/app/sales/leads';
+                    if (type === 'FOLLOWUP' || rec.startsWith('FLW-')) return '/app/sales/followups';
+                    if (type === 'PIPELINE_BOTTLENECK') return '/app/sales/pipeline';
+                    return '/app/sales/deals';
+                  })()}
+                >
                   <Button variant="primary" size="sm" icon={<ArrowRight className="w-3 h-3" />}>
                     Execute Action
                   </Button>

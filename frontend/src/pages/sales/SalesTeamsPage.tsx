@@ -87,12 +87,17 @@ export const SalesTeamsPage: React.FC = () => {
 
   const handleSaveRebalance = async () => {
     if (!editingRep) return;
+    const score = Number(editingRep.workloadScore);
+    if (Number.isNaN(score) || score < 0 || score > 100) {
+      appToast.error('Workload capacity allocation must be between 0% and 100%');
+      return;
+    }
     try {
+      await salesApi.updateRepAvailability(editingRep.id, editingRep.availability, score);
       saveRepOverride(editingRep.id, {
         availability: editingRep.availability,
-        workloadScore: editingRep.workloadScore,
+        workloadScore: score,
       });
-      await salesApi.updateRepAvailability(editingRep.id, editingRep.availability).catch(() => {});
       showToast(`Successfully rebalanced quota & workload for ${editingRep.name}`);
       setEditingRep(null);
       loadTeams();

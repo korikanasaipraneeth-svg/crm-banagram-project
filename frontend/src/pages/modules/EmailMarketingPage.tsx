@@ -159,6 +159,7 @@ export const EmailMarketingPage: React.FC = () => {
                 <select value={form.segment} onChange={(e) => setForm({ ...form, segment: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark-subtle">
                   <option value="ALL_LEADS">All CRM Leads</option>
                   <option value="CUSTOMERS">Active Customers</option>
+                  <option value="CUSTOMERS_AND_CLIENTS">All Customers &amp; Clients (Combined)</option>
                 </select>
               </div>
               <div>

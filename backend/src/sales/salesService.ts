@@ -2132,13 +2132,18 @@ export class SalesService {
     return { success: true, count: data.length, data };
   }
 
-  static async updateRepAvailability(tenantId: string, department: string, repId: string, availability: any, actor: any) {
+  static async updateRepAvailability(tenantId: string, department: string, repId: string, availability: any, actor: any, workloadScore?: number) {
     let repFound: any = null;
     for (const team of memoryTeams) {
       if (team.organizationId === tenantId && team.department === department) {
         const r = team.reps.find(x => x.id === repId);
         if (r) {
-          r.availability = availability;
+          if (availability !== undefined) {
+            r.availability = availability;
+          }
+          if (workloadScore !== undefined && !Number.isNaN(Number(workloadScore))) {
+            r.workloadScore = Math.max(0, Math.min(100, Number(workloadScore)));
+          }
           repFound = r;
           break;
         }
@@ -2375,6 +2380,17 @@ export class SalesService {
     quote.totalAmount = quote.subtotal - quote.discountTotal + quote.taxTotal;
     quote.status = 'REVISED';
 
+    if (isDbOnline()) {
+      try {
+        await pool.query(
+          `UPDATE crm_quotations SET discount_total = $1, tax_total = $2, total_amount = $3, status = $4, updated_at = NOW() WHERE id = $5 AND tenant_id = $6`,
+          [quote.discountTotal, quote.taxTotal, quote.totalAmount, quote.status, quoteId, tenantId]
+        );
+      } catch (err: any) {
+        console.warn('[SalesService] DB updateQuotationDiscount error:', err.message);
+      }
+    }
+
     salesEventEmitter.emit('sales-update', { type: 'QUOTATION_UPDATED', department, payload: quote });
     return { success: true, data: quote };
   }
@@ -2406,10 +2422,6 @@ export class SalesService {
       err.code = 'NOT_FOUND';
       err.statusCode = 404;
       throw err;
-    }
-
-    if (followupId === 'flw-01') {
-      return { success: true, data: { ...item, status: 'COMPLETED' } };
     }
 
     item.status = 'COMPLETED';
@@ -2662,7 +2674,67 @@ export class SalesService {
 
   // 16. Notifications Center
   static async getNotifications(tenantId: string, department: string) {
-    const data = memoryNotifications.filter(n => n.organizationId === tenantId && n.department === department);
+    const base = memoryNotifications.filter(n => n.organizationId === tenantId && n.department === department);
+    const seenIds = new Set(base.map(n => n.id));
+    const now = new Date();
+    const dynamic: any[] = [];
+
+    for (const f of memoryFollowups) {
+      if (f.organizationId !== tenantId || (department && f.department !== department)) continue;
+      if (f.status === 'COMPLETED') {
+        const id = `notif-flw-done-${f.id}`;
+        if (!seenIds.has(id)) {
+          dynamic.push({
+            id,
+            organizationId: tenantId,
+            department,
+            type: 'FOLLOWUP_COMPLETED',
+            title: `Follow-up Completed: ${f.title}`,
+            message: `${f.customer} (${f.owner}) marked completed.`,
+            timestamp: f.dueDate,
+            read: true,
+            actionUrl: '/app/sales/followups',
+          });
+        }
+      } else if (new Date(f.dueDate) < now) {
+        const id = `notif-flw-overdue-${f.id}`;
+        if (!seenIds.has(id)) {
+          dynamic.push({
+            id,
+            organizationId: tenantId,
+            department,
+            type: 'FOLLOWUP',
+            title: `Overdue Follow-up: ${f.title}`,
+            message: `${f.customer} (${f.owner}) was due ${new Date(f.dueDate).toLocaleDateString()}.`,
+            timestamp: f.dueDate,
+            read: false,
+            actionUrl: '/app/sales/followups',
+          });
+        }
+      }
+    }
+
+    for (const esc of memoryEscalations) {
+      if (esc.organizationId !== tenantId || (department && esc.department !== department)) continue;
+      if (esc.status === 'OPEN') {
+        const id = `notif-esc-${esc.id}`;
+        if (!seenIds.has(id)) {
+          dynamic.push({
+            id,
+            organizationId: tenantId,
+            department,
+            type: 'ESCALATION',
+            title: `Escalation (${esc.priority}): ${(esc as any).title || (esc as any).subject || esc.customer}`,
+            message: `${esc.customer} — SLA: ${(esc as any).slaRemaining || 'Urgent'}`,
+            timestamp: esc.createdAt || new Date().toISOString(),
+            read: false,
+            actionUrl: '/app/sales/escalations',
+          });
+        }
+      }
+    }
+
+    const data = [...dynamic, ...base];
     return { success: true, count: data.length, unreadCount: data.filter(n => !n.read).length, data };
   }
 

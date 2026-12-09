@@ -312,7 +312,7 @@ salesRouter.get(['/teams', '/reps'], async (req: Request, res: Response) => {
 salesRouter.patch('/teams/reps/:id/availability', async (req: Request, res: Response) => {
   try {
     const { tenantId, department, user } = req as any;
-    const data = await SalesService.updateRepAvailability(tenantId, department, req.params.id as string, req.body.availability, user);
+    const data = await SalesService.updateRepAvailability(tenantId, department, req.params.id as string, req.body.availability, user, req.body.workloadScore);
     res.json(data);
   } catch (err: any) {
     res.status(400).json({ success: false, message: err.message });
