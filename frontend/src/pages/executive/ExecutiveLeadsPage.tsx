@@ -236,10 +236,10 @@ export const ExecutiveLeadsPage: React.FC = () => {
               {filtered.map(l => (
                 <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-surface-dark-subtle transition-colors">
                   <td className="py-3.5">
-                    <div className="font-bold text-slate-900 dark:text-white text-sm">{l.firstName || 'Unknown'} {l.lastName || ''}</div>
-                    <div className="text-[11px] text-slate-500">{l.company || 'Unknown Company'} &bull; {l.email || 'No Email'}</div>
+                    <div className="font-bold text-slate-900 dark:text-white text-sm">{l.firstName || (l as any).first_name || (l as any).name || l.company || 'Lead'} {l.lastName || (l as any).last_name || ''}</div>
+                    <div className="text-[11px] text-slate-500">{l.company || (l as any).organization || '—'} &bull; {l.email || 'No Email'}</div>
                   </td>
-                  <td className="py-3.5 text-slate-700 dark:text-slate-300 font-medium">{l.title || 'No Title'}</td>
+                  <td className="py-3.5 text-slate-700 dark:text-slate-300 font-medium">{l.title || (l as any).jobTitle || 'Prospect'}</td>
                   <td className="py-3.5">
                     <button
                       onClick={() => setSelectedScoreLead({

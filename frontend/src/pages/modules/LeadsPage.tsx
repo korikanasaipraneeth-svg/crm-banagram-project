@@ -426,9 +426,14 @@ export const LeadsPage: React.FC = () => {
 
   const handleBulkConvert = async () => {
     if (!currentUser) return;
+    const unconverted = selectedItems.filter((item) => (item.status || '').toLowerCase() !== 'converted');
+    if (unconverted.length === 0) {
+      appToast.info('Selected lead(s) are already converted.');
+      return;
+    }
     try {
       const results = await Promise.allSettled(
-        selectedItems.map((item) =>
+        unconverted.map((item) =>
           leadLifecycleApi.convertTransactional(item.id, {
             createOpportunity: true,
             opportunityTitle: `${item.company || item.firstName || 'Lead'} — Opportunity`,

@@ -1838,6 +1838,7 @@ const INVENTORY_STOCK_ROLES = [
   UserRole.TEAM_LEAD,
   UserRole.SALES_MANAGER,
   UserRole.SALES_EXECUTIVE,
+  'Business Development Executive' as any,
   UserRole.REGIONAL_MANAGER,
   UserRole.SALES_MANAGER,
 ];

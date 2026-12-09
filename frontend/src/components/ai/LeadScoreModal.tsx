@@ -133,14 +133,18 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-white/10 bg-black/30 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400">
-            Model: <strong className="text-slate-300">TENANTHRX Explainable XGBoost + Transformer Intent v3.2</strong>
+        <div className="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/30 flex items-center justify-between">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Model: <strong className="text-slate-700 dark:text-slate-300">TENANTHRX Explainable XGBoost + Transformer Intent v3.2</strong>
           </span>
           <button
             onClick={() => {
               onClose();
-              if (onTakeAction) onTakeAction();
+              if (onTakeAction) {
+                onTakeAction();
+              } else if (lead?.email) {
+                window.location.href = `mailto:${lead.email}?subject=${encodeURIComponent(`Follow-up: ${lead.company || fullName}`)}`;
+              }
             }}
             className="px-4 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
           >

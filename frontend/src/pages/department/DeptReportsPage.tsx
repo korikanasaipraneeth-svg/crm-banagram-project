@@ -147,6 +147,7 @@ export const DeptReportsPage: React.FC = () => {
           </div>
 
           <ExportButtons
+            onDark
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
             disabled={salesGrowth.length === 0}

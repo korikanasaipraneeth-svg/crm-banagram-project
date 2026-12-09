@@ -245,7 +245,7 @@ export const DepartmentDashboardPage: React.FC = () => {
             <span>{isLiveConnected ? 'Connected (Live)' : 'Reconnecting...'}</span>
           </div>
 
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
 
           <Button
             variant="ghost"

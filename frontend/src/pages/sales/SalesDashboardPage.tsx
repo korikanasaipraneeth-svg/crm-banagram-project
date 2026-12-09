@@ -216,7 +216,7 @@ export const SalesDashboardPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
             variant="ghost"
             size="sm"

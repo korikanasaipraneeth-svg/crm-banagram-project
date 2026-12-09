@@ -792,6 +792,7 @@ export const DeptHierarchyPage: React.FC = () => {
           </Button>
 
           <ExportButtons
+            onDark
             onExportCsv={handleExportCsv}
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}

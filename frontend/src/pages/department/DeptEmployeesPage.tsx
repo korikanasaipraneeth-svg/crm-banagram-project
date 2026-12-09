@@ -124,7 +124,7 @@ export const DeptEmployeesPage: React.FC = () => {
             + Provision Employee Account
           </Button>
 
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
 
           <Button
             variant="ghost"

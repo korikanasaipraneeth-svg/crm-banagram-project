@@ -325,12 +325,12 @@ export const SalesLeadsPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         <button
                           onClick={() => handleScrapeIntelligence(lead)}
-                          className="px-2 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 font-semibold text-[11px] inline-flex items-center gap-1 transition-colors"
+                          className="px-2 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                         >
-                          <Globe className="w-3 h-3" /> Intel Scrape
+                          <Globe className="w-3 h-3 shrink-0" /> Intel Scrape
                         </button>
                         <Button
                           variant="secondary"

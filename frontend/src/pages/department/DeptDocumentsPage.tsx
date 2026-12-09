@@ -201,7 +201,7 @@ export const DeptDocumentsPage: React.FC = () => {
             Upload Document
           </Button>
 
-          <ExportButtons onExportExcel={handleExportCatalogExcel} onExportPdf={handleExportCatalogPdf} />
+          <ExportButtons onDark onExportExcel={handleExportCatalogExcel} onExportPdf={handleExportCatalogPdf} />
 
           <Button
             variant="ghost"

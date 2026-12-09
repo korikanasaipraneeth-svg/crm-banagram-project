@@ -187,7 +187,7 @@ export const ExecutiveContactsPage: React.FC = () => {
               <span>Last Touch: {(c.lastContact || 'Never')}</span>
               <a
                 href={`mailto:${(c.email || 'No Email')}`}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-dark-subtle hover:bg-brand-blue hover:text-white font-semibold transition-all"
+                className="px-2.5 py-1 rounded-lg bg-brand-blue/10 text-brand-blue dark:bg-brand-blue/20 dark:text-cyan-300 hover:bg-brand-blue hover:text-white font-semibold transition-all"
               >
                 Send Email
               </a>
