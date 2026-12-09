@@ -11,6 +11,8 @@ import { Button } from '../../components/common/Button';
 import { ExportButtons } from '../../components/common/ExportButtons';
 import { exportToExcel, exportToPdf } from '../../utils/exportUtils';
 import { ThreeDPieChart } from '../../components/analytics/ThreeDPieChart';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { authApi } from '../../services/authApi';
 import {
   Activity, Download, CheckSquare,
   User, Mail, MapPin, Briefcase, ShieldCheck, Bell, Building2,
@@ -88,7 +90,10 @@ export const CustomerPortal: React.FC = () => {
   const [tickets, setTickets] = useState<SupportTicket[]>(() =>
     crmStorage.getSupportTickets(tenantId, isPlatformAdmin).filter(t => t.customerId === customerId)
   );
-  const products = crmStorage.getProducts(tenantId, isPlatformAdmin);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(() =>
+    crmStorage.getProducts(tenantId, isPlatformAdmin)
+  );
+  const products = catalogProducts;
 
   const refreshData = () => {
     setQuotations(crmStorage.getQuotations(tenantId, isPlatformAdmin).filter(q => q.customerId === customerId));
@@ -101,6 +106,14 @@ export const CustomerPortal: React.FC = () => {
 
   useEffect(() => {
     refreshData();
+    fetch('/api/v1/products', { headers: authApi.getAuthHeaders() })
+      .then(res => res.ok ? res.json() : null)
+      .then(json => {
+        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+          setCatalogProducts(json.data);
+        }
+      })
+      .catch(() => {});
     const unsubscribe = customerAccountApi.subscribeToCustomerEvents(() => {
       setLiveSynced(true);
       refreshData();
@@ -167,7 +180,7 @@ export const CustomerPortal: React.FC = () => {
     e.preventDefault();
     if (!ticketIssue.trim() || !ticketDesc.trim()) return;
 
-    crmStorage.createSupportTicket({
+    const created = crmStorage.createSupportTicket({
       tenantId,
       customerId,
       customerName: customer?.company || 'Customer Account',
@@ -180,10 +193,11 @@ export const CustomerPortal: React.FC = () => {
       aiSuggestedSolution: 'Analyzing knowledge base against indexed enterprise manuals...',
     });
 
-    refreshData();
+    setTickets(prev => [created, ...prev.filter(t => t.id !== created.id)]);
     setNewTicketModal(false);
     setTicketIssue('');
     setTicketDesc('');
+    showToast('Support ticket submitted successfully.');
   };
 
   const totalSpent = orders.reduce((sum, o) => sum + Number(o.finalAmount || 0), 0);
@@ -305,6 +319,38 @@ export const CustomerPortal: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Pending Quotations & Proposals */}
         <div className="lg:col-span-8 space-y-6">
+          <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-sm">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-border-dark">
+              <div>
+                <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
+                  Account Activity & Commercial Summary
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Live breakdown of your active orders, quotations, negotiations, and support cases
+                </p>
+              </div>
+            </div>
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={[
+                    { name: 'Orders', count: orders.length },
+                    { name: 'Quotations', count: quotations.length },
+                    { name: 'Negotiations', count: deals.length },
+                    { name: 'Tickets', count: tickets.length },
+                  ]}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" name="Records" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-slate-200 dark:border-border-dark bg-white dark:bg-surface-dark p-6 shadow-sm">
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-border-dark">
               <div>
@@ -575,7 +621,7 @@ export const CustomerPortal: React.FC = () => {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-              {crmStorage.getProducts(tenantId, isPlatformAdmin).map(p => (
+              {catalogProducts.map(p => (
                 <div key={p.id} className="group relative bg-white dark:bg-slate-900/80 backdrop-blur-sm rounded-[2rem] border border-slate-200/80 dark:border-slate-800 hover:border-brand-blue/30 dark:hover:border-brand-blue/30 shadow-lg shadow-slate-200/30 dark:shadow-none hover:shadow-2xl hover:shadow-brand-blue/10 transition-all duration-500 flex flex-col justify-between overflow-hidden hover:-translate-y-2">
                   
                   {/* Premium Gradient Orb Background */}
@@ -653,9 +699,14 @@ export const CustomerPortal: React.FC = () => {
                 </h2>
                 <p className="text-slate-500 text-lg font-medium mt-3">Track your active negotiations, draft contracts, and finalized agreements.</p>
               </div>
-              <Button variant="outline" onClick={() => setSearchParams({ tab: 'products' })} icon={<ArrowLeft className="w-4 h-4" />}>
-                Back to Catalog
-              </Button>
+              <div className="flex items-center gap-2.5">
+                <Button variant="outline" onClick={refreshData} icon={<RefreshCw className="w-4 h-4" />}>
+                  Refresh
+                </Button>
+                <Button variant="primary" onClick={() => setSearchParams({ tab: 'products' })} icon={<ArrowLeft className="w-4 h-4" />}>
+                  Back to Catalog
+                </Button>
+              </div>
             </div>
             
             <div className="grid grid-cols-1 gap-6">
@@ -665,7 +716,10 @@ export const CustomerPortal: React.FC = () => {
                     <FileSignature className="w-8 h-8 text-slate-400" />
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No Active Negotiations</h3>
-                  <p className="text-slate-500 dark:text-slate-400 max-w-sm">When you request to negotiate or initiate a contract buy from the catalog, it will appear here.</p>
+                  <p className="text-slate-500 dark:text-slate-400 max-w-sm mb-4">When you request to negotiate or initiate a contract buy from the catalog, it will appear here.</p>
+                  <Button variant="primary" size="sm" onClick={() => setSearchParams({ tab: 'products' })}>
+                    Browse Enterprise Catalog
+                  </Button>
                 </div>
               ) : (
                 (deals || []).map(deal => (
