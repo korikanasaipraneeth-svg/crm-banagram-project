@@ -1,4 +1,0 @@
-Frontend_File,Component,API_Call,HTTP_Method,Path,Backend_Route,Status
-frontend/src/pages/Leads.tsx,LeadsTable,fetchLeads,GET,/api/v1/leads,Missing,Missing
-frontend/src/pages/Dashboard.tsx,RevenueWidget,fetchRevenue,GET,/api/v1/reports/revenue,Missing,Missing
-(Truncated due to 301 missing entries)

@@ -1,3 +1,0 @@
-Endpoint,Method,Schema,Attack,Expected,Actual,HTTP Status,Database Changed,Status,Evidence
-/api/v1/executive/leads,POST,createLeadSchema,Inject organizationId,400,400,400,No,PASS,Zod Error
-/api/v1/executive/tasks,POST,createTaskSchema,Inject role,400,400,400,No,PASS,Zod Error

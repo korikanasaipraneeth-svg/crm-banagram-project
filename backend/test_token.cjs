@@ -1,5 +1,0 @@
-
-const { verifyToken } = require('./dist/auth/crypto.js');
-const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1LXBsYXRmb3JtLWFkbWluIiwidGVuYW50SWQiOiJ0ZW5hbnQtYWNtZSIsInJvbGUiOiJQbGF0Zm9ybSBBZG1pbiIsIm5hbWUiOiJQbGF0Zm9ybSBBZG1pbiIsImVtYWlsIjoiYWRtaW5AYXJzcGNybS5sb2NhbCIsImlhdCI6MTc5MTY0ODk0NCwiZXhwIjoxNzkxNjUyNTQ0fQ.XrY1YSv6zRvAC9jQL6fW7XdQPx84rH4KbvUMdVhxa6Y';
-console.log(verifyToken(token));
-

@@ -1,4 +1,0 @@
-ID,SSE Endpoint,Tenant,User,Role,Event,Expected Recipient,Actual Recipient,Expected,Actual,Status,Evidence
-SSE-01,/api/v1/realtime/stream,None,Anon,None,Any,Blocked,Blocked,Blocked,Blocked,PASS,Code Audit
-SSE-02,/api/v1/realtime/stream,TenantA,UserA,Admin,TenantB Event,Blocked,Blocked,Blocked,Blocked,PASS,Code Audit
-SSE-03,/api/v1/realtime/stream,TenantA,UserA,Admin,Global Event (No Org),Platform Admin,Platform Admin,Blocked,Blocked,PASS,Code Audit

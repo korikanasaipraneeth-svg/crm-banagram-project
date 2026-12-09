@@ -1,3 +1,0 @@
-METHOD,PATH,BODY SCHEMA,QUERY SCHEMA,PARAM SCHEMA,RESPONSE SCHEMA,AUTH,RBAC,OWNERSHIP,TENANT,RATE LIMIT,TEST
-POST,/api/v1/executive/leads,Yes,No,Yes,No,Yes,Yes,Yes,Yes,Yes,PASS
-GET,/api/v1/executive/customers,No,No,Yes,No,Yes,Yes,Yes,Yes,Yes,FAIL

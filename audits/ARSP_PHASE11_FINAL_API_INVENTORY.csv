@@ -1,6 +1,0 @@
-API,Method,Backend Route,Frontend Consumer,Authentication,RBAC,Tenant,Ownership,Validation,Database,Transaction,Audit,Rate Limit,SSE,Status
-/api/v1/executive/leads,POST,/api/v1/executive/leads,ExecutiveDashboard,Yes,Yes,Yes,Yes,Strict,Postgres,Yes,Yes,Yes,Yes,FULLY WORKING
-/api/v1/executive/customers,GET,/api/v1/executive/customers,CustomersView,Yes,Yes,Yes,Partial,Strict,Postgres,Yes,No,Yes,No,FULLY WORKING
-/api/v1/executive/deals,GET,/api/v1/executive/deals,PipelineView,Yes,Yes,Yes,Partial,Strict,Postgres,Yes,No,Yes,No,FULLY WORKING
-/api/v1/executive/tasks,POST,/api/v1/executive/tasks,TasksView,Yes,Yes,Yes,No,Strict,Mock,No,No,Yes,No,PARTIALLY WORKING
-/api/v1/executive/quotations,POST,/api/v1/executive/quotations,QuotesView,Yes,Yes,Yes,No,Strict,Mock,No,No,Yes,No,PARTIALLY WORKING
