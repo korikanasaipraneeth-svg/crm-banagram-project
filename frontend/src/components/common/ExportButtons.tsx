@@ -68,13 +68,18 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
 
   if (compact) {
     return (
-      <div className={`flex items-center gap-1.5 ${className}`}>
+      <div className={`flex flex-nowrap items-center gap-1.5 shrink-0 ${className}`}>
         {showCsv && (
           <button
+            type="button"
             onClick={handleExportCsv}
             disabled={isDisabled}
             title="Download CSV"
-            className="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-500/10 text-slate-700 dark:text-slate-300 hover:bg-slate-500/20 active:scale-95 border border-slate-500/20 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+              onDark
+                ? 'bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm'
+                : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 hover:bg-slate-500/20 border border-slate-500/20'
+            }`}
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV</span>
@@ -82,10 +87,15 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         )}
 
         <button
+          type="button"
           onClick={handleExportPdf}
           disabled={isDisabled}
           title="Download / Print PDF Report"
-          className="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 border border-rose-500/20 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            onDark
+              ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/35 backdrop-blur-sm'
+              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
+          }`}
         >
           <FileText className="w-3.5 h-3.5" />
           <span>PDF</span>
@@ -95,7 +105,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <div className={`flex flex-nowrap items-center gap-2 shrink-0 ${className}`}>
       {showCsv && (
         <button
           type="button"

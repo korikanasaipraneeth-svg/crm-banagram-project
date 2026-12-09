@@ -346,6 +346,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
 
         <div className="relative z-10 flex items-center gap-2.5">
           <ExportButtons
+            onDark
             onExportCsv={handleExportCsv}
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}

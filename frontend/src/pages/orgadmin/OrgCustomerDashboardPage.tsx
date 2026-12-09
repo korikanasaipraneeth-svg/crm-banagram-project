@@ -337,6 +337,7 @@ export const OrgCustomerDashboardPage: React.FC = () => {
             headers={customerExportHeaders}
             rows={customerExportRows}
             compact
+            onDark
           />
           <Button
             variant="ghost"

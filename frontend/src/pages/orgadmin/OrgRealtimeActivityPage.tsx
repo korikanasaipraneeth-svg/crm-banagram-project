@@ -125,7 +125,7 @@ export const OrgRealtimeActivityPage: React.FC = () => {
             {autoRefresh ? 'Live Auto-Sync (10s)' : 'Paused'}
           </button>
 
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
 
           <Button
             variant="ghost"
