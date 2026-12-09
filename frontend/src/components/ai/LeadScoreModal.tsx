@@ -28,25 +28,25 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl rounded-2xl border border-cyan-500/30 bg-[#0B1628] text-white shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-xl rounded-2xl border border-slate-200 dark:border-cyan-500/30 bg-white dark:bg-[#0B1628] text-slate-900 dark:text-white shadow-2xl overflow-hidden">
         {/* Top Header */}
-        <div className="p-6 border-b border-white/10 flex items-center justify-between">
+        <div className="p-6 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-purple-500/20 text-cyan-300 border border-purple-500/30">
+            <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-500/20 text-brand-purple dark:text-cyan-300 border border-purple-200 dark:border-purple-500/30">
               <Sparkles className="w-5 h-5 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-base font-bold font-heading text-white">
+              <h3 className="text-base font-bold font-heading text-slate-900 dark:text-white">
                 Explainable AI Lead Score Breakdown
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Transparent factor weighting and predictive conversion signals
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10"
           >
             <X className="w-5 h-5" />
           </button>
@@ -54,13 +54,13 @@ export const LeadScoreModal: React.FC<LeadScoreModalProps> = ({
 
         {/* Lead Profile Summary */}
         <div className="p-6 space-y-5 text-xs">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
             <div>
-              <div className="text-sm font-bold text-white">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 {fullName}
               </div>
-              <div className="text-xs text-slate-400">
-                {lead.title || 'N/A'} &bull; <strong className="text-slate-300">{lead.company || 'N/A'}</strong>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {lead.title || 'N/A'} &bull; <strong className="text-slate-700 dark:text-slate-300">{lead.company || 'N/A'}</strong>
               </div>
               <div className="text-[11px] text-slate-400 mt-1">
                 Source: <span className="text-cyan-400 font-semibold">{lead.source || 'Direct'}</span>

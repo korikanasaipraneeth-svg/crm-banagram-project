@@ -186,7 +186,7 @@ export const ExecutivePipelinePage: React.FC = () => {
                 </Button>
              </div>
              <div className="flex gap-2">
-                <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+                <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
                 <Button
                   variant="secondary"
                   size="sm"

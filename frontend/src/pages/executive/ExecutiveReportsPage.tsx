@@ -94,11 +94,11 @@ export const ExecutiveReportsPage: React.FC = () => {
             onChange={e => {
               setTimeRange(e.target.value);
             }}
-            className="px-3 py-1.5 rounded-xl border border-blue-400/30 bg-brand-navy/60 text-white text-xs font-semibold focus:outline-none"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-blue-400/30 bg-white dark:bg-surface-dark-elevated text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue"
           >
-            <option value="month" className="text-slate-900">This Month</option>
-            <option value="quarter" className="text-slate-900">This Quarter</option>
-            <option value="year" className="text-slate-900">Year to Date</option>
+            <option value="month">This Month</option>
+            <option value="quarter">This Quarter</option>
+            <option value="year">Year to Date</option>
           </select>
           <Button variant="primary" size="sm" onClick={handleGenerateReport} disabled={generating}>
             {generating ? 'Generating...' : 'Generate Report'}

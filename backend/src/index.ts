@@ -1837,6 +1837,7 @@ const INVENTORY_STOCK_ROLES = [
   UserRole.DEPARTMENT_HEAD,
   UserRole.TEAM_LEAD,
   UserRole.SALES_MANAGER,
+  UserRole.SALES_EXECUTIVE,
   UserRole.REGIONAL_MANAGER,
   UserRole.SALES_MANAGER,
 ];
@@ -3334,6 +3335,9 @@ app.get(['/api/v1/documents/:id/download', '/api/documents/:id/download'], async
       if (dataUriMatch) {
         if (dataUriMatch[1]) resolvedMime = dataUriMatch[1];
         payloadBuffer = Buffer.from(dataUriMatch[2], 'base64');
+      } else if (doc.file_data.trim().startsWith('JVBERi0')) {
+        resolvedMime = 'application/pdf';
+        payloadBuffer = Buffer.from(doc.file_data.trim(), 'base64');
       } else {
         payloadBuffer = Buffer.from(doc.file_data, 'utf8');
         if (resolvedMime === 'application/pdf' && !payloadBuffer.subarray(0, 5).toString('ascii').startsWith('%PDF-')) {

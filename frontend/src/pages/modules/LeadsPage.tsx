@@ -439,8 +439,10 @@ export const LeadsPage: React.FC = () => {
       if (okCount > 0) {
         appToast.success(`Converted ${okCount} lead(s) to customers.`);
       }
-      if (okCount < selectedItems.length) {
-        appToast.error(`${selectedItems.length - okCount} lead conversion(s) failed.`);
+      const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed.length > 0) {
+        const firstMsg = failed[0].reason?.message || `${failed.length} lead conversion(s) failed.`;
+        appToast.error(firstMsg);
       }
       await fetchLeads();
       clearSelection();
