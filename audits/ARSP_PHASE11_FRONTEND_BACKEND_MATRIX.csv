@@ -1,8 +1,0 @@
-Frontend operation,Backend operation,Mapped?,Working?,Database-backed?,Auth?,RBAC?,Tenant?,Ownership?,Validation?,Response contract?
-getLeads,/api/v1/executive/leads,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes
-getCustomers,/api/v1/executive/customers,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes
-getDeals,/api/v1/executive/deals,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes
-getTasks,/api/v1/executive/tasks,Yes,Yes,No,Yes,Yes,Yes,No,Yes,Yes
-getQuotations,/api/v1/executive/quotations,Yes,Yes,No,Yes,Yes,Yes,No,Yes,Yes
-getOrders,MISSING,No,No,No,N/A,N/A,N/A,N/A,N/A,No
-getInvoices,MISSING,No,No,No,N/A,N/A,N/A,N/A,N/A,No

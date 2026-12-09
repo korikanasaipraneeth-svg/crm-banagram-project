@@ -108,7 +108,36 @@ export const AICommandCenterPage: React.FC = () => {
         }
         setAiAnswer(parts.join('\n'));
       } else {
-        setAiAnswer(apiAnswer || `Analyzed ${leads.length} leads, ${deals.length} deals, and ${tickets.length} tickets.`);
+        const isInsufficient =
+          !apiAnswer ||
+          apiAnswer.toLowerCase().includes('could not find sufficient') ||
+          apiAnswer.toLowerCase().includes('insufficient');
+        if (!isInsufficient) {
+          setAiAnswer(apiAnswer);
+        } else {
+          const topLead = highValueLeads[0] || leads[0];
+          const topDeal = atRiskDeals[0] || deals[0];
+          const topTicket = urgentTickets[0] || tickets[0];
+          const summaryParts: string[] = [
+            `Live Telemetry Summary (${leads.length} leads, ${deals.length} deals, ${tickets.length} tickets, ${pendingApprovals.length} pending approvals):`,
+          ];
+          if (topDeal) {
+            summaryParts.push(
+              `• Priority Deal: ${topDeal.title} (${topDeal.customerName || topDeal.customer_name || 'Account'}) — Stage: ${topDeal.stage}, Value: $${Number(topDeal.value ?? topDeal.expectedRevenue ?? 0).toLocaleString()}, Risk: ${topDeal.riskScore ?? topDeal.risk_score ?? 0}/100.`
+            );
+          }
+          if (topLead) {
+            summaryParts.push(
+              `• Top Prospect: ${topLead.company || topLead.name} — AI Score: ${topLead.aiScore ?? topLead.score ?? 'N/A'}/100, Status: ${topLead.status || 'NEW'}.`
+            );
+          }
+          if (topTicket) {
+            summaryParts.push(
+              `• SLA Priority Ticket: ${topTicket.id} (${topTicket.priority}) — ${topTicket.subject || topTicket.title}.`
+            );
+          }
+          setAiAnswer(summaryParts.join('\n'));
+        }
       }
     } catch {
       setAiAnswer(`Live summary: ${leads.length} leads, ${deals.length} deals, ${tickets.length} open support cases.`);

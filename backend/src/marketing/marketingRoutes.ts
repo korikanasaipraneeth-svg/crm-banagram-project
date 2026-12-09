@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router, Request, Response } from 'express';
 import { extractSecurityContext, normalizeRole, UserRole } from '../security/authorizationPolicy.js';
 import { MarketingService } from './marketingService.js';
@@ -145,6 +146,32 @@ whatsappWebhookRouter.get('/', async (req: Request, res: Response) => {
 
 whatsappWebhookRouter.post('/', async (req: Request, res: Response) => {
   try {
+    const appSecret = process.env.META_APP_SECRET || process.env.WHATSAPP_APP_SECRET;
+    const signatureHeader = req.headers['x-hub-signature-256'];
+    const isProd = process.env.NODE_ENV === 'production';
+
+    if (appSecret || isProd) {
+      if (!appSecret || typeof signatureHeader !== 'string' || !signatureHeader.startsWith('sha256=')) {
+        return res.status(401).json({
+          success: false,
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          message: 'Missing or invalid webhook signature',
+        });
+      }
+      const rawPayload = (req as any).rawBody || JSON.stringify(req.body || {});
+      const expectedHex = crypto.createHmac('sha256', appSecret).update(rawPayload).digest('hex');
+      const providedHex = signatureHeader.slice('sha256='.length);
+      const expectedBuf = Buffer.from(expectedHex, 'utf8');
+      const providedBuf = Buffer.from(providedHex, 'utf8');
+      if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+        return res.status(401).json({
+          success: false,
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          message: 'Webhook signature verification failed',
+        });
+      }
+    }
+
     await MarketingService.processMetaWebhookPayload(req.body || {});
     res.status(200).json({ success: true });
   } catch (err: any) {

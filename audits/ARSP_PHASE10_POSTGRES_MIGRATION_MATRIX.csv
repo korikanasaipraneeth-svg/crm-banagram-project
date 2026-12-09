@@ -1,5 +1,0 @@
-Domain,Operation,Route,Database Table,SQL Backed,Tenant Scoped,RLS,RBAC,Validation,Persistence Test,Restart Test,Cross Tenant Test,Status,Evidence
-Leads,CREATE,/leads,leads,Yes,Yes,Yes,Yes,Yes,PASS,PASS,PASS,IMPLEMENTED,leadRepository.ts
-Customers,ALL,/customers,customers,No,No,No,Yes,Yes,FAIL,FAIL,FAIL,REMAINING,crmDataCore.ts
-Quotations,ALL,/quotations,-,No,No,No,Yes,Yes,FAIL,FAIL,FAIL,REMAINING,memoryExecQuotations
-Tasks,ALL,/tasks,-,No,No,No,Yes,Yes,FAIL,FAIL,FAIL,REMAINING,crmDataCore.ts

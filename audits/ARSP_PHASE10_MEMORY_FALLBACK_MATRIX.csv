@@ -1,4 +1,0 @@
-File,Memory Store,Domain,Production Path,Route,Usage,Replacement,Removed?,Production Safe?,Status
-executiveService.ts,crmDataCore,Leads,Yes,/leads,None,leadRepository,Yes,Yes,PASS
-executiveService.ts,memoryExecQuotations,Quotations,Yes,/quotations,CRUD,-,No,No,FAIL
-executiveService.ts,crmDataCore,Tasks,Yes,/tasks,CRUD,-,No,No,FAIL

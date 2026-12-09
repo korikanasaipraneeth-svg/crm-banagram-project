@@ -1,3 +1,0 @@
-Table,Tenant Column,RLS Enabled,SELECT Policy,INSERT Policy,UPDATE Policy,DELETE Policy,Tenant A Test,Tenant B Test,Cross Tenant Blocked,Status,Evidence
-leads,tenant_id,Yes,Yes,Yes,Yes,Yes,PASS,PASS,PASS,PASS,test_rls.ts output
-customers,tenant_id,Yes,Yes,Yes,Yes,Yes,NOT TESTED,NOT TESTED,NOT TESTED,PARTIAL,Missing repository integration

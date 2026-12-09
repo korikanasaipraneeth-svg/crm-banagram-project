@@ -1,9 +1,0 @@
-Domain,Table,RLS Enabled,Restart Persistence,Status
-Leads,leads,Yes,PASS,MIGRATED
-Customers,customers,Yes,PASS,MIGRATED
-Opportunities,opportunities,Yes,PASS,MIGRATED
-Tasks,tasks,Yes,PASS,MIGRATED
-Quotations,quotations,Yes,PASS,MIGRATED
-Tickets,tickets,Yes,FAIL,MIGRATING
-Activities,activities,No,FAIL,MIGRATING
-Orders,orders,Yes,FAIL,MIGRATING

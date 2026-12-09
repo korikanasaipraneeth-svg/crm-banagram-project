@@ -1,4 +1,0 @@
-Endpoint Category,Limiter Applied,Window,Max Requests,Status
-Authentication,authLimiter,15m,10,PASS
-AI Assistant,aiLimiter,1h,50,PASS
-General API,generalApiLimiter,1m,200,PASS

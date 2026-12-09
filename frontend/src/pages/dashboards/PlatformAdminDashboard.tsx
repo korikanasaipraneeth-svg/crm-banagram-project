@@ -117,6 +117,7 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
 
   // Two-Step Action Verification States
   const [orgVerifyTarget, setOrgVerifyTarget] = useState<{ org: PlatformOrganization; nextStatus: 'ACTIVE' | 'SUSPENDED' } | null>(null);
+  const [editingOrg, setEditingOrg] = useState<PlatformOrganization | null>(null);
   const [isUpdatingOrgStatus, setIsUpdatingOrgStatus] = useState<boolean>(false);
   const [configVerifyTarget, setConfigVerifyTarget] = useState<{ key: string; oldValue: string; newValue: string; category?: string } | null>(null);
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
@@ -1204,7 +1205,14 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                             {org.status}
                           </Badge>
                         </td>
-                        <td className="py-3.5 text-right">
+                        <td className="py-3.5 text-right whitespace-nowrap space-x-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingOrg({ ...org })}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            Edit
+                          </button>
                           <button
                             onClick={() => setOrgVerifyTarget({
                               org,
@@ -1946,6 +1954,78 @@ export const PlatformAdminDashboard: React.FC<PlatformAdminDashboardProps> = ({ 
                 >
                   {createOrgSubmitting ? 'Provisioning...' : 'Provision Tenant'}
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Organization Details Modal */}
+      {editingOrg && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0B1628] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit Organization Details</h3>
+              <button type="button" onClick={() => setEditingOrg(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setOrgsList((prev) => prev.map((o) => (o.id === editingOrg.id ? editingOrg : o)));
+                showToast(`Organization "${editingOrg.name}" details updated.`);
+                setEditingOrg(null);
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Organization Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingOrg.name}
+                  onChange={(e) => setEditingOrg({ ...editingOrg, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Domain *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingOrg.domain}
+                  onChange={(e) => setEditingOrg({ ...editingOrg, domain: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Subscription Tier</label>
+                  <select
+                    value={editingOrg.tier}
+                    onChange={(e) => setEditingOrg({ ...editingOrg, tier: e.target.value as any })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                  >
+                    <option value="ENTERPRISE">ENTERPRISE</option>
+                    <option value="GROWTH">GROWTH</option>
+                    <option value="STARTER">STARTER</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Max Seats</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editingOrg.maxUsers}
+                    onChange={(e) => setEditingOrg({ ...editingOrg, maxUsers: Number(e.target.value || 10) })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setEditingOrg(null)}>Cancel</Button>
+                <Button type="submit" variant="primary" size="sm">Save Changes</Button>
               </div>
             </form>
           </div>

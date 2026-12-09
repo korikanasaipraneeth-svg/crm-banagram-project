@@ -1,4 +1,0 @@
-API Domain,Authentication,RBAC,Body Validation,Query Validation,Tenant Isolation,Resource Ownership,Rate Limit,Persistence,Audit,Status
-/api/v1/auth,N/A,N/A,PARTIAL,N/A,N/A,N/A,PASS,PASS,Yes,PARTIAL
-/api/v1/executive/leads,PASS,PASS,PASS,PARTIAL,PASS,PASS,PASS,PASS,PASS,PARTIALLY SECURED
-/api/v1/executive/tickets,PASS,PASS,FAIL,FAIL,PASS,FAIL,PASS,MIGRATING,FAIL,NOT SECURED

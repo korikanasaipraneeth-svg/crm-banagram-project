@@ -286,6 +286,22 @@ export const TicketsRaisedPage: React.FC = () => {
                     </Badge>
                   </td>
                   <td className="py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                    <select
+                      aria-label={`Change status for ${t.id}`}
+                      value={t.status}
+                      onChange={(e) => {
+                        const next = e.target.value as 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'ESCALATED';
+                        if (next !== t.status) {
+                          setTicketVerifyTarget({ ticket: t, nextStatus: next });
+                        }
+                      }}
+                      className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="OPEN">OPEN</option>
+                      <option value="IN_PROGRESS">IN PROGRESS</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                      <option value="ESCALATED">ESCALATED</option>
+                    </select>
                     {t.status !== 'RESOLVED' ? (
                       <>
                         <button
