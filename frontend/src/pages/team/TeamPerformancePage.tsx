@@ -288,7 +288,7 @@ export const TeamPerformancePage: React.FC = () => {
                   <td className="px-6 py-4 text-right">
                     <button 
                       onClick={() => handleViewRep(rep)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-brand-blue hover:bg-brand-blue/10 transition-colors opacity-0 group-hover:opacity-100"
+                      className="p-2 rounded-lg text-slate-400 hover:text-brand-blue hover:bg-brand-blue/10 transition-colors"
                       title="View Rep Details"
                     >
                       <ChevronRight className="w-5 h-5" />

@@ -346,7 +346,7 @@ export const CalendarPage: React.FC = () => {
           ) : (
             <div className="space-y-2.5 text-xs">
               {selectedItems.map((item) => {
-                const done = item.status === 'DONE' || item.status === 'Completed';
+                const done = ['done', 'completed'].includes((item.status || '').toLowerCase());
                 return (
                   <div
                     key={item.id}

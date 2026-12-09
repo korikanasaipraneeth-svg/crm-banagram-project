@@ -233,7 +233,7 @@ export const InventoryPage: React.FC = () => {
                           title="Increase stock by 10"
                         >
                           <Plus className="w-3 h-3" />
-                          <span>+10</span>
+                          <span>10</span>
                         </button>
                       </div>
                     </td>

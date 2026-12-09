@@ -110,8 +110,9 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         const blob = await res.blob();
         if (cancelled) return;
 
+        const contentType = (res.headers.get('content-type') || blob.type || '').toLowerCase();
         const ext = resolveDocumentExt(doc.fileType, (doc as any).fileName);
-        if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || blob.type.startsWith('text/') || blob.type.includes('json')) {
+        if (['txt', 'csv', 'json', 'md', 'log'].includes(ext) || contentType.startsWith('text/') || contentType.includes('json')) {
           const text = await blob.text();
           if (!cancelled) setTextPreview(text);
         } else {

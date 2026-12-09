@@ -106,8 +106,10 @@ export const TeamLeadsOppsPage: React.FC = () => {
       setTimeout(() => setSuccessMsg(null), 4000);
       setReassignModalLead(null);
       fetchData();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error reassigning lead:', err);
+      setSuccessMsg(null);
+      alert(err?.message || 'Failed to reassign prospect. Please try again.');
     } finally {
       setReassigning(false);
     }
@@ -349,7 +351,7 @@ export const TeamLeadsOppsPage: React.FC = () => {
                         <button
                           onClick={() => {
                             setReassignModalLead(lead);
-                            setTargetRepId(lead.assignedRepId === 'u-liam' ? 'u-8' : 'u-liam');
+                            setTargetRepId(currentUser?.id || 'u-sarah');
                           }}
                           className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-slate-200 dark:border-border-dark hover:border-brand-blue hover:text-brand-blue font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm"
                         >
@@ -477,7 +479,7 @@ export const TeamLeadsOppsPage: React.FC = () => {
         lead={selectedLead}
         onReassign={(lead) => {
           setReassignModalLead(lead);
-          setTargetRepId(lead.assignedRepId === 'u-liam' ? 'u-8' : 'u-liam');
+          setTargetRepId(currentUser?.id || 'u-sarah');
         }}
       />
 

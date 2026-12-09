@@ -555,7 +555,7 @@ export const TeamOverviewPage: React.FC = () => {
 
             <button
               onClick={() => setIsEscalateModalOpen(true)}
-              className="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-[#071322] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99]"
+              className="w-full py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-blue border border-blue-200 dark:bg-brand-navy dark:hover:bg-[#071322] dark:text-white dark:border-transparent text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-sm dark:shadow-md active:scale-[0.99]"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Review Deals For Escalation</span>

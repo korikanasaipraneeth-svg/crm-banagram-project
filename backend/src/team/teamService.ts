@@ -1026,16 +1026,10 @@ export class TeamService {
       idx++;
     }
 
-    if (filter?.status) {
-      query += ` AND status = $${idx}`;
-      params.push(filter.status);
-      idx++;
-    }
-
     query += ' ORDER BY created_at DESC';
     const res = await pool.query(query, params);
     const now = new Date();
-    return res.rows.map(t => {
+    const mapped = res.rows.map(t => {
       let computedStatus = t.status;
       if (computedStatus !== 'Completed' && computedStatus !== 'DONE' && t.due_date && new Date(t.due_date) < now) {
         computedStatus = 'Overdue';
@@ -1055,6 +1049,12 @@ export class TeamService {
         checklist: []
       };
     });
+
+    if (filter?.status && filter.status !== 'all') {
+      const target = filter.status.toLowerCase();
+      return mapped.filter(t => (t.status || '').toLowerCase() === target);
+    }
+    return mapped;
   }
 
   static async createTask(tenantId: string, data: Partial<SquadTask>, actorName: string = 'Sarah Jenkins') {
@@ -1638,7 +1638,30 @@ export class TeamService {
    * 7. Reports & Analytics
    */
   static async getReports(tenantId: string = 'tenant-acme', timeRange: string = 'today') {
-    const { deals, leads } = await this.getLeadsAndOpportunities(tenantId);
+    const { deals: allDeals, leads: allLeads } = await this.getLeadsAndOpportunities(tenantId);
+
+    const now = new Date();
+    let cutoffDate: Date;
+    if (timeRange === 'week') {
+      cutoffDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+    } else if (timeRange === 'month') {
+      cutoffDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else if (timeRange === 'quarter') {
+      const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+      cutoffDate = new Date(now.getFullYear(), quarterStartMonth, 1);
+    } else {
+      cutoffDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    const inRange = (item: any) => {
+      const ts = item.createdAt || item.updatedAt || item.created_at || item.updated_at;
+      if (!ts) return true;
+      const d = new Date(ts);
+      return !isNaN(d.getTime()) && d >= cutoffDate;
+    };
+
+    const leads = allLeads.filter(inRange);
+    const deals = allDeals.filter(inRange);
 
     const prospectsCount = leads.length;
     const qualifiedLeads = leads.filter(l => ['qualified', 'converted'].includes((l.status || '').toLowerCase()));

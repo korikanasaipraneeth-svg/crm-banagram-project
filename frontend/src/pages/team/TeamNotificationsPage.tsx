@@ -268,7 +268,7 @@ export const TeamNotificationsPage: React.FC = () => {
                 {n.actionUrl && (
                   <button
                     onClick={() => handleOpenNotification(n)}
-                    className="px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navy-deep text-white text-sm font-semibold flex items-center gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navy-deep dark:bg-brand-blue dark:hover:bg-blue-600 text-white text-sm font-semibold flex items-center gap-2 shadow-sm hover:shadow-md transition-all cursor-pointer"
                   >
                     <span>View Details</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
