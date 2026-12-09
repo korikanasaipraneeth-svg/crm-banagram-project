@@ -496,11 +496,26 @@ export const WhatsAppPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {editingBizPhone ? (
             <form onSubmit={saveBusinessPhone} className="flex items-center gap-1.5">
+              <select
+                aria-label="Country code"
+                value={bizPhoneCountryCode}
+                onChange={(e) => setBizPhoneCountryCode(e.target.value)}
+                className="px-2 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark text-slate-900 dark:text-white"
+              >
+                <option value="+91">IN +91</option>
+                <option value="+1">US/CA +1</option>
+                <option value="+44">UK +44</option>
+                <option value="+61">AU +61</option>
+                <option value="+971">UAE +971</option>
+                <option value="+65">SG +65</option>
+                <option value="+49">DE +49</option>
+                <option value="+81">JP +81</option>
+              </select>
               <input
                 type="text"
                 value={bizPhoneDraft}
                 onChange={(e) => setBizPhoneDraft(e.target.value)}
-                placeholder="+15551234567"
+                placeholder="9876543210"
                 aria-label="Your Business WhatsApp Number"
                 className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-border-dark bg-white dark:bg-surface-dark"
               />
@@ -513,7 +528,14 @@ export const WhatsAppPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setBizPhoneDraft(businessPhone);
+                const knownCodes = ['+971', '+91', '+44', '+61', '+65', '+49', '+81', '+1'];
+                const matched = knownCodes.find((c) => businessPhone.startsWith(c));
+                if (matched) {
+                  setBizPhoneCountryCode(matched);
+                  setBizPhoneDraft(businessPhone.slice(matched.length).trim());
+                } else {
+                  setBizPhoneDraft(businessPhone);
+                }
                 setEditingBizPhone(true);
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors"
@@ -906,6 +928,10 @@ export const WhatsAppPage: React.FC = () => {
                 <input
                   type="text"
                   required
+                  autoComplete="off"
+                  name="wa_phone_number_id"
+                  pattern="[0-9]{6,30}"
+                  title="Enter a valid numeric Meta Phone Number ID (not an email address)"
                   value={configForm.phoneNumberId}
                   onChange={(e) => setConfigForm({ ...configForm, phoneNumberId: e.target.value })}
                   placeholder="e.g. 109876543210987"
@@ -927,6 +953,8 @@ export const WhatsAppPage: React.FC = () => {
                 <input
                   type="password"
                   required
+                  autoComplete="new-password"
+                  name="wa_meta_access_token"
                   value={configForm.accessToken}
                   onChange={(e) => setConfigForm({ ...configForm, accessToken: e.target.value })}
                   placeholder="EAAG..."

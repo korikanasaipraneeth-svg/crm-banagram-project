@@ -183,7 +183,7 @@ export class ReportingService {
           groups,
           totals,
           rows: detailRowsRes.rows,
-          pagination: { page, limit, totalRows, totalPages: Math.max(1, Math.ceil(totalRows / limit)) },
+          pagination: { page, limit, totalRows: groups.length, totalPages: Math.max(1, Math.ceil(groups.length / limit)) },
         };
       } else {
         where.push(`l.tenant_id = $1`);
@@ -240,7 +240,7 @@ export class ReportingService {
           groups,
           totals: { recordCount: totalRows, totalRevenue: 0, weightedRevenue: 0 },
           rows: detailRowsRes.rows,
-          pagination: { page, limit, totalRows, totalPages: Math.max(1, Math.ceil(totalRows / limit)) },
+          pagination: { page, limit, totalRows: groups.length, totalPages: Math.max(1, Math.ceil(groups.length / limit)) },
         };
       }
     } finally {

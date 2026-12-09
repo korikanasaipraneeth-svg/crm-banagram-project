@@ -165,11 +165,14 @@ export const salesApi = {
     return await handleApiResponse(res);
   },
 
-  async updateRepAvailability(repId: string, availability: string) {
+  async updateRepAvailability(repId: string, availability: string, workloadScore?: number) {
     const res = await fetch(`${API_BASE}/teams/reps/${repId}/availability`, {
       method: 'PATCH',
       headers: getHeaders(),
-      body: JSON.stringify({ availability }),
+      body: JSON.stringify({
+        availability,
+        ...(workloadScore !== undefined ? { workloadScore } : {}),
+      }),
     });
     return await handleApiResponse(res);
   },

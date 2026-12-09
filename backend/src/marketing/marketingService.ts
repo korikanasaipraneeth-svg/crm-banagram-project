@@ -172,6 +172,9 @@ export class MarketingService {
     if (!phoneNumberId || !accessToken) {
       throw { status: 400, code: 'VALIDATION_ERROR', message: 'phoneNumberId and accessToken are required.' };
     }
+    if (!/^\d{6,30}$/.test(phoneNumberId)) {
+      throw { status: 400, code: 'VALIDATION_ERROR', message: 'Phone Number ID must be a numeric Meta Phone Number ID (not an email address).' };
+    }
 
     let displayPhone = '';
     let status = 'CONNECTED';
@@ -583,9 +586,15 @@ export class MarketingService {
       if (cmpRes.rows.length === 0) throw { status: 404, code: 'NOT_FOUND', message: 'Campaign not found.' };
       const seg = cmpRes.rows[0].segment;
       const countSql =
-        seg === 'CUSTOMERS'
-          ? `SELECT COUNT(*)::int AS cnt FROM customers WHERE tenant_id = $1 AND email IS NOT NULL`
-          : `SELECT COUNT(*)::int AS cnt FROM leads WHERE tenant_id = $1 AND email IS NOT NULL`;
+        seg === 'CUSTOMERS_AND_CLIENTS'
+          ? `SELECT COUNT(DISTINCT LOWER(email))::int AS cnt FROM (
+               SELECT email FROM customers WHERE tenant_id = $1 AND email IS NOT NULL AND email <> ''
+               UNION
+               SELECT email FROM leads WHERE tenant_id = $1 AND email IS NOT NULL AND email <> ''
+             ) combined`
+          : seg === 'CUSTOMERS'
+          ? `SELECT COUNT(DISTINCT LOWER(email))::int AS cnt FROM customers WHERE tenant_id = $1 AND email IS NOT NULL AND email <> ''`
+          : `SELECT COUNT(DISTINCT LOWER(email))::int AS cnt FROM leads WHERE tenant_id = $1 AND email IS NOT NULL AND email <> ''`;
       const cntRes = await client.query(countSql, [user.tenantId]);
       const recipients = Number(cntRes.rows[0]?.cnt || 0);
 

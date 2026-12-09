@@ -326,7 +326,7 @@ export const SalesDealsPage: React.FC = () => {
             Refresh
           </Button>
           <Button variant="primary" size="sm" onClick={() => setIsCreateOpen(true)} icon={<Plus className="w-3.5 h-3.5" />}>
-            + Create Deal
+            Create Deal
           </Button>
         </div>
       </div>
@@ -852,8 +852,10 @@ export const SalesDealsPage: React.FC = () => {
                 <label className="text-slate-600 dark:text-slate-400 font-semibold block">Deal Value ($)</label>
                 <input
                   type="number"
-                  value={editingDeal.value}
-                  onChange={(e) => setEditingDeal({ ...editingDeal, value: Number(e.target.value) })}
+                  min={0}
+                  placeholder="0"
+                  value={editingDeal.value === 0 || editingDeal.value === '' ? '' : editingDeal.value}
+                  onChange={(e) => setEditingDeal({ ...editingDeal, value: e.target.value === '' ? '' : Number(e.target.value) })}
                   className="w-full px-3 py-2 mt-1 rounded-xl bg-slate-50 dark:bg-surface-dark-subtle border border-slate-200 dark:border-border-dark text-slate-900 dark:text-white"
                 />
               </div>

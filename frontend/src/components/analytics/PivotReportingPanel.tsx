@@ -54,6 +54,7 @@ export const PivotReportingPanel: React.FC = () => {
   };
 
   useEffect(() => {
+    setPage(1);
     runReport(1);
   }, [dataset, groupBy]);
 
