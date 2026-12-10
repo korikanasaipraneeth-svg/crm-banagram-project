@@ -118,8 +118,8 @@ export const TeamPerformancePage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-slate-800 to-brand-navy text-white text-sm font-black shadow-lg border border-slate-700">
-            <Award className="w-5 h-5 text-brand-gold" />
+          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-brand-blue dark:text-blue-300 text-sm font-bold shadow-sm border border-blue-200 dark:border-blue-800">
+            <Award className="w-4 h-4 text-brand-gold shrink-0" />
             <span>Squad Index: {pacing.squadIndex || 0}%</span>
           </div>
           <Button variant="outline" size="sm" onClick={handleRefresh} icon={<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />}>

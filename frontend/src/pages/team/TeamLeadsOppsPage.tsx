@@ -152,7 +152,7 @@ export const TeamLeadsOppsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Badge variant="gold" size="sm" className="bg-gradient-to-r from-amber-200 to-yellow-400 text-amber-900 border-none shadow-sm">Pipeline Management</Badge>
+            <Badge variant="gold" size="sm">Pipeline Management</Badge>
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{currentUser?.teamName || 'Primary Squad'}</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />

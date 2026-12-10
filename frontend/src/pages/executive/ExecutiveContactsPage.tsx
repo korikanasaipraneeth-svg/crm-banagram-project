@@ -113,7 +113,7 @@ export const ExecutiveContactsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button variant="premium" size="sm" onClick={() => setShowNewContactModal(true)} icon={<User className="w-4 h-4" />}>New Contact</Button>
           <Button
             variant="neutral"

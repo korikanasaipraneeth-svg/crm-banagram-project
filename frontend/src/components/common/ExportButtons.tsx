@@ -77,7 +77,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
             title="Download CSV"
             className={`px-2.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
               onDark
-                ? 'bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm'
+                ? 'bg-white hover:bg-slate-100 text-slate-800 border border-white/80 shadow-sm'
                 : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 hover:bg-slate-500/20 border border-slate-500/20'
             }`}
           >
@@ -93,7 +93,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
           title="Download / Print PDF Report"
           className={`px-2.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
             onDark
-              ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/35 backdrop-blur-sm'
+              ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 shadow-sm'
               : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
           }`}
         >
@@ -114,7 +114,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
           title="Download CSV"
           className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
             onDark
-              ? 'bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm'
+              ? 'bg-white hover:bg-slate-100 text-slate-800 border border-white/80 shadow-sm'
               : 'bg-slate-100 hover:bg-slate-200 dark:bg-surface-dark-subtle dark:hover:bg-surface-dark-elevated text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-border-dark'
           }`}
         >
@@ -130,7 +130,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         title="Download / Print PDF Report"
         className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
           onDark
-            ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/35 backdrop-blur-sm'
+            ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 shadow-sm'
             : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
         }`}
       >

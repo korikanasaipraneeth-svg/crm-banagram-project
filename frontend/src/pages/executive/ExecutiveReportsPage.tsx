@@ -103,7 +103,7 @@ export const ExecutiveReportsPage: React.FC = () => {
           <Button variant="primary" size="sm" onClick={handleGenerateReport} disabled={generating}>
             {generating ? 'Generating...' : 'Generate Report'}
           </Button>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
             variant="neutral"
             size="sm"

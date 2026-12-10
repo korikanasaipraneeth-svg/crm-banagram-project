@@ -120,7 +120,7 @@ export const ExecutivePermissionsPage: React.FC = () => {
           >
             Request Permission
           </Button>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
             variant="neutral"
             size="sm"

@@ -119,13 +119,12 @@ export const ExecutiveNotificationsPage: React.FC = () => {
           >
             Mark All Read
           </Button>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="secondary"
+            variant="neutral"
             size="sm"
             onClick={loadNotifs}
             icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-            className="!bg-white/15 !border-white/30 !text-white hover:!bg-white/25 backdrop-blur-sm"
           >
             Refresh
           </Button>

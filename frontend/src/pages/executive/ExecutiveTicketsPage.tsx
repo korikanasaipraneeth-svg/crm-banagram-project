@@ -112,7 +112,7 @@ export const ExecutiveTicketsPage: React.FC = () => {
           <Button variant="primary" size="sm" onClick={() => setShowCreateTicketModal(true)}>
             Create Ticket
           </Button>
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
             variant="neutral"
             size="sm"

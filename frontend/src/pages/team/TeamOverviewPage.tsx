@@ -329,7 +329,7 @@ export const TeamOverviewPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 relative z-10 shrink-0 flex-wrap">
-          <ExportButtons onExportExcel={exportExcel} onExportPdf={exportPdf} />
+          <ExportButtons onDark onExportExcel={exportExcel} onExportPdf={exportPdf} />
           <Button
             variant="secondary"
             size="sm"

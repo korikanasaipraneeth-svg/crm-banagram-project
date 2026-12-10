@@ -101,21 +101,19 @@ export const ExecutivePerformancePage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="secondary"
+            variant="neutral"
             size="sm"
             onClick={handleGenerateReport}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<FileBarChart className="w-3.5 h-3.5" />}
           >
             Report
           </Button>
           <Button
-            variant="secondary"
+            variant="neutral"
             size="sm"
             onClick={handleSetQuota}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<Settings className="w-3.5 h-3.5" />}
           >
             Settings

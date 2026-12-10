@@ -133,7 +133,7 @@ export const ExecutiveDealsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button variant="premium" size="sm" onClick={() => setShowCreateDealModal(true)}>Create Deal</Button>
           <Link to="/app/executive/quotations">
             <Button variant="premium" size="sm">

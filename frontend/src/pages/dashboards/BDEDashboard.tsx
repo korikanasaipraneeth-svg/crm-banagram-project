@@ -217,7 +217,7 @@ export const BDEDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Link to="/app/leads">
             <Button variant="premium" size="sm" icon={<Plus className="w-4 h-4" />}>
               Add New Lead

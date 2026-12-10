@@ -157,12 +157,11 @@ export const ExecutiveAIAssistantPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
+          <ExportButtons onDark onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
           <Button
-            variant="secondary"
+            variant="neutral"
             size="sm"
             onClick={handleSaveSession}
-            className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25 backdrop-blur-sm"
             icon={<Save className="w-3.5 h-3.5" />}
           >
             Save
