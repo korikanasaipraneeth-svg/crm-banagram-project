@@ -178,7 +178,7 @@ class AppCatalogScreen extends StatefulWidget {
           listKeys: const ['products', 'data', 'items'],
           titleBuilder: (m) => (m['name'] ?? 'SKU').toString(),
           subtitleBuilder: (m) => 'Stock: ${m['stock'] ?? m['quantity'] ?? 100} units • ${m['category'] ?? 'Standard'}',
-          statusBuilder: (m) => ((m['stock'] ?? 10) as num) > 0 ? 'In Stock' : 'Low Stock',
+          statusBuilder: (m) => (num.tryParse((m['stock'] ?? m['quantity'] ?? 10).toString()) ?? 10) > 0 ? 'In Stock' : 'Low Stock',
         ),
       ),
       AppCatalogItem(

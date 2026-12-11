@@ -98,10 +98,18 @@ class CrmApiService {
     await api.delete('/api/v1/leads/$id');
   }
 
-  Future<Map<String, dynamic>> forwardLead(String id, {required String assigneeId, String? notes}) =>
+  Future<Map<String, dynamic>> forwardLead(
+    String id, {
+    required String assigneeId,
+    String? assigneeName,
+    String assigneeRole = 'Sales Executive',
+    String? notes,
+  }) =>
       api.post('/api/v1/leads/$id/forward', body: {
         'assignedToId': assigneeId,
         'forwardedTo': assigneeId,
+        'assigneeName': (assigneeName != null && assigneeName.trim().isNotEmpty) ? assigneeName.trim() : assigneeId,
+        'assigneeRole': assigneeRole,
         'notes': ?notes,
       });
 
@@ -179,10 +187,10 @@ class CrmApiService {
 
   Future<void> moveDealStage(String dealId, String stage) async {
     try {
-      await api.patch('/api/v1/pipeline/deals/$dealId/move', body: {'stage': stage});
+      await api.patch('/api/v1/pipeline/deals/$dealId/move', body: {'targetStage': stage, 'stage': stage});
     } on ApiException catch (e) {
       if (e.statusCode == 404) {
-        await api.patch('/api/v1/deals/$dealId/stage', body: {'stage': stage});
+        await api.patch('/api/v1/deals/$dealId/stage', body: {'targetStage': stage, 'stage': stage});
       } else {
         rethrow;
       }

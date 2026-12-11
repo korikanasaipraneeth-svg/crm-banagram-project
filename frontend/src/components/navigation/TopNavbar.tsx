@@ -212,7 +212,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenNLQuery, onToggleSid
         <button
           id="global-search-trigger"
           onClick={onOpenNLQuery}
-          className="w-full min-w-0 h-9 sm:h-9.5 md:h-10 flex items-center justify-between gap-2 px-3 sm:px-3.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/90 dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-brand-blue/50 dark:hover:border-cyan-500/50 border border-slate-200/90 dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs overflow-hidden"
+          className="w-full min-w-[160px] sm:min-w-[220px] max-w-md flex-1 h-9 sm:h-9.5 md:h-10 flex items-center justify-between gap-2 px-3 sm:px-3.5 text-xs text-[#334155] dark:text-slate-300 bg-[#F1F5F9] dark:bg-surface-dark-subtle hover:bg-white dark:hover:bg-surface-dark-elevated hover:border-[#2563EB]/60 focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none dark:hover:border-cyan-500/50 border border-[#CBD5E1] dark:border-border-dark rounded-2xl transition-all duration-200 group shadow-2xs hover:shadow-xs overflow-hidden"
           title="Search CRM or ask Natural Language query (Press ⌘K or Ctrl+K)"
           aria-label="Search CRM records (Press ⌘K or Ctrl+K)"
           aria-haspopup="dialog"

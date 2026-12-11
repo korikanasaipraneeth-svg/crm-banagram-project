@@ -353,11 +353,11 @@ export const OrgTasksWorkflowPage: React.FC = () => {
             disabled={tasks.length === 0}
           />
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={loadTasks}
             disabled={isLoading}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white !text-[#2563EB] !border-[#2563EB]/40 hover:!bg-[#F1F5F9] focus:ring-2 focus:ring-[#2563EB]/30 shadow-sm font-semibold"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh
@@ -366,6 +366,7 @@ export const OrgTasksWorkflowPage: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={() => setIsCreateModalOpen(true)}
+            className="!bg-[#2563EB] !text-white !border-[#2563EB] hover:!bg-[#1D4ED8] focus:ring-2 focus:ring-[#2563EB]/40 shadow-sm font-semibold"
             icon={<Plus className="w-4 h-4" />}
           >
             Create Task / Workflow

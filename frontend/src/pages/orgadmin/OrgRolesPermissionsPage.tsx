@@ -177,21 +177,21 @@ export const OrgRolesPermissionsPage: React.FC = () => {
 
         <div className="relative z-10 flex items-center gap-2.5">
           <Button
-            variant="ghost"
+            variant="primary"
             size="sm"
             onClick={() => setIsAddRoleModalOpen(true)}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-[#2563EB] !text-white !border-[#2563EB] hover:!bg-[#1D4ED8] focus:ring-2 focus:ring-[#2563EB]/40 shadow-sm font-semibold"
             icon={<Plus className="w-3.5 h-3.5" />}
           >
             Add Role
           </Button>
 
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={loadRoles}
             disabled={isLoading}
-            className="text-white hover:bg-white/10 border border-white/20"
+            className="!bg-white !text-[#2563EB] !border-[#2563EB]/40 hover:!bg-[#F1F5F9] focus:ring-2 focus:ring-[#2563EB]/30 shadow-sm font-semibold"
             icon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />}
           >
             Refresh Rules
@@ -202,7 +202,7 @@ export const OrgRolesPermissionsPage: React.FC = () => {
             size="sm"
             onClick={handleSavePermissions}
             disabled={isSaving || isLoading || isSelfRoleLocked}
-            className="bg-brand-blue hover:bg-blue-600 shadow-md font-semibold text-white"
+            className="!bg-[#2563EB] !text-white !border-[#2563EB] hover:!bg-[#1D4ED8] focus:ring-2 focus:ring-[#2563EB]/40 shadow-md font-semibold"
             icon={<Save className="w-4 h-4" />}
           >
             {isSaving ? 'Saving...' : 'Save Matrix'}

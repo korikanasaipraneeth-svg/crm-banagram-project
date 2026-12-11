@@ -192,7 +192,11 @@ class _ModuleCrudScreenState extends State<ModuleCrudScreen> {
 
   Color _statusTone(String? status, HrxThemeColors c) {
     if (status == null || status.trim().isEmpty) return c.accent;
-    return StatusBadge.resolveColors(status, context.isDarkMode).fg;
+    final resolved = StatusBadge.resolveColors(status, context.isDarkMode);
+    if (!context.isDarkMode && resolved.fg.computeLuminance() > 0.7) {
+      return resolved.bg;
+    }
+    return resolved.fg;
   }
 
   bool get _shouldShowChart {
@@ -323,9 +327,16 @@ class _ModuleCrudScreenState extends State<ModuleCrudScreen> {
                               }
                             } on ApiException catch (e) {
                               setModalState(() => submitting = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text(e.message)),
+                                );
+                              }
+                            } catch (e) {
+                              setModalState(() => submitting = false);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString())),
                                 );
                               }
                             }

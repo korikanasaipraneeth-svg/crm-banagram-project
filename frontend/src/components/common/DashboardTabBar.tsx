@@ -76,8 +76,7 @@ export const DashboardTabBar: React.FC<DashboardTabBarProps> = ({
       <div
         ref={scrollRef}
         onScroll={checkScroll}
-        className="flex items-center gap-1.5 overflow-x-auto pb-2 pt-0.5 border-b border-slate-200 dark:border-border-dark w-full scroll-smooth custom-scrollbar"
-        style={{ scrollbarWidth: 'thin' }}
+        className="flex items-center gap-1.5 overflow-x-auto py-1.5 border-b border-slate-200 dark:border-border-dark w-full scroll-smooth scrollbar-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;

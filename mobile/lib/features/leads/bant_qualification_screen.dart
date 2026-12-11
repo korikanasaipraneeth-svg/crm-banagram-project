@@ -124,6 +124,8 @@ class _BantQualificationScreenState extends State<BantQualificationScreen> {
       await widget.crmApi.forwardLead(
         widget.lead.id,
         assigneeId: _assigneeCtrl.text.trim(),
+        assigneeName: _assigneeCtrl.text.trim(),
+        assigneeRole: 'Sales Executive',
         notes: 'BANT Score $_bantScore/100',
       );
       if (mounted) {

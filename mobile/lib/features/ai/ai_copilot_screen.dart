@@ -138,7 +138,12 @@ class _AiCopilotScreenState extends State<AiCopilotScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      onPressed: () => setState(() => _tab = 0),
+                      onPressed: () => setState(() {
+                        _tab = 0;
+                        _promptCtrl.clear();
+                        _answer = null;
+                        _error = null;
+                      }),
                       icon: const Icon(Icons.auto_awesome, size: 16),
                       label: const Text('New Query', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                     ),
