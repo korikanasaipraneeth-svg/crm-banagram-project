@@ -94,7 +94,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
           className={`px-2.5 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
             onDark
               ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 shadow-sm'
-              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
+              : 'bg-white text-[#2563EB] border border-[#2563EB]/40 hover:bg-[#F1F5F9] dark:bg-surface-dark-subtle dark:text-cyan-400 dark:border-cyan-500/40 dark:hover:bg-surface-dark-elevated focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30'
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
@@ -131,7 +131,7 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
         className={`px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
           onDark
             ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 shadow-sm'
-            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20'
+            : 'bg-white text-[#2563EB] border border-[#2563EB]/40 hover:bg-[#F1F5F9] dark:bg-surface-dark-subtle dark:text-cyan-400 dark:border-cyan-500/40 dark:hover:bg-surface-dark-elevated focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30'
         }`}
       >
         <FileText className="w-4 h-4" />

@@ -109,7 +109,7 @@ export const TeamActivityAuditPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="relative z-10 flex items-center gap-2.5 flex-wrap">
             <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} onExportCsv={handleExportCSV} />
             <Button
               variant="primary"

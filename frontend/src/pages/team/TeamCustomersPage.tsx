@@ -191,8 +191,7 @@ export const TeamCustomersPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-rose-50 to-white dark:from-rose-950/30 dark:to-surface-dark-elevated border border-rose-200 dark:border-rose-900/50 shadow-md hover:shadow-lg transition-all relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-bl-full -z-0" />
+        <div className="p-5 rounded-2xl bg-white dark:bg-surface-dark-elevated border border-slate-200 dark:border-border-dark shadow-md hover:shadow-lg transition-all relative overflow-hidden">
           <div className="relative z-10">
             <div className="flex items-center gap-1.5">
                <AlertCircle className="w-3.5 h-3.5 text-rose-500" />

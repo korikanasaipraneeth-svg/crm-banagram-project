@@ -190,7 +190,7 @@ export const TeamDocumentsPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative z-10 flex items-center gap-2 flex-wrap">
             <ExportButtons onExportExcel={handleExportExcel} onExportPdf={handleExportPdf} />
             <Button
               variant="primary"

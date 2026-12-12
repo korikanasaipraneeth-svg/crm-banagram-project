@@ -192,7 +192,7 @@ export const ExecutivePipelinePage: React.FC = () => {
                   size="sm"
                   onClick={loadPipeline}
                   icon={<RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />}
-                  className="!bg-slate-800 !border-slate-600 !text-white hover:!bg-slate-700 backdrop-blur-sm"
+                  className="!bg-white !text-[#2563EB] !border-[#2563EB]/40 hover:!bg-[#F1F5F9] focus:ring-2 focus:ring-[#2563EB]/30 shadow-sm font-semibold"
                 >
                   Refresh
                 </Button>

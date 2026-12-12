@@ -188,8 +188,8 @@ export const ExecutiveTicketsPage: React.FC = () => {
                     <Clock className="w-3.5 h-3.5 text-amber-500" />
                     <span>{t.slaDeadline || 'No Deadline'}</span>
                   </td>
-                  <td className="py-3.5 text-right">
-                    <Badge variant={t.status === 'Resolved' ? 'success' : 'info'} size="sm">
+                  <td className="py-3.5 text-right whitespace-nowrap">
+                    <Badge variant={t.status === 'Resolved' ? 'success' : 'info'} size="sm" className="whitespace-nowrap">
                       {t.status || 'Open'}
                     </Badge>
                   </td>
